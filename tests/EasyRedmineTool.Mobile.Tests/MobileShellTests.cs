@@ -171,6 +171,40 @@ public sealed class MobileShellTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task Switching_tabs_shows_only_the_selected_page()
+    {
+        var (shell, _, _) = ShellFactory.Create(configured: false);
+        using (shell)
+        {
+            var view = new MainView { DataContext = shell };
+            var window = new Window { Width = 393, Height = 852, Content = view };
+            window.Show();
+            try
+            {
+                await SettleAsync(window);
+                AssertOnlyVisible<SettingsView>(view);
+                shell.ShowBookCommand.Execute(null);
+                await SettleAsync(window);
+                AssertOnlyVisible<BookView>(view);
+                shell.ShowTodayCommand.Execute(null);
+                await SettleAsync(window);
+                AssertOnlyVisible<TodayView>(view);
+                shell.ShowTicketsCommand.Execute(null);
+                await SettleAsync(window);
+                AssertOnlyVisible<TicketsView>(view);
+            }
+            finally { window.Close(); }
+        }
+    }
+
+    private static void AssertOnlyVisible<TView>(MainView view) where TView : Control
+    {
+        Control[] pages = [.. view.GetVisualDescendants().OfType<UserControl>().Where(c => c is BookView or TodayView or TicketsView or SettingsView)];
+        Assert.Equal(4, pages.Length);
+        Assert.All(pages, page => Assert.Equal(page is TView, page.IsVisible));
+    }
+
     private static void AssertVisible<TView>(MainView view) where TView : Control =>
         Assert.Single(view.GetVisualDescendants().OfType<TView>(), control => control.IsEffectivelyVisible);
 
