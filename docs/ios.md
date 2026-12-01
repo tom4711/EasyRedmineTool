@@ -36,7 +36,7 @@ ihn einmal neu ab, Wochenziel und Standard-Aktivität bleiben erhalten.
 ## Im Simulator starten
 
 ```bash
-dotnet build src/EasyRedmineTool.iOS -c Debug -p:RuntimeIdentifier=iossimulator-arm64 -t:Run
+dotnet build src/EasyRedmineTool.iOS -c Debug -p:RuntimeIdentifier=iossimulator-arm64 "-t:Build;Run"
 ```
 
 ## Auf dem eigenen iPhone
@@ -44,7 +44,7 @@ dotnet build src/EasyRedmineTool.iOS -c Debug -p:RuntimeIdentifier=iossimulator-
 iPhone per Kabel verbinden, Entwicklermodus aktivieren, dann:
 
 ```bash
-dotnet build src/EasyRedmineTool.iOS -c Debug -p:RuntimeIdentifier=ios-arm64 -t:Run \
+dotnet build src/EasyRedmineTool.iOS -c Debug -p:RuntimeIdentifier=ios-arm64 "-t:Build;Run" \
   -p:CodesignKey="Apple Development: <Name> (<Team-ID>)"
 ```
 
