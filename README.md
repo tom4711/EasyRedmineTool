@@ -34,6 +34,9 @@ Basis-URL und API-Schlüssel hinterlegen und Verbindung testen, dazu Wochenziel 
 
 ![Einstellungen](docs/screenshots/settings.png)
 
+### iPhone (Vorschau)
+Schlanke iOS-App zum Buchen von Favoriten unterwegs, mit API-Schlüssel im Schlüsselbund. Aufbau, Simulator und TestFlight: [docs/ios.md](docs/ios.md).
+
 ---
 
 ## Funktionen

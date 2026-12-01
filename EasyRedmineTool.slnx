@@ -2,9 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/EasyRedmineTool.Core/EasyRedmineTool.Core.csproj" />
     <Project Path="src/EasyRedmineTool.Desktop/EasyRedmineTool.Desktop.csproj" />
+    <Project Path="src/EasyRedmineTool.Mobile/EasyRedmineTool.Mobile.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/EasyRedmineTool.Tests/EasyRedmineTool.Tests.csproj" />
     <Project Path="tests/EasyRedmineTool.Desktop.Tests/EasyRedmineTool.Desktop.Tests.csproj" />
+    <Project Path="tests/EasyRedmineTool.Mobile.Tests/EasyRedmineTool.Mobile.Tests.csproj" />
   </Folder>
 </Solution>

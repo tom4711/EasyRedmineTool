@@ -1,0 +1,99 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia">
+  <!-- Touch adjustments on top of the shared desktop styles: 44 pt targets, 16 pt input text. -->
+  <Style Selector="Button">
+    <Setter Property="MinHeight" Value="44" />
+  </Style>
+  <Style Selector="Button.chip">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="MinWidth" Value="64" />
+    <Setter Property="Margin" Value="0,0,8,8" />
+  </Style>
+  <Style Selector="TextBox, ComboBox, CalendarDatePicker, NumericUpDown">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="FontSize" Value="16" />
+  </Style>
+  <Style Selector="Button.filter-segment">
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <Style Selector="Border.page">
+    <Setter Property="Padding" Value="16,12,16,24" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="CornerRadius" Value="14" />
+  </Style>
+
+  <!-- Header -->
+  <Style Selector="Border.app-header">
+    <Setter Property="Background" Value="{DynamicResource AppSidebarBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AppTrackBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,10" />
+  </Style>
+  <Style Selector="TextBlock.header-title">
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Bottom tab bar -->
+  <Style Selector="Border.tab-bar">
+    <Setter Property="Background" Value="{DynamicResource AppSidebarBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AppTrackBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="4,4,4,6" />
+  </Style>
+  <Style Selector="Button.tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource AppMutedTextBrush}" />
+    <Setter Property="Padding" Value="0,4" />
+    <Setter Property="MinHeight" Value="52" />
+  </Style>
+  <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.tab.active">
+    <Setter Property="Foreground" Value="{DynamicResource AppNavActiveForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.tab mi|MaterialIcon">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+  </Style>
+  <Style Selector="Button.tab TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Tappable list rows -->
+  <Style Selector="Button.row">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="MinHeight" Value="60" />
+  </Style>
+  <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppSubtleBackgroundBrush}" />
+  </Style>
+  <Style Selector="Border.row-divider">
+    <Setter Property="BorderBrush" Value="{DynamicResource AppDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="mi|MaterialIcon.favorite-on">
+    <Setter Property="Foreground" Value="{DynamicResource AppWarningBrush}" />
+  </Style>
+  <Style Selector="mi|MaterialIcon.chevron">
+    <Setter Property="Foreground" Value="{DynamicResource AppMutedTextBrush}" />
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+  </Style>
+</Styles>

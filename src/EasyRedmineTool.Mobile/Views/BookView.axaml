@@ -1,0 +1,220 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EasyRedmineTool.Mobile.ViewModels"
+             xmlns:core="using:EasyRedmineTool.Core.ViewModels"
+             xmlns:conv="using:EasyRedmineTool.Mobile.Converters"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="EasyRedmineTool.Mobile.Views.BookView"
+             x:DataType="vm:MobileShellViewModel">
+  <Panel>
+    <!-- Ticket picker -->
+    <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsListPageVisible}">
+      <StackPanel Grid.Row="0" Spacing="10" Margin="16,12,16,8">
+        <Border Classes="filter-segment-group">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+            <Button Grid.Column="0" Classes="filter-segment" HorizontalAlignment="Stretch"
+                    Classes.active="{Binding TimeEntries.ShowFavoritesOnly}"
+                    Content="Favoriten"
+                    Command="{Binding TimeEntries.ShowFavoritesOnlyViewCommand}" />
+            <Button Grid.Column="1" Classes="filter-segment" HorizontalAlignment="Stretch"
+                    Classes.active="{Binding !TimeEntries.ShowFavoritesOnly}"
+                    Content="Alle Tickets"
+                    Command="{Binding TimeEntries.ShowAllTicketsViewCommand}" />
+          </Grid>
+        </Border>
+        <TextBox Text="{Binding TimeEntries.FavoriteFilterText}"
+                 PlaceholderText="Suchen: Nr., Betreff, Projekt"
+                 AutomationProperties.Name="{Binding TimeEntries.SearchPlaceholder}">
+          <TextBox.InnerLeftContent>
+            <mi:MaterialIcon Kind="Magnify" Width="18" Height="18" Margin="10,0,0,0" Foreground="{DynamicResource AppMutedTextBrush}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
+        <TextBlock Classes="caption" Text="{Binding TimeEntries.ListScopeSummary}" />
+        <Border Classes="notice" IsVisible="{Binding TimeEntries.HasWarningMessage}">
+          <TextBlock Text="{Binding TimeEntries.WarningMessage}" TextWrapping="Wrap" />
+        </Border>
+        <TextBlock Classes="caption" TextWrapping="Wrap"
+                   Text="{Binding TimeEntries.StatusMessage}"
+                   IsVisible="{Binding TimeEntries.StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+
+      <Border Grid.Row="1" Classes="card" Margin="16,0,16,12" ClipToBounds="True">
+        <ListBox Classes="plain"
+                 ItemsSource="{Binding TimeEntries.FilteredFavoriteRows}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemContainerTheme>
+            <ControlTheme TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+              <Setter Property="Padding" Value="0" />
+            </ControlTheme>
+          </ListBox.ItemContainerTheme>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="core:FavoriteTimeEntryRowViewModel">
+              <Border Classes="row-divider">
+                <Button Classes="row"
+                        Command="{Binding $parent[UserControl].((vm:MobileShellViewModel)DataContext).OpenRowCommand}"
+                        CommandParameter="{Binding}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding Ticket.Id, StringFormat=#\{0\}}" />
+                        <TextBlock Classes="caption" Text="{Binding Ticket.Project.Name}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding Ticket.Subject}" FontWeight="Medium" FontSize="16" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <mi:MaterialIcon Grid.Column="1" Classes="chevron" Kind="ChevronRight" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+    </Grid>
+
+    <!-- Booking form (pushed page) -->
+    <ScrollViewer IsVisible="{Binding IsDetailOpen}" HorizontalScrollBarVisibility="Disabled">
+      <Border Classes="page" DataContext="{Binding TimeEntries.SelectedRow}" x:Name="BookingDetail">
+        <StackPanel Spacing="18" x:DataType="core:FavoriteTimeEntryRowViewModel">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding Ticket.Id, StringFormat=#\{0\}}" />
+                <TextBlock Classes="caption" Text="·" />
+                <TextBlock Classes="caption" Text="{Binding Ticket.Project.Name}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Text="{Binding Ticket.Subject}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="secondary icon-button" VerticalAlignment="Top"
+                    AutomationProperties.Name="In Redmine öffnen"
+                    Command="{Binding OpenInBrowserCommand}">
+              <mi:MaterialIcon Kind="OpenInNew" />
+            </Button>
+          </Grid>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="form-label" Text="Dauer" />
+            <ItemsControl ItemsSource="{x:Static core:FavoriteTimeEntryRowViewModel.QuickHours}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Button Classes="chip"
+                          Content="{Binding StringFormat={}{0} h}"
+                          Command="{Binding #BookingDetail.((core:FavoriteTimeEntryRowViewModel)DataContext).SetHoursCommand}"
+                          CommandParameter="{Binding}">
+                    <Classes.active>
+                      <MultiBinding Converter="{x:Static conv:ValuesEqualConverter.Instance}">
+                        <Binding />
+                        <Binding Path="#BookingDetail.((core:FavoriteTimeEntryRowViewModel)DataContext).Hours" />
+                      </MultiBinding>
+                    </Classes.active>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBox Text="{Binding Hours}"
+                     PlaceholderText="z. B. 1,5"
+                     TextInputOptions.ContentType="Number"
+                     AutomationProperties.Name="Stunden">
+              <TextBox.InnerRightContent>
+                <TextBlock Classes="caption" Text="Stunden" Margin="0,0,12,0" VerticalAlignment="Center" />
+              </TextBox.InnerRightContent>
+            </TextBox>
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Classes="form-label" Text="Aktivität" />
+            <ComboBox HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding Activities}"
+                      SelectedItem="{Binding SelectedActivity}"
+                      PlaceholderText="Wird geladen …">
+              <ComboBox.ItemTemplate>
+                <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Classes="form-label" Text="Datum" />
+            <Border Classes="filter-segment-group">
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                <Button Grid.Column="0" Classes="filter-segment" HorizontalAlignment="Stretch"
+                        Classes.active="{Binding IsSpentOnToday}"
+                        Content="Heute"
+                        Command="{Binding SetSpentOnTodayCommand}" />
+                <Button Grid.Column="1" Classes="filter-segment" HorizontalAlignment="Stretch"
+                        Classes.active="{Binding IsSpentOnYesterday}"
+                        Content="Gestern"
+                        Command="{Binding SetSpentOnYesterdayCommand}" />
+              </Grid>
+            </Border>
+            <CalendarDatePicker HorizontalAlignment="Stretch"
+                                SelectedDate="{Binding SpentOn}"
+                                DisplayDate="{Binding CalendarDisplayDate, Mode=TwoWay}"
+                                FirstDayOfWeek="Monday"
+                                IsTodayHighlighted="True"
+                                SelectedDateFormat="Custom"
+                                CustomDateFormatString="dd.MM.yyyy" />
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Classes="form-label" Text="Kommentar" />
+              <TextBlock Classes="caption" Text="optional" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBox Text="{Binding Comments}"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     MinHeight="80"
+                     VerticalContentAlignment="Top"
+                     PlaceholderText="Was wurde gemacht?" />
+          </StackPanel>
+
+          <StackPanel Spacing="10" IsVisible="{Binding HasCustomFields}">
+            <TextBlock Classes="form-label" Text="Zusatzfelder" />
+            <ItemsControl ItemsSource="{Binding CustomFields}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="core:TimeEntryCustomFieldRowViewModel">
+                  <StackPanel Spacing="4" Margin="0,0,0,10">
+                    <TextBlock Classes="caption" Text="{Binding Name}" TextWrapping="Wrap" />
+                    <ComboBox IsVisible="{Binding HasPossibleValues}"
+                              ItemsSource="{Binding PossibleValues}"
+                              SelectedItem="{Binding SelectedValue}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Bitte wählen …" />
+                    <TextBox IsVisible="{Binding !HasPossibleValues}"
+                             Text="{Binding Value}"
+                             PlaceholderText="Wert eingeben …" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <Border Classes="notice" IsVisible="{Binding HasWarningMessage}">
+              <TextBlock Text="{Binding WarningMessage}" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Classes="warning-text" Text="{Binding ValidationMessage}" TextWrapping="Wrap" IsVisible="{Binding HasValidationMessage}" />
+            <TextBlock Classes="caption" Text="{Binding RowStatusMessage}" TextWrapping="Wrap" IsVisible="{Binding HasRowStatusMessage}" />
+          </StackPanel>
+
+          <Button Classes="primary"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  MinHeight="52"
+                  FontSize="17"
+                  Command="{Binding CreateTimeEntryCommand}"
+                  IsEnabled="{Binding !IsSubmitting}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <mi:MaterialIcon Kind="Plus" Width="18" Height="18" IsVisible="{Binding !IsSubmitting}" />
+              <TextBlock Text="{Binding BookActionLabel}" IsVisible="{Binding !IsSubmitting}" />
+              <TextBlock Text="Wird gebucht …" IsVisible="{Binding IsSubmitting}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

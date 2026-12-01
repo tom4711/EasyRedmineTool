@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    iOS head for the shared phone UI (EasyRedmineTool.Mobile).
+    Needs macOS with Xcode and the workload: `dotnet workload install ios`.
+    Not part of EasyRedmineTool.slnx because CI builds on Linux; see docs/ios.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>16.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+
+    <ApplicationTitle>EasyRedmine</ApplicationTitle>
+    <!-- Change to the bundle ID registered in your Apple Developer account. -->
+    <ApplicationId>com.tom4711.easyredminetool</ApplicationId>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <!-- Must increase with every TestFlight upload: dotnet publish ... -p:ApplicationVersion=2 -->
+    <ApplicationVersion>1</ApplicationVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>ios-arm64</RuntimeIdentifier>
+    <!-- Produces the .ipa for TestFlight/App Store Connect on publish. -->
+    <ArchiveOnBuild>true</ArchiveOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.iOS" Version="12.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EasyRedmineTool.Mobile\EasyRedmineTool.Mobile.csproj" />
+  </ItemGroup>
+</Project>

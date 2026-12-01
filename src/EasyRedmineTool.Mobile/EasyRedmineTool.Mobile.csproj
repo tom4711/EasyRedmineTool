@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Platform-neutral phone UI. Builds on any OS (CI runs on Linux); the iOS head
+    (src/EasyRedmineTool.iOS) only adds the native entry point, Keychain and URL handling.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="Styles\**" />
+    <!-- Share the desktop design tokens and control styles instead of copying them. -->
+    <AvaloniaResource Include="..\EasyRedmineTool.Desktop\Styles\ThemeBrushes.axaml" Link="Styles\Shared\ThemeBrushes.axaml" />
+    <AvaloniaResource Include="..\EasyRedmineTool.Desktop\Styles\AppButtons.axaml" Link="Styles\Shared\AppButtons.axaml" />
+    <AvaloniaResource Include="..\EasyRedmineTool.Desktop\Styles\Icons.axaml" Link="Styles\Shared\Icons.axaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+    <PackageReference Include="Material.Icons.Avalonia" Version="3.0.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EasyRedmineTool.Core\EasyRedmineTool.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EasyRedmineTool.Mobile.Tests" />
+  </ItemGroup>
+</Project>
