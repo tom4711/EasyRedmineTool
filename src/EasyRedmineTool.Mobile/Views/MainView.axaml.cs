@@ -3,12 +3,33 @@ namespace EasyRedmineTool.Mobile.Views;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 public partial class MainView : UserControl
 {
     private IInsetsManager? _insets;
 
-    public MainView() => InitializeComponent();
+    public MainView()
+    {
+        InitializeComponent();
+        // iOS has no hardware "done" key: a tap outside a text field closes the on-screen keyboard,
+        // which otherwise covers the tab bar and traps the user on the current page.
+        AddHandler(PointerPressedEvent, OnPointerPressedAnywhere, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    private void OnPointerPressedAnywhere(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Source is Visual source && source.FindAncestorOfType<TextBox>(includeSelf: true) is not null) return;
+        DismissKeyboard();
+    }
+
+    /// <summary>Moving focus to the (non-text) root view ends text input, which hides the on-screen keyboard.</summary>
+    private void DismissKeyboard()
+    {
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox) Focus();
+    }
 
     public void ShowStartupError(string message) => StartupMessage.Text = message;
 

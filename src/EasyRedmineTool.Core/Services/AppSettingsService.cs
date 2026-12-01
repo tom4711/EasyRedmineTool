@@ -407,7 +407,7 @@ public sealed partial class AppSettingsService : IAppSettingsService
     private T InvokeSecretStore<T>(Func<ISecretStore, T> action)
     {
         try { return action(_secretStore!); }
-        catch (Exception ex) when (ex is not IOException) { throw new IOException("Secret store access failed.", ex); }
+        catch (Exception ex) when (ex is not IOException) { throw new SecretStoreException(ex); }
     }
 
     private void InvokeSecretStore(Action<ISecretStore> action) => InvokeSecretStore(store => { action(store); return true; });
@@ -438,7 +438,10 @@ public sealed partial class AppSettingsService : IAppSettingsService
     {
         lock (_sync) _lastPersistenceError = message;
         // Do not log exception text or settings paths: these can contain user-provided values.
-        _logger.LogWarning("Settings persistence failed ({ErrorType}).", error.GetType().Name);
+        if (error is SecretStoreException secretError)
+            _logger.LogWarning("Settings persistence failed: secret store error ({Detail}).", secretError.Detail);
+        else
+            _logger.LogWarning("Settings persistence failed ({ErrorType}, 0x{HResult:X8}).", error.GetType().Name, error.HResult);
         var subscribers = PersistenceFailed;
         if (subscribers is null) return;
         foreach (EventHandler<PersistenceFailedEventArgs> subscriber in subscribers.GetInvocationList())
@@ -515,6 +518,12 @@ public sealed partial class AppSettingsService : IAppSettingsService
         public string? ConnectionIdentity { get; set; }
         public string? TicketCacheRevision { get; set; }
         public List<IssueDto>? CachedTickets { get; set; }
+    }
+
+    /// <summary>A secret store failure; <see cref="Detail"/> names the inner error and never contains the secret.</summary>
+    private sealed class SecretStoreException(Exception inner) : IOException("Secret store access failed.", inner)
+    {
+        public string Detail { get; } = inner.GetType().Name + ": " + inner.Message;
     }
 
     /// <summary>Source-generated metadata keeps settings persistence working under trimming and AOT (iOS).</summary>

@@ -14,7 +14,10 @@ public static class MobileServiceCollectionExtensions
 {
     public static IServiceCollection AddEasyRedmineToolMobile(this IServiceCollection services, IMobilePlatform platform)
     {
-        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Warning));
+        // Warnings go to stdout: visible with `xcrun devicectl device process launch --console` or in Xcode.
+        services.AddLogging(builder => builder
+            .AddSimpleConsole(options => options.SingleLine = true)
+            .SetMinimumLevel(LogLevel.Warning));
         services.AddSingleton(platform);
 
         // On iOS the native NSUrlSession handler is used by default; it follows network changes itself.

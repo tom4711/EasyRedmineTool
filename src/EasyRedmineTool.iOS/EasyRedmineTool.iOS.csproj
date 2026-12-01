@@ -18,6 +18,7 @@
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <!-- Must increase with every TestFlight upload: dotnet publish ... -p:ApplicationVersion=2 -->
     <ApplicationVersion>1</ApplicationVersion>
+    <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">

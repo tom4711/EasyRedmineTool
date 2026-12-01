@@ -145,6 +145,32 @@ public sealed class MobileShellTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task Tapping_outside_a_text_field_ends_text_input()
+    {
+        var (shell, _, _) = ShellFactory.Create(configured: false);
+        using (shell)
+        {
+            var view = new MainView { DataContext = shell };
+            var window = new Window { Width = 393, Height = 852, Content = view };
+            window.Show();
+            try
+            {
+                await SettleAsync(window);
+                var urlBox = view.GetVisualDescendants().OfType<TextBox>().First(box => box.IsEffectivelyVisible);
+                urlBox.Focus();
+                Assert.True(urlBox.IsFocused);
+
+                // Tap on the page header, away from any text field.
+                window.MouseDown(new Avalonia.Point(150, 25), Avalonia.Input.MouseButton.Left);
+                window.MouseUp(new Avalonia.Point(150, 25), Avalonia.Input.MouseButton.Left);
+                await SettleAsync(window);
+                Assert.False(urlBox.IsFocused);
+            }
+            finally { window.Close(); }
+        }
+    }
+
     private static void AssertVisible<TView>(MainView view) where TView : Control =>
         Assert.Single(view.GetVisualDescendants().OfType<TView>(), control => control.IsEffectivelyVisible);
 

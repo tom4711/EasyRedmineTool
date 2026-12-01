@@ -6,6 +6,7 @@
              x:Class="EasyRedmineTool.Mobile.Views.MainView"
              x:DataType="vm:MobileShellViewModel"
              TopLevel.AutoSafeAreaPadding="False"
+             Focusable="True"
              Background="{DynamicResource AppPageBackgroundBrush}">
   <Panel>
     <TextBlock x:Name="StartupMessage"
