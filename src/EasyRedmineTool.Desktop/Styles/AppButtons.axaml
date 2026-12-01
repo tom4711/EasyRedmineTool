@@ -452,6 +452,9 @@
   <Style Selector="TextBox, ComboBox, NumericUpDown, AutoCompleteBox">
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <Style Selector="TextBox">
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 

@@ -14,7 +14,7 @@ using EasyRedmineTool.Desktop.Views;
 public sealed class TimeEntriesViewVirtualizationTests
 {
     [AvaloniaFact]
-    public async Task Five_hundred_tickets_realize_viewport_only_and_recycling_retains_draft()
+    public async Task Five_hundred_tickets_realize_viewport_only_and_selection_retains_draft()
     {
         var settings = new MemorySettings(new AppSettings
         {
@@ -25,6 +25,7 @@ public sealed class TimeEntriesViewVirtualizationTests
         using var vm = new TimeEntriesViewModel(settings, service) { ShowFavoritesOnly = false };
         vm.ReloadFavorites();
         Assert.Equal(500, vm.FilteredFavoriteRows.Count);
+        Assert.Same(vm.FilteredFavoriteRows[0], vm.SelectedRow);
         Assert.Equal(0, service.ActivityCalls);
         Assert.Equal(0, service.FieldCalls);
 
@@ -37,19 +38,21 @@ public sealed class TimeEntriesViewVirtualizationTests
             var list = view.FindControl<ListBox>("BookingRows")!;
             Assert.NotNull(list);
             Assert.InRange(list.GetRealizedContainers().Count(), 1, 30);
-            Assert.InRange(service.ActivityCalls, 1, 30);
-            Assert.InRange(service.MaxConcurrentActivities, 1, 4);
+
+            // Only the ticket shown in the booking form loads its form data.
+            Assert.Equal(1, service.ActivityCalls);
+            Assert.Equal(1, service.MaxConcurrentActivities);
             service.ReleaseActivities();
             await SettleAsync(window);
-            Assert.InRange(service.FieldCalls, 1, 30);
-            Assert.DoesNotContain(500, service.LoadedIssueIds);
+            Assert.Equal(1, service.FieldCalls);
+            Assert.Equal([1], service.LoadedIssueIds);
 
             var row = vm.FilteredFavoriteRows[0];
-            var firstContainer = list.ContainerFromItem(row)!;
-            Assert.NotNull(firstContainer);
-            var hoursInput = firstContainer.GetVisualDescendants().OfType<TextBox>().Single(box => box.Classes.Contains("hours-input"));
+            var detail = view.FindControl<Border>("BookingDetail")!;
+            Assert.Same(row, detail.DataContext);
+            var hoursInput = detail.GetVisualDescendants().OfType<TextBox>().Single(box => box.Classes.Contains("hours-input"));
             hoursInput.Text = "3,75";
-            row.Comments = "draft survives recycled controls";
+            row.Comments = "draft survives switching tickets";
             row.SpentOn = new DateTime(2026, 10, 27);
             var activity = row.Activities[0];
             row.SelectedActivity = activity;
@@ -57,29 +60,30 @@ public sealed class TimeEntriesViewVirtualizationTests
             field.Value = "draft field";
             await SettleAsync(window);
             Assert.Equal("3,75", row.Hours);
-            var firstIssueLoads = service.LoadedIssueIds.Count(id => id == 1);
 
-            list.ScrollIntoView(vm.FilteredFavoriteRows[^1]);
+            var last = vm.FilteredFavoriteRows[^1];
+            list.ScrollIntoView(last);
+            vm.SelectedRow = last;
             await SettleAsync(window);
             Assert.InRange(list.GetRealizedContainers().Count(), 1, 30);
             Assert.Null(list.ContainerFromItem(row));
+            Assert.Same(last, detail.DataContext);
             Assert.Contains(500, service.LoadedIssueIds);
 
             list.ScrollIntoView(row);
+            vm.SelectedRow = row;
             await SettleAsync(window);
-            var returnedContainer = list.ContainerFromItem(row)!;
-            Assert.NotNull(returnedContainer);
-            Assert.Same(row, returnedContainer.DataContext);
+            Assert.Same(row, detail.DataContext);
+            Assert.Equal("3,75", hoursInput.Text);
             Assert.Equal("3,75", row.Hours);
-            Assert.Equal("draft survives recycled controls", row.Comments);
+            Assert.Equal("draft survives switching tickets", row.Comments);
             Assert.Equal(new DateTime(2026, 10, 27), row.SpentOn);
             Assert.Same(activity, row.SelectedActivity);
             Assert.Same(field, Assert.Single(row.CustomFields));
             Assert.Equal("draft field", field.Value);
-            Assert.Equal(firstIssueLoads, service.LoadedIssueIds.Count(id => id == 1));
-            Assert.InRange(service.ActivityCalls, 1, 60);
-            Assert.InRange(service.FieldCalls, 1, 60);
-            Assert.InRange(service.MaxConcurrentActivities, 1, 4);
+            Assert.Equal(1, service.LoadedIssueIds.Count(id => id == 1));
+            Assert.Equal(2, service.ActivityCalls);
+            Assert.Equal(1, service.MaxConcurrentActivities);
         }
         finally { window.Close(); }
     }
