@@ -42,7 +42,9 @@ public static class TimeEntryCustomFieldSupport
             .Select(field => new TimeEntryCustomFieldRowViewModel(
                 field.Key,
                 field.Value.Name,
-                isRequired: true,
+                // The time entry API does not tell us whether a field is required for this
+                // ticket, so fields are optional here and Redmine validates on submit.
+                isRequired: false,
                 hasPossibleValues: false,
                 possibleValues: [],
                 value: field.Value.Value))
@@ -61,6 +63,11 @@ public static class TimeEntryCustomFieldSupport
 
         return null;
     }
+
+    /// <summary>True when a server error message names one of the custom fields.</summary>
+    public static bool MentionsField(string? message, IEnumerable<TimeEntryCustomFieldRowViewModel> rows) =>
+        !string.IsNullOrWhiteSpace(message)
+        && rows.Any(row => !string.IsNullOrWhiteSpace(row.Name) && message.Contains(row.Name, StringComparison.OrdinalIgnoreCase));
 
     public static IReadOnlyList<TimeEntryCustomFieldValue> BuildValues(IEnumerable<TimeEntryCustomFieldRowViewModel> rows) =>
         rows

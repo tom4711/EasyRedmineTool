@@ -257,7 +257,7 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasCustomFields));
         OnPropertyChanged(nameof(HasEntryDetails));
         OnPropertyChanged(nameof(EntryDetailsHeader));
-        if (CustomFields.Any(field => field.IsRequired))
+        if (CustomFields.Any(field => field.IsRequired && string.IsNullOrWhiteSpace(field.Value)))
         {
             AreDetailsExpanded = true;
         }
@@ -367,6 +367,11 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
                 ? $"{parsedHours.ToString("0.##", CultureInfo.GetCultureInfo("de-DE"))} h für {submittedDate:dd.MM.yyyy} gebucht."
                 : result.Message;
             _parent.SetStatusMessage(result.Message);
+            if (!result.Success && TimeEntryCustomFieldSupport.MentionsField(result.Message, CustomFields))
+            {
+                AreDetailsExpanded = true;
+            }
+
             if (result.Success)
             {
                 if (Comments == submittedComments) Comments = string.Empty;
