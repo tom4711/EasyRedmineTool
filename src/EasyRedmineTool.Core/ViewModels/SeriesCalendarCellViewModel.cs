@@ -29,18 +29,20 @@ public sealed partial class SeriesCalendarCellViewModel : ObservableObject
 
     public bool IsEmpty => Row is null;
 
-    public bool IsConflict => Row?.HasConflict == true;
+    /// <summary>Already booked on this ticket and not selected again.</summary>
+    public bool IsConflict => Row is { HasConflict: true, IsSelected: false };
 
-    public bool IsPlanned => Row is { IsSelected: true, HasConflict: false };
+    public bool IsPlanned => Row is { IsSelected: true };
 
     public bool IsSkipped => Row is { IsSelected: false, HasConflict: false };
 
-    public bool CanToggle => Row is { HasConflict: false };
+    public bool CanToggle => Row is not null;
 
     public string StateText => Row switch
     {
         null => string.Empty,
-        { HasConflict: true } => "schon gebucht",
+        { HasConflict: true, IsSelected: true } => "+ " + WorkTargets.FormatHours(Row.Hours) + " doppelt",
+        { HasConflict: true } => "gebucht",
         { IsSelected: true } => "+ " + WorkTargets.FormatHours(Row.Hours),
         _ => "ausgelassen"
     };
@@ -48,7 +50,8 @@ public sealed partial class SeriesCalendarCellViewModel : ObservableObject
     public string ToolTip => Row switch
     {
         null => $"{Date:dd.MM.yyyy}: nicht Teil der Serie",
-        { HasConflict: true } => $"{Date:dd.MM.yyyy}: an diesem Tag ist schon auf das Ticket gebucht",
+        { HasConflict: true, IsSelected: true } => $"{Date:dd.MM.yyyy}: wird zusätzlich zur bestehenden Buchung gebucht. Klicken zum Auslassen.",
+        { HasConflict: true } => $"{Date:dd.MM.yyyy}: an diesem Tag ist schon auf das Ticket gebucht. Klicken, um trotzdem zu buchen.",
         { IsSelected: true } => $"{Date:dd.MM.yyyy}: wird gebucht. Klicken zum Auslassen.",
         _ => $"{Date:dd.MM.yyyy}: ausgelassen. Klicken zum Buchen."
     };
@@ -56,7 +59,7 @@ public sealed partial class SeriesCalendarCellViewModel : ObservableObject
     [RelayCommand]
     private void Toggle()
     {
-        if (Row is { HasConflict: false } row)
+        if (Row is { } row)
         {
             row.IsSelected = !row.IsSelected;
         }

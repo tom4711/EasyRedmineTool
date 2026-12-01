@@ -138,12 +138,30 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         }
     }
 
-    public string PreviewConflictLabel => ConflictPreviewCount switch
+    public string PreviewConflictLabel
     {
-        0 => "Keine Konflikte gefunden.",
-        1 => "1 Tag wird übersprungen, weil dort schon auf das Ticket gebucht ist.",
-        _ => $"{ConflictPreviewCount} Tage werden übersprungen, weil dort schon auf das Ticket gebucht ist."
-    };
+        get
+        {
+            var skipped = PreviewRows.Count(row => row.HasConflict && !row.IsSelected);
+            var doubled = PreviewRows.Count(row => row.HasConflict && row.IsSelected);
+            var parts = new List<string>();
+            if (skipped > 0)
+            {
+                parts.Add(skipped == 1
+                    ? "1 Tag wird übersprungen, weil dort schon auf das Ticket gebucht ist."
+                    : $"{skipped} Tage werden übersprungen, weil dort schon auf das Ticket gebucht ist.");
+            }
+
+            if (doubled > 0)
+            {
+                parts.Add(doubled == 1
+                    ? "1 Tag wird zusätzlich zur bestehenden Buchung gebucht."
+                    : $"{doubled} Tage werden zusätzlich zu bestehenden Buchungen gebucht.");
+            }
+
+            return parts.Count == 0 ? "Keine Konflikte gefunden." : string.Join(" ", parts);
+        }
+    }
 
     public string BookSeriesActionLabel => SelectedPreviewCount == 1 ? "1 Eintrag buchen …" : $"{SelectedPreviewCount} Einträge buchen …";
 
