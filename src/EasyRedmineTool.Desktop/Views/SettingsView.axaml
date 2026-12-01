@@ -5,54 +5,141 @@
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     x:Class="EasyRedmineTool.Desktop.Views.SettingsView"
     x:DataType="vm:SettingsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.state-badge">
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.state-badge.ok">
+      <Setter Property="Background" Value="{DynamicResource AppSuccessSoftBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppSuccessSoftBorderBrush}" />
+    </Style>
+    <Style Selector="Border.state-badge.ok TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AppSuccessForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.state-badge.ok Ellipse">
+      <Setter Property="Fill" Value="{DynamicResource AppSuccessDotBrush}" />
+    </Style>
+    <Style Selector="Border.state-badge.failed">
+      <Setter Property="Background" Value="{DynamicResource AppErrorSoftBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppErrorSoftBorderBrush}" />
+    </Style>
+    <Style Selector="Border.state-badge.failed TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AppErrorForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.state-badge.failed Ellipse">
+      <Setter Property="Fill" Value="{DynamicResource AppErrorForegroundBrush}" />
+    </Style>
+  </UserControl.Styles>
 
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                HorizontalAlignment="Stretch">
-    <Grid Margin="24">
-      <Border Width="{Binding $parent[Grid].Bounds.Width}"
-            MaxWidth="640"
-            HorizontalAlignment="Left">
-      <StackPanel Spacing="12">
-        <TextBlock Text="Einstellungen" FontSize="22" FontWeight="Bold" />
-
-        <TextBlock Text="Basis-URL" />
-        <TextBox Text="{Binding BaseUrl}" PlaceholderText="https://redmine.example.com/" />
-
-        <TextBlock Text="API-Schlüssel" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBox Grid.Column="0"
-                   Text="{Binding ApiKey}"
-                   PasswordChar="{Binding ApiKeyPasswordChar}" />
-          <Button Grid.Column="1"
-                  Classes="secondary"
-                  Command="{Binding ToggleApiKeyVisibilityCommand}"
-                  Content="{Binding ApiKeyVisibilityActionLabel}" />
-        </Grid>
-        <TextBlock Text="{Binding ApiKeyStorageWarning}"
-                   TextWrapping="Wrap"
-                   FontSize="12"
-                   Opacity="0.75" />
-        <Expander Header="Speicherort anzeigen">
-          <TextBlock Text="{Binding ApiKeyStoragePath}"
-                     TextWrapping="Wrap"
-                     FontSize="12"
-                     Margin="0,8,0,0" />
-        </Expander>
-
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Classes="primary"
-                  Command="{Binding SaveSettingsCommand}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=ContentSave, Text=Speichern}" />
-          <Button Classes="secondary"
-                  Command="{Binding TestConnectionCommand}"
-                  IsEnabled="{Binding !IsBusy}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=LinkVariant, Text=Verbindung testen}" />
-        </StackPanel>
-
-        <TextBlock Text="{Binding SaveStatusMessage}" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding ConnectionStatusMessage}" TextWrapping="Wrap" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,28,32,24" Spacing="20" MaxWidth="820" HorizontalAlignment="Left">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="page-title" Text="Einstellungen" />
+        <TextBlock Classes="page-subtitle" Text="Alles wird nur lokal auf diesem Rechner gespeichert." />
       </StackPanel>
+
+      <!-- Connection -->
+      <Border Classes="card" Padding="20">
+        <StackPanel Spacing="16">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Grid.Column="0" Text="Redmine-Verbindung" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Border Grid.Column="1"
+                    Classes="state-badge"
+                    Classes.ok="{Binding IsConnectionOk}"
+                    Classes.failed="{Binding IsConnectionFailed}"
+                    IsVisible="{Binding HasConnectionState}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Width="8" Height="8" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ConnectionStateLabel}" FontSize="12" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <StackPanel Spacing="6">
+            <TextBlock Classes="form-label" Text="Basis-URL" />
+            <TextBox Text="{Binding BaseUrl}" PlaceholderText="https://redmine.example.com/" />
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Classes="form-label" Text="API-Schlüssel" />
+            <TextBox Text="{Binding ApiKey}"
+                     PasswordChar="{Binding ApiKeyPasswordChar}">
+              <TextBox.InnerRightContent>
+                <Button Classes="ghost icon-button"
+                        Margin="0,0,4,0"
+                        ToolTip.Tip="{Binding ApiKeyVisibilityActionLabel}"
+                        AutomationProperties.Name="{Binding ApiKeyVisibilityActionLabel}"
+                        Command="{Binding ToggleApiKeyVisibilityCommand}">
+                  <Panel>
+                    <materialIcons:MaterialIcon Kind="EyeOutline" IsVisible="{Binding !IsApiKeyVisible}" />
+                    <materialIcons:MaterialIcon Kind="EyeOffOutline" IsVisible="{Binding IsApiKeyVisible}" />
+                  </Panel>
+                </Button>
+              </TextBox.InnerRightContent>
+            </TextBox>
+            <TextBlock Classes="caption" Text="Zu finden in Redmine unter Mein Konto › API-Zugriffsschlüssel." TextWrapping="Wrap" />
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary"
+                    Command="{Binding SaveSettingsCommand}"
+                    Content="{materialIcons:MaterialIconTextExt Kind=ContentSave, Text=Speichern}" />
+            <Button Classes="secondary"
+                    Command="{Binding TestConnectionCommand}"
+                    IsEnabled="{Binding !IsBusy}"
+                    Content="{materialIcons:MaterialIconTextExt Kind=LinkVariant, Text=Verbindung testen}" />
+          </StackPanel>
+
+          <StackPanel Spacing="2">
+            <TextBlock Classes="caption" Text="{Binding SaveStatusMessage}" TextWrapping="Wrap" />
+            <TextBlock Classes="caption" Text="{Binding ConnectionStatusMessage}" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
       </Border>
-    </Grid>
+
+      <!-- Booking preferences -->
+      <Border Classes="card" Padding="20">
+        <StackPanel Spacing="16">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Buchen" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Classes="caption" Text="Änderungen gelten sofort." />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,16,*">
+            <StackPanel Grid.Column="0" Spacing="6">
+              <TextBlock Classes="form-label" Text="Wochenziel" />
+              <NumericUpDown Value="{Binding WeeklyTargetHours}"
+                             Minimum="1"
+                             Maximum="168"
+                             Increment="0.5"
+                             FormatString="0.##"
+                             AutomationProperties.Name="Wochenziel in Stunden" />
+              <TextBlock Classes="caption" Text="{Binding DailyTargetHint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+              <TextBlock Classes="form-label" Text="Standard-Aktivität" />
+              <ComboBox HorizontalAlignment="Stretch"
+                        ItemsSource="{Binding DefaultActivityOptions}"
+                        SelectedItem="{Binding SelectedDefaultActivity}" />
+              <TextBlock Classes="caption" Text="Wird beim Buchen vorausgewählt, wenn das Projekt sie anbietet." TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Storage -->
+      <Border Classes="card" Padding="16,14">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <materialIcons:MaterialIcon Grid.Column="0" Kind="LockOutline" Width="18" Height="18" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource AppMutedTextBrush}" />
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Text="Der API-Schlüssel liegt unverschlüsselt in der Einstellungsdatei" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Classes="caption" Text="{Binding ApiKeyStorageWarning}" TextWrapping="Wrap" />
+            <SelectableTextBlock Classes="caption" FontSize="12" Foreground="{DynamicResource AppMutedTextBrush}" Text="{Binding ApiKeyStoragePath}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
   </ScrollViewer>
 </UserControl>
