@@ -315,7 +315,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
         QuarterName = GetQuarterName(from);
         QuarterRangeLabel = $"{from:dd.MM.} – {to:dd.MM.yyyy}";
-        WeeklyTargetLabel = $"Ziel {WorkTargets.FormatHours(weeklyTarget)}";
+        WeeklyTargetLabel = $"Wochenziel {WorkTargets.FormatHours(weeklyTarget)}";
 
         var weeks = new List<(int Year, int Week, DateTime Monday, double Hours, WeeklyHoursRowViewModel? Row)>();
         for (var monday = MondayOf(from); monday <= to; monday = monday.AddDays(7))

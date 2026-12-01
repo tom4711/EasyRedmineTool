@@ -164,6 +164,15 @@
     <Setter Property="FontWeight" Value="Normal" />
   </Style>
 
+  <Style Selector="Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+
+  <Style Selector="Button.ghost:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+
   <Style Selector="Button.ghost:pointerover">
     <Setter Property="Background" Value="{DynamicResource AppGhostHoverBackgroundBrush}" />
   </Style>
