@@ -108,7 +108,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _savedApiKey = ApiKey;
         ApplyWorkPreferences(settings);
         _isInitializing = false;
-        SaveStatusMessage = "Einstellungen gespeichert.";
+        SaveStatusMessage = SavedStateMessage();
     }
 
     partial void OnBaseUrlChanged(string value) => OnConnectionInputsChanged();
@@ -247,7 +247,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         }
         else
         {
-            SaveStatusMessage = "Einstellungen gespeichert.";
+            SaveStatusMessage = SavedStateMessage();
         }
 
         if (_connectionTestCts is not null)
@@ -263,6 +263,12 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
                 : _lastTestResultMessage ?? string.Empty;
         }
     }
+
+    // Nothing has been saved yet on a fresh install, so don't claim otherwise.
+    private string SavedStateMessage() =>
+        string.IsNullOrWhiteSpace(_savedBaseUrl) && string.IsNullOrWhiteSpace(_savedApiKey)
+            ? string.Empty
+            : "Einstellungen gespeichert.";
 
     [RelayCommand]
     private async Task SaveSettingsAsync()

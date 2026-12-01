@@ -18,6 +18,7 @@ public partial class MainView : UserControl
         _insets = TopLevel.GetTopLevel(this)?.InsetsManager;
         if (_insets is null) return;
         // Draw header and tab bar behind the status bar / home indicator, keep their content in the safe area.
+        // TopLevel.AutoSafeAreaPadding is off (see MainView.axaml), so ApplySafeArea is the only inset.
         _insets.DisplayEdgeToEdgePreference = true;
         _insets.SafeAreaChanged += OnSafeAreaChanged;
         ApplySafeArea(_insets.SafeAreaPadding);

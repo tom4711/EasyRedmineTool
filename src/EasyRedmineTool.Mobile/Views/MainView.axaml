@@ -5,6 +5,7 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="EasyRedmineTool.Mobile.Views.MainView"
              x:DataType="vm:MobileShellViewModel"
+             TopLevel.AutoSafeAreaPadding="False"
              Background="{DynamicResource AppPageBackgroundBrush}">
   <Panel>
     <TextBlock x:Name="StartupMessage"
@@ -33,7 +34,7 @@
             <ProgressBar Minimum="0"
                          Maximum="{Binding DailyTargetHours}"
                          Value="{Binding TodayProgressValue}"
-                         Height="6" MinHeight="6" CornerRadius="3" />
+                         Height="6" MinHeight="6" MinWidth="0" CornerRadius="3" />
           </StackPanel>
         </Grid>
       </Border>
