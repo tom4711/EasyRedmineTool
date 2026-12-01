@@ -9,13 +9,8 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-public sealed class UpdateCheckService(HttpClient httpClient, ILogger<UpdateCheckService> logger) : IUpdateCheckService
+public sealed partial class UpdateCheckService(HttpClient httpClient, ILogger<UpdateCheckService> logger) : IUpdateCheckService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly HttpClient _httpClient = httpClient;
     private readonly ILogger<UpdateCheckService> _logger = logger;
 
@@ -38,7 +33,7 @@ public sealed class UpdateCheckService(HttpClient httpClient, ILogger<UpdateChec
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            var release = await JsonSerializer.DeserializeAsync<GitHubReleaseResponse>(stream, JsonOptions, cancellationToken);
+            var release = await JsonSerializer.DeserializeAsync(stream, UpdateCheckJsonContext.Default.GitHubReleaseResponse, cancellationToken);
             if (release is null
                 || string.IsNullOrWhiteSpace(release.TagName)
                 || string.IsNullOrWhiteSpace(release.HtmlUrl))
@@ -85,4 +80,8 @@ public sealed class UpdateCheckService(HttpClient httpClient, ILogger<UpdateChec
         [JsonPropertyName("html_url")]
         public string? HtmlUrl { get; set; }
     }
+
+    [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
+    [JsonSerializable(typeof(GitHubReleaseResponse))]
+    private sealed partial class UpdateCheckJsonContext : JsonSerializerContext;
 }

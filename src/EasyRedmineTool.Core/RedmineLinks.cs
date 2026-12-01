@@ -4,6 +4,15 @@ using System.Diagnostics;
 
 public static class RedmineLinks
 {
+    /// <summary>
+    /// Opens a URL with the platform's handler. Platforms without shell execution (iOS) replace this at startup.
+    /// </summary>
+    public static Action<string> UrlOpener { get; set; } = url => Process.Start(new ProcessStartInfo
+    {
+        FileName = url,
+        UseShellExecute = true,
+    });
+
     public static string BuildIssueUrl(string baseUrl, int issueId)
     {
         if (string.IsNullOrWhiteSpace(baseUrl))
@@ -22,10 +31,6 @@ public static class RedmineLinks
             return;
         }
 
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = url,
-            UseShellExecute = true,
-        });
+        UrlOpener(url);
     }
 }

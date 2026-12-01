@@ -81,8 +81,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     /// <summary>Raised after the weekly target or the default activity was changed and stored.</summary>
     public event EventHandler? WorkPreferencesChanged;
 
-    public string ApiKeyStorageWarning =>
-        "Der API-Schlüssel wird unverschlüsselt lokal gespeichert. Teilen Sie die Einstellungsdatei nicht und verwenden Sie nur persönliche API-Schlüssel.";
+    public string ApiKeyStorageWarning => _appSettingsService.IsApiKeyStoredSecurely
+        ? "Der API-Schlüssel wird geschützt im Schlüsselbund des Geräts gespeichert."
+        : "Der API-Schlüssel wird unverschlüsselt lokal gespeichert. Teilen Sie die Einstellungsdatei nicht und verwenden Sie nur persönliche API-Schlüssel.";
 
     public string ApiKeyStoragePath => _appSettingsService.SettingsFilePath;
 

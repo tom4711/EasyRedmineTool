@@ -5,6 +5,8 @@ using EasyRedmineTool.Core.Configuration;
 public interface IAppSettingsService
 {
     string SettingsFilePath { get; }
+    /// <summary>True when the API key is kept in a platform secret store instead of the settings file.</summary>
+    bool IsApiKeyStoredSecurely => false;
     string? LastPersistenceError => null;
     event EventHandler<PersistenceFailedEventArgs>? PersistenceFailed { add { } remove { } }
     event EventHandler? PersistenceSucceeded { add { } remove { } }

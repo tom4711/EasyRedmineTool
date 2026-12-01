@@ -32,7 +32,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
         using var response = await GetCurrentUserAsync(baseUrl, apiKey, cancellationToken);
         await EnsureSuccessAsync(response, endpoint, cancellationToken);
 
-        var result = await response.Content.ReadFromJsonAsync<UserResponse>(RedmineJson.Options, cancellationToken);
+        var result = await response.Content.ReadFromJsonAsync(RedmineJson.Context.UserResponse, cancellationToken);
         return result?.User.Id;
     }
 
@@ -52,7 +52,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
         using var response = await _httpClient.SendAsync(request, cancellationToken);
         await EnsureSuccessAsync(response, endpoint, cancellationToken);
 
-        var result = await response.Content.ReadFromJsonAsync<IssueStatusListResponse>(RedmineJson.Options, cancellationToken);
+        var result = await response.Content.ReadFromJsonAsync(RedmineJson.Context.IssueStatusListResponse, cancellationToken);
         return result?.Issue_Statuses ?? [];
     }
 
@@ -86,7 +86,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
         using var response = await _httpClient.SendAsync(request, cancellationToken);
 
         await EnsureSuccessAsync(response, query, cancellationToken);
-        return await response.Content.ReadFromJsonAsync<IssueListResponse>(RedmineJson.Options, cancellationToken);
+        return await response.Content.ReadFromJsonAsync(RedmineJson.Context.IssueListResponse, cancellationToken);
     }
 
     internal static string BuildIssuesQuery(
@@ -135,7 +135,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
 
         await EnsureSuccessAsync(response, endpoint, cancellationToken);
 
-        return await response.Content.ReadFromJsonAsync<IssueResponse>(RedmineJson.Options, cancellationToken);
+        return await response.Content.ReadFromJsonAsync(RedmineJson.Context.IssueResponse, cancellationToken);
     }
 
     public async Task<IReadOnlyList<TimeEntryDto>> GetAllMyTimeEntriesAsync(
@@ -184,7 +184,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
                 continue;
             }
 
-            var result = await response.Content.ReadFromJsonAsync<IssueListResponse>(RedmineJson.Options, cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync(RedmineJson.Context.IssueListResponse, cancellationToken);
             if (result?.Issues is null)
             {
                 _logger.LogWarning(
@@ -241,7 +241,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
         using var response = await _httpClient.SendAsync(request, cancellationToken);
 
         await EnsureSuccessAsync(response, endpoint, cancellationToken);
-        return await response.Content.ReadFromJsonAsync<TimeEntriesListResponse>(RedmineJson.Options, cancellationToken);
+        return await response.Content.ReadFromJsonAsync(RedmineJson.Context.TimeEntriesListResponse, cancellationToken);
     }
 
     public async Task<IReadOnlyList<TimeEntryActivityDto>> GetTimeEntryActivitiesAsync( string baseUrl, string apiKey, int? issueId = null, int? projectId = null, CancellationToken cancellationToken = default)
@@ -327,7 +327,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
             }
 
             hadSuccessfulResponse = true;
-            var result = await response.Content.ReadFromJsonAsync<TimeEntriesListResponse>(RedmineJson.Options, cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync(RedmineJson.Context.TimeEntriesListResponse, cancellationToken);
             var entry = result?.Time_Entries?.FirstOrDefault();
             if (entry?.Custom_Fields is { Count: > 0 })
             {
@@ -350,7 +350,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
         CancellationToken cancellationToken = default)
     {
         using var message = CreateRequest(HttpMethod.Post, baseUrl, apiKey, "time_entries.json");
-        message.Content = JsonContent.Create(CreateTimeEntryPayload(request));
+        message.Content = JsonContent.Create(CreateTimeEntryPayload(request), RedmineJson.Context.TimeEntryPayload);
 
         return await _httpClient.SendAsync(message, cancellationToken);
     }
@@ -363,7 +363,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
         CancellationToken cancellationToken = default)
     {
         using var message = CreateRequest(HttpMethod.Put, baseUrl, apiKey, $"time_entries/{timeEntryId}.json");
-        message.Content = JsonContent.Create(CreateTimeEntryPayload(request));
+        message.Content = JsonContent.Create(CreateTimeEntryPayload(request), RedmineJson.Context.TimeEntryPayload);
 
         return await _httpClient.SendAsync(message, cancellationToken);
     }
@@ -378,7 +378,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
         return await _httpClient.SendAsync(message, cancellationToken);
     }
 
-    private static object CreateTimeEntryPayload(TimeEntryCreateRequest request) =>
+    private static TimeEntryPayload CreateTimeEntryPayload(TimeEntryCreateRequest request) =>
         CreateTimeEntryPayload(
             request.IssueId,
             request.Hours,
@@ -387,7 +387,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
             request.Comments,
             request.CustomFields);
 
-    private static object CreateTimeEntryPayload(TimeEntryUpdateRequest request) =>
+    private static TimeEntryPayload CreateTimeEntryPayload(TimeEntryUpdateRequest request) =>
         CreateTimeEntryPayload(
             request.IssueId,
             request.Hours,
@@ -396,46 +396,26 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
             request.Comments,
             request.CustomFields);
 
-    private static object CreateTimeEntryPayload(
+    internal static TimeEntryPayload CreateTimeEntryPayload(
         int issueId,
         double hours,
         string spentOn,
         int activityId,
         string comments,
-        List<TimeEntryCustomFieldValue> customFields)
+        List<TimeEntryCustomFieldValue> customFields) => new()
     {
-        if (customFields.Count == 0)
+        TimeEntry = new TimeEntryPayloadBody
         {
-            return new
-            {
-                time_entry = new
-                {
-                    issue_id = issueId,
-                    hours,
-                    spent_on = spentOn,
-                    activity_id = activityId,
-                    comments
-                }
-            };
+            IssueId = issueId,
+            Hours = hours,
+            SpentOn = spentOn,
+            ActivityId = activityId,
+            Comments = comments,
+            CustomFields = customFields.Count == 0
+                ? null
+                : customFields.Select(field => new TimeEntryPayloadCustomField { Id = field.Id, Value = field.Value }).ToArray()
         }
-
-        return new
-        {
-            time_entry = new
-            {
-                issue_id = issueId,
-                hours,
-                spent_on = spentOn,
-                activity_id = activityId,
-                comments,
-                custom_fields = customFields.Select(field => new
-                {
-                    id = field.Id,
-                    value = field.Value
-                }).ToArray()
-            }
-        };
-    }
+    };
 
     private async Task EnsureSuccessAsync(
         HttpResponseMessage response,
