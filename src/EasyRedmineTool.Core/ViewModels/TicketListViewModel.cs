@@ -55,6 +55,57 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private string listScopeSummary = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsViewAll), nameof(IsViewFavorites), nameof(IsViewBooked))]
+    private TicketViewFilter viewFilter = TicketViewFilter.All;
+
+    [ObservableProperty]
+    private int favoriteTicketCount;
+
+    [ObservableProperty]
+    private int bookedTicketCount;
+
+    [ObservableProperty]
+    private int allTicketCount;
+
+    public bool IsViewAll => ViewFilter == TicketViewFilter.All;
+
+    public bool IsViewFavorites => ViewFilter == TicketViewFilter.Favorites;
+
+    public bool IsViewBooked => ViewFilter == TicketViewFilter.Booked;
+
+    /// <summary>Raised when the user wants to book time on a ticket from the list.</summary>
+    public event EventHandler<int>? BookTicketRequested;
+
+    partial void OnViewFilterChanged(TicketViewFilter value) => ApplyTicketFilter();
+
+    [RelayCommand]
+    private void ShowAllTickets() => ViewFilter = TicketViewFilter.All;
+
+    [RelayCommand]
+    private void ShowFavoriteTickets() => ViewFilter = TicketViewFilter.Favorites;
+
+    [RelayCommand]
+    private void ShowBookedTickets() => ViewFilter = TicketViewFilter.Booked;
+
+    [RelayCommand]
+    private void BookTicket(TicketListItemViewModel? ticketItem)
+    {
+        if (ticketItem is null || !Tickets.Contains(ticketItem))
+        {
+            return;
+        }
+
+        BookTicketRequested?.Invoke(this, ticketItem.Ticket.Id);
+    }
+
+    private void UpdateViewFilterCounts()
+    {
+        AllTicketCount = Tickets.Count;
+        FavoriteTicketCount = Tickets.Count(item => item.IsFavorite);
+        BookedTicketCount = Tickets.Count(item => item.Ticket.LastTimeEntryOn.HasValue);
+    }
+
     public ObservableCollection<TicketListItemViewModel> Tickets { get; } = [];
 
     public ObservableCollection<TicketListItemViewModel> FilteredTickets { get; } = [];
@@ -470,6 +521,7 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
             StatusMessage = $"Ticket #{ticketItem.Ticket.Id} als Favorit markiert.";
         }
 
+        UpdateViewFilterCounts();
         PersistCurrentState();
     }
 
@@ -479,11 +531,12 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
     private void ApplyTicketFilter()
     {
         FilteredTickets.Clear();
-        foreach (var ticket in Tickets.Where(ticket => MatchesTicketFilter(ticket.Ticket)))
+        foreach (var ticket in Tickets.Where(ticket => MatchesViewFilter(ticket) && MatchesTicketFilter(ticket.Ticket)))
         {
             FilteredTickets.Add(ticket);
         }
 
+        UpdateViewFilterCounts();
         UpdateListScopeSummary();
     }
 
@@ -491,7 +544,7 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
     {
         var total = Tickets.Count;
         var filtered = FilteredTickets.Count;
-        var hasSearch = !string.IsNullOrWhiteSpace(TicketFilterText);
+        var hasSearch = !string.IsNullOrWhiteSpace(TicketFilterText) || ViewFilter != TicketViewFilter.All;
 
         ListScopeSummary = total switch
         {
@@ -501,6 +554,13 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
             _ => $"{total} Tickets"
         };
     }
+
+    private bool MatchesViewFilter(TicketListItemViewModel item) => ViewFilter switch
+    {
+        TicketViewFilter.Favorites => item.IsFavorite,
+        TicketViewFilter.Booked => item.Ticket.LastTimeEntryOn.HasValue,
+        _ => true
+    };
 
     private bool MatchesTicketFilter(IssueDto ticket)
     {
@@ -658,4 +718,11 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
         CancelOperation();
         GC.SuppressFinalize(this);
     }
+}
+
+public enum TicketViewFilter
+{
+    All,
+    Favorites,
+    Booked
 }

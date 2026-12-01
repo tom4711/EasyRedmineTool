@@ -5,17 +5,17 @@
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="AppAccentBrush" Color="#2563EB" />
-          <SolidColorBrush x:Key="AppAccentHoverBrush" Color="#1D4ED8" />
-          <SolidColorBrush x:Key="AppAccentPressedBrush" Color="#1E40AF" />
+          <SolidColorBrush x:Key="AppAccentBrush" Color="#1D4ED8" />
+          <SolidColorBrush x:Key="AppAccentHoverBrush" Color="#1E40AF" />
+          <SolidColorBrush x:Key="AppAccentPressedBrush" Color="#1E3A8A" />
           <SolidColorBrush x:Key="AppAccentForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="AppDestructiveBrush" Color="#DC2626" />
           <SolidColorBrush x:Key="AppDestructiveHoverBrush" Color="#B91C1C" />
           <SolidColorBrush x:Key="AppDestructivePressedBrush" Color="#991B1B" />
           <SolidColorBrush x:Key="AppDestructiveForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="AppSecondaryBackgroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="AppSecondaryBorderBrush" Color="#D1D5DB" />
-          <SolidColorBrush x:Key="AppSecondaryForegroundBrush" Color="#374151" />
+          <SolidColorBrush x:Key="AppSecondaryBorderBrush" Color="#D0D5DD" />
+          <SolidColorBrush x:Key="AppSecondaryForegroundBrush" Color="#344054" />
           <SolidColorBrush x:Key="AppSecondaryHoverBackgroundBrush" Color="#F3F4F6" />
           <SolidColorBrush x:Key="AppSecondaryPressedBackgroundBrush" Color="#E5E7EB" />
           <SolidColorBrush x:Key="AppNavHoverBackgroundBrush" Color="#E5E7EB" />
@@ -32,8 +32,8 @@
           <SolidColorBrush x:Key="AppDestructiveHoverBrush" Color="#B91C1C" />
           <SolidColorBrush x:Key="AppDestructivePressedBrush" Color="#7F1D1D" />
           <SolidColorBrush x:Key="AppDestructiveForegroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="AppSecondaryBackgroundBrush" Color="#2A2A2A" />
-          <SolidColorBrush x:Key="AppSecondaryBorderBrush" Color="#525252" />
+          <SolidColorBrush x:Key="AppSecondaryBackgroundBrush" Color="#25272B" />
+          <SolidColorBrush x:Key="AppSecondaryBorderBrush" Color="#454951" />
           <SolidColorBrush x:Key="AppSecondaryForegroundBrush" Color="#F3F4F6" />
           <SolidColorBrush x:Key="AppSecondaryHoverBackgroundBrush" Color="#374151" />
           <SolidColorBrush x:Key="AppSecondaryPressedBackgroundBrush" Color="#4B5563" />
@@ -164,6 +164,15 @@
     <Setter Property="FontWeight" Value="Normal" />
   </Style>
 
+  <Style Selector="Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+
+  <Style Selector="Button.ghost:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+
   <Style Selector="Button.ghost:pointerover">
     <Setter Property="Background" Value="{DynamicResource AppGhostHoverBackgroundBrush}" />
   </Style>
@@ -212,11 +221,11 @@
     <Setter Property="Background" Value="{DynamicResource AppSecondaryHoverBackgroundBrush}" />
   </Style>
 
+  <!-- Segmented control: a grey track with a raised white "thumb" for the active option. -->
   <Style Selector="Border.filter-segment-group">
-    <Setter Property="Background" Value="{DynamicResource AppSecondaryHoverBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AppSecondaryBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Background" Value="{DynamicResource AppSegmentBackgroundBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="9" />
     <Setter Property="Padding" Value="3" />
   </Style>
 
@@ -224,34 +233,254 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="12,5" />
     <Setter Property="MinHeight" Value="30" />
-    <Setter Property="MinWidth" Value="88" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="Foreground" Value="{DynamicResource AppSecondaryForegroundBrush}" />
-    <Setter Property="Opacity" Value="0.7" />
+    <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
   </Style>
 
   <Style Selector="Button.filter-segment:pointerover">
-    <Setter Property="Background" Value="{DynamicResource AppGhostHoverBackgroundBrush}" />
-    <Setter Property="Opacity" Value="0.9" />
+    <Setter Property="Background" Value="{DynamicResource AppSegmentActiveBackgroundBrush}" />
   </Style>
 
   <Style Selector="Button.filter-segment.active">
-    <Setter Property="Background" Value="{DynamicResource AppAccentBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource AppAccentForegroundBrush}" />
-    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource AppSegmentActiveBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
-  <Style Selector="Button.filter-segment.active:pointerover">
-    <Setter Property="Background" Value="{DynamicResource AppAccentHoverBrush}" />
-    <Setter Property="Opacity" Value="1" />
+  <Style Selector="Button.filter-segment.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="0 1 2 0 #26101828" />
   </Style>
 
-  <Style Selector="Button.filter-segment.active:pressed">
-    <Setter Property="Background" Value="{DynamicResource AppAccentPressedBrush}" />
-    <Setter Property="Opacity" Value="1" />
+  <Style Selector="Button.filter-segment mi|MaterialIcon">
+    <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+  </Style>
+
+  <!-- Sidebar navigation -->
+  <Style Selector="Button.sidebar-nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="10,9" />
+    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.sidebar-nav:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AppSubtleBackgroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.sidebar-nav.active">
+    <Setter Property="Background" Value="{DynamicResource AppNavActiveBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppNavActiveForegroundBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="Button.sidebar-nav mi|MaterialIcon">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Foreground" Value="{DynamicResource AppMutedTextBrush}" />
+  </Style>
+
+  <Style Selector="Button.sidebar-nav.active mi|MaterialIcon">
+    <Setter Property="Foreground" Value="{DynamicResource AppNavActiveForegroundBrush}" />
+  </Style>
+
+  <!-- Quick-pick chips (hours, presets, weekdays) -->
+  <Style Selector="Button.chip, ToggleButton.chip">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AppInputBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinWidth" Value="52" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+
+  <Style Selector="Button.chip.active, ToggleButton.chip:checked">
+    <Setter Property="Background" Value="{DynamicResource AppAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppAccentForegroundBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppAccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="ToggleButton.chip:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AppAccentHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AppAccentHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppAccentForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Button.chip.pill">
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="MinHeight" Value="32" />
+  </Style>
+
+  <!-- Icon-only square buttons (open in Redmine, edit, delete) -->
+  <Style Selector="Button.icon-button">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.icon-button mi|MaterialIcon">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+  </Style>
+
+  <!-- Layout building blocks -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+
+  <Style Selector="Border.card-header">
+    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="20,14" />
+  </Style>
+
+  <Style Selector="Border.card-footer">
+    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Background" Value="{DynamicResource AppSubtleBackgroundBrush}" />
+    <Setter Property="CornerRadius" Value="0,0,12,12" />
+    <Setter Property="Padding" Value="20,14" />
+  </Style>
+
+  <Style Selector="Border.list-row">
+    <Setter Property="BorderBrush" Value="{DynamicResource AppDividerBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+
+  <Style Selector="TextBlock.page-title">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.3" />
+  </Style>
+
+  <Style Selector="TextBlock.page-subtitle">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource AppMutedTextBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.card-title">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource AppMutedTextBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.form-label">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.kpi-value">
+    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.4" />
+  </Style>
+
+  <Style Selector="TextBlock.warning-text">
+    <Setter Property="Foreground" Value="{DynamicResource AppErrorForegroundBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="ProgressBar.target">
+    <Setter Property="Height" Value="6" />
+    <Setter Property="MinHeight" Value="6" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Background" Value="{DynamicResource AppTrackBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
+  </Style>
+
+  <Style Selector="ProgressBar.share">
+    <Setter Property="Height" Value="8" />
+    <Setter Property="MinHeight" Value="8" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Background" Value="{DynamicResource AppDividerBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
+    <Setter Property="Minimum" Value="0" />
+    <Setter Property="Maximum" Value="1" />
+  </Style>
+
+  <Style Selector="Border.status-pill">
+    <Setter Property="Background" Value="{DynamicResource AppStatusPillBackgroundBrush}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.status-pill TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource AppStatusPillForegroundBrush}" />
+  </Style>
+
+  <Style Selector="Border.notice">
+    <Setter Property="Background" Value="{DynamicResource AppWarningSoftBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AppWarningSoftBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <Style Selector="Border.notice TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AppWarningSoftForegroundBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBox, ComboBox, NumericUpDown, AutoCompleteBox">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <Style Selector="TextBox">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- Selectable list rows without the default Fluent highlight -->
+  <Style Selector="ListBox.plain">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <Style Selector="ListBox.plain > ListBoxItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+
+  <Style Selector="ListBox.plain > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.plain > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.plain > ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
   </Style>
 </Styles>

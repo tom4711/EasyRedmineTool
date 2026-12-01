@@ -15,22 +15,22 @@ Desktop-Anwendung für **Redmine** und **Easy Redmine**: offene Tickets verwalte
 ## Screenshots
 
 ### Ticketliste
-Offene und zuletzt gebuchte Tickets laden, Favoriten markieren und direkt in Redmine öffnen.
+Offene und zuletzt gebuchte Tickets in einer kompakten Tabelle, umschaltbar zwischen Alle, Favoriten und Mit Buchungen; Buchen springt direkt ins Formular.
 
 ![Ticketliste](docs/screenshots/tickets.png)
 
-### Zeiteinträge
-Favoriten-Tickets buchen — Stunden, Aktivität, Datum und Kommentar; heutige Gesamtstunden oben.
+### Zeit buchen
+Ticket links wählen, rechts mit Stunden-Chips, Aktivität, Datum und Kommentar buchen; darunter die heutigen Einträge.
 
-![Zeiteinträge](docs/screenshots/time-entries.png)
+![Zeit buchen](docs/screenshots/time-entries.png)
 
 ### Auswertung
-Quartalsübersicht nach Kalenderwochen mit Ticket-Aufschlüsselung; Klick springt zur Zeiteingabe.
+Wochenbalken mit Ziel-Linie und Kennzahlen fürs Quartal; ein Klick auf eine Woche zeigt deren Tickets, ein Klick aufs Ticket springt zur Zeiteingabe.
 
 ![Auswertung](docs/screenshots/weekly-summary.png)
 
 ### Einstellungen
-Basis-URL und API-Schlüssel hinterlegen, Verbindung testen und speichern — alles nur lokal im Benutzerverzeichnis.
+Basis-URL und API-Schlüssel hinterlegen und Verbindung testen, dazu Wochenziel und Standard-Aktivität — alles nur lokal im Benutzerverzeichnis.
 
 ![Einstellungen](docs/screenshots/settings.png)
 
@@ -42,9 +42,10 @@ Basis-URL und API-Schlüssel hinterlegen, Verbindung testen und speichern — al
 |---------|--------------|
 | **Ticketliste** | Offene und kürzlich gebuchte Tickets laden, nach ID ergänzen, in Redmine öffnen |
 | **Favoriten** | Häufig genutzte Tickets markieren und sortiert nach letztem Buchungsdatum anzeigen |
-| **Zeiteinträge** | Stunden, Aktivität, Datum und Kommentar direkt aus der Favoritenliste buchen; heutige Stunden live |
-| **Auswertung** | Quartalsübersicht nach Kalenderwochen inkl. Stunden pro Ticket; Sprung zur Zeiteingabe per Klick |
-| **Einstellungen** | Basis-URL, API-Schlüssel, Verbindungstest, Hell/Dunkel-Modus (persistiert) |
+| **Zeit buchen** | Stunden, Aktivität, Datum und Kommentar direkt aus der Ticketliste buchen; Tagesfortschritt in der Seitenleiste |
+| **Serienbuchung** | Mehrere Tage rückwirkend auf ein Ticket buchen, mit Kalender-Vorschau und Konflikterkennung |
+| **Auswertung** | Quartalsübersicht nach Kalenderwochen mit Wochenziel-Linie, Kennzahlen und Stunden pro Ticket |
+| **Einstellungen** | Basis-URL, API-Schlüssel, Verbindungstest, Wochenziel, Standard-Aktivität, Hell/Dunkel-Modus (persistiert) |
 
 ---
 

@@ -7,42 +7,47 @@
     x:Class="EasyRedmineTool.Desktop.Views.AboutView"
     x:DataType="vm:AboutViewModel">
 
-  <ScrollViewer>
-    <StackPanel Margin="24" Spacing="16" MaxWidth="560">
-      <TextBlock Text="Über EasyRedmineTool" FontSize="22" FontWeight="Bold" />
-
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,28,32,24" Spacing="20" MaxWidth="640" HorizontalAlignment="Left">
       <StackPanel Spacing="4">
-        <TextBlock Text="Version" FontWeight="SemiBold" />
-        <TextBlock Text="{Binding Version}" Opacity="0.85" />
+        <TextBlock Classes="page-title" Text="Über EasyRedmineTool" />
+        <TextBlock Classes="page-subtitle" Text="Zeiten in Redmine und Easy Redmine buchen, ohne Browser-Tab-Chaos." />
       </StackPanel>
 
-      <StackPanel Spacing="8">
-        <TextBlock Text="Quellcode" FontWeight="SemiBold" />
-        <Button Classes="secondary"
-                Command="{Binding OpenGitHubCommand}"
-                Content="{materialIcons:MaterialIconTextExt Kind=Github, Text=GitHub öffnen}" />
-        <TextBlock Text="{Binding GitHubUrl}"
-                   Opacity="0.7"
-                   FontSize="12"
-                   TextWrapping="Wrap" />
-      </StackPanel>
+      <Border Classes="card" Padding="20">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Grid.Column="0" Spacing="4">
+            <TextBlock Classes="caption" FontWeight="Medium" Text="Version" />
+            <TextBlock Text="{Binding Version}" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Classes="caption" Text="{Binding GitHubUrl}" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1"
+                  Classes="secondary"
+                  VerticalAlignment="Center"
+                  Command="{Binding OpenGitHubCommand}"
+                  Content="{materialIcons:MaterialIconTextExt Kind=Github, Text=GitHub öffnen}" />
+        </Grid>
+      </Border>
 
-      <StackPanel Spacing="8">
-        <TextBlock Text="Verwendete Bibliotheken" FontSize="16" FontWeight="SemiBold" />
-        <ItemsControl ItemsSource="{Binding Libraries}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="core:LibraryInfo">
-              <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                <TextBlock Grid.Column="0" Text="{Binding Name}" />
-                <TextBlock Grid.Column="1"
-                           Text="{Binding Version}"
-                           Opacity="0.7"
-                           Margin="16,0,0,0" />
-              </Grid>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
+      <Border Classes="card">
+        <StackPanel>
+          <Border Classes="card-header">
+            <TextBlock Classes="card-title" Text="Verwendete Bibliotheken" />
+          </Border>
+          <ItemsControl ItemsSource="{Binding Libraries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="core:LibraryInfo">
+                <Border Classes="list-row" Padding="20,9">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding Name}" />
+                    <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Version}" Margin="16,0,0,0" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

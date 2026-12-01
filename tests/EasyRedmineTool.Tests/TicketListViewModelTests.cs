@@ -321,6 +321,67 @@ public class TicketListViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    [Fact]
+    public void ViewFilter_limits_list_to_favorites_or_booked_tickets_and_updates_counts()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            CachedTickets =
+            [
+                new IssueDto { Id = 1, Subject = "Favorit" },
+                new IssueDto { Id = 2, Subject = "Gebucht", LastTimeEntryOn = DateTime.Today },
+                new IssueDto { Id = 3, Subject = "Sonstiges" }
+            ],
+            LastLoadedTicketIds = [1, 2, 3],
+            FavoriteTicketIds = [1]
+        });
+
+        var viewModel = new TicketListViewModel(context.TicketService, context.SettingsService);
+
+        Assert.True(viewModel.IsViewAll);
+        Assert.Equal(3, viewModel.AllTicketCount);
+        Assert.Equal(1, viewModel.FavoriteTicketCount);
+        Assert.Equal(1, viewModel.BookedTicketCount);
+
+        viewModel.ShowFavoriteTicketsCommand.Execute(null);
+        Assert.True(viewModel.IsViewFavorites);
+        Assert.Equal([1], viewModel.FilteredTickets.Select(t => t.Ticket.Id));
+
+        viewModel.ShowBookedTicketsCommand.Execute(null);
+        Assert.Equal([2], viewModel.FilteredTickets.Select(t => t.Ticket.Id));
+        Assert.Equal("1 von 3 Tickets", viewModel.ListScopeSummary);
+
+        viewModel.ToggleFavoriteForTicketCommand.Execute(viewModel.FilteredTickets[0]);
+        Assert.Equal(2, viewModel.FavoriteTicketCount);
+
+        viewModel.ShowAllTicketsCommand.Execute(null);
+        Assert.Equal(3, viewModel.FilteredTickets.Count);
+    }
+
+    [Fact]
+    public void BookTicket_raises_request_with_ticket_id()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            CachedTickets = [new IssueDto { Id = 77, Subject = "Buchen" }],
+            LastLoadedTicketIds = [77]
+        });
+
+        var viewModel = new TicketListViewModel(context.TicketService, context.SettingsService);
+        int? requested = null;
+        viewModel.BookTicketRequested += (_, id) => requested = id;
+
+        viewModel.BookTicketCommand.Execute(viewModel.FilteredTickets[0]);
+
+        Assert.Equal(77, requested);
+    }
+
     private sealed class TestContext : IDisposable
     {
         private readonly string _settingsPath;

@@ -2,516 +2,110 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:EasyRedmineTool.Core.ViewModels"
+    xmlns:conv="using:EasyRedmineTool.Desktop.Converters"
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     x:Class="EasyRedmineTool.Desktop.Views.TimeEntriesView"
     x:DataType="vm:TimeEntriesViewModel">
   <UserControl.Styles>
-    <Style Selector="Border.time-entry-card">
-      <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
+    <Style Selector="Border.ticket-pick">
+      <Setter Property="Padding" Value="12,10" />
       <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="20" />
-    </Style>
-    <Style Selector="TextBlock.section-title">
-      <Setter Property="FontSize" Value="16" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="TextBlock.field-label">
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Opacity" Value="0.85" />
-    </Style>
-    <Style Selector="Border.favorite-booking-row">
-      <Setter Property="Background" Value="{DynamicResource FavoriteRowBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource FavoriteRowBorderBrush}" />
+      <Setter Property="Margin" Value="6,2" />
+      <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12" />
+      <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
-    <Style Selector="Border.favorite-booking-row.focused">
+    <Style Selector="ListBoxItem:pointerover Border.ticket-pick">
+      <Setter Property="Background" Value="{DynamicResource AppSubtleBackgroundBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Border.ticket-pick">
+      <Setter Property="Background" Value="{DynamicResource AppNavActiveBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppSelectionBorderBrush}" />
+    </Style>
+    <Style Selector="Border.ticket-pick.focused">
       <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
-      <Setter Property="BorderThickness" Value="2" />
     </Style>
-    <Style Selector="TextBlock.favorite-row-id">
+    <Style Selector="TextBlock.entry-hours">
+      <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="FontSize" Value="13" />
       <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="MinWidth" Value="56" />
     </Style>
-    <Style Selector="TextBlock.favorite-row-subject">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-      <Setter Property="MaxLines" Value="1" />
-    </Style>
-    <Style Selector="TextBlock.favorite-row-project">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Opacity" Value="0.65" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-      <Setter Property="MaxLines" Value="1" />
-    </Style>
-    <Style Selector="TextBlock.today-booked-caption">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Opacity" Value="0.75" />
-      <Setter Property="HorizontalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.today-booked-value">
-      <Setter Property="FontSize" Value="28" />
-      <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-    <Style Selector="TextBlock.inline-field-label">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Opacity" Value="0.7" />
-      <Setter Property="Margin" Value="0,0,0,4" />
-    </Style>
-    <Style Selector="TextBox.hours-input">
-      <Setter Property="Width" Value="64" />
-      <Setter Property="Height" Value="32" />
-      <Setter Property="MinHeight" Value="32" />
-      <Setter Property="MaxHeight" Value="32" />
-      <Setter Property="Padding" Value="8,0" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="HorizontalAlignment" Value="Left" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBox.hours-input /template/ Border#PART_ContentPresenterBorder">
-      <Setter Property="MinHeight" Value="0" />
-    </Style>
-    <Style Selector="ComboBox.row-field">
-      <Setter Property="Height" Value="32" />
-      <Setter Property="MinHeight" Value="32" />
-      <Setter Property="MaxHeight" Value="32" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-    </Style>
-    <Style Selector="TextBox.row-field">
-      <Setter Property="Height" Value="32" />
-      <Setter Property="MinHeight" Value="32" />
-      <Setter Property="MaxHeight" Value="32" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBox.row-field /template/ Border#PART_ContentPresenterBorder">
-      <Setter Property="MinHeight" Value="0" />
-    </Style>
-    <Style Selector="Button.row-date-picker">
+    <Style Selector="Button.date-segment">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-      <Setter Property="MinHeight" Value="34" />
-    </Style>
-    <Style Selector="Border.today-entry-row">
-      <Setter Property="Background" Value="{DynamicResource FavoriteRowBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource FavoriteRowBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12" />
-    </Style>
-    <Style Selector="Border.today-entry-delete-warning">
-      <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12" />
-    </Style>
-    <Style Selector="TextBlock.today-entry-meta">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Opacity" Value="0.8" />
-    </Style>
-    <Style Selector="Expander.today-overview">
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    </Style>
-    <Style Selector="Expander.today-overview /template/ ToggleButton#PART_toggle">
-      <Setter Property="Padding" Value="0" />
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*">
-    <StackPanel Grid.Row="0" Margin="24,24,24,12" Spacing="8">
-      <TextBlock Text="{Binding WarningMessage}" IsVisible="{Binding HasWarningMessage}" TextWrapping="Wrap" />
-      <TextBlock Text="Zeiteinträge" FontSize="22" FontWeight="Bold" />
-      <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Opacity="0.85" />
-
-      <Border Classes="time-entry-card"
-              Margin="0,8,0,0"
-              Padding="16"
-              HorizontalAlignment="Stretch">
-        <Expander Classes="today-overview"
-                  IsExpanded="{Binding IsTodayOverviewExpanded}"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Stretch">
-          <Expander.Header>
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto"
-                  VerticalAlignment="Center"
-                  ColumnSpacing="12">
-              <TextBlock Grid.Column="0"
-                         Classes="today-booked-caption"
-                         Text="Heute gebucht"
-                         VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1"
-                         Classes="today-booked-value"
-                         Text="{Binding TodayBookedHoursDisplay}"
-                         VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2"
-                         Text="{Binding TodayEntriesSummary}"
-                         FontSize="12"
-                         Opacity="0.7"
-                         VerticalAlignment="Center"
-                         HorizontalAlignment="Right"
-                         Margin="0,0,8,0" />
-            </Grid>
-          </Expander.Header>
-
-          <StackPanel Spacing="8" Margin="0,8,0,0">
-            <TextBlock Text="Einträge können bearbeitet oder mit Bestätigung gelöscht werden."
-                       FontSize="12"
-                       Opacity="0.75"
-                       TextWrapping="Wrap" />
-
-            <ScrollViewer MaxHeight="200"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-              <ItemsControl ItemsSource="{Binding TodayTimeEntries}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:TodayTimeEntryRowViewModel">
-                  <Border Classes="today-entry-row"
-                          Margin="0,0,0,8">
-                    <StackPanel Spacing="10">
-                      <TextBlock Text="{Binding WarningMessage}" IsVisible="{Binding HasWarningMessage}" TextWrapping="Wrap" />
-                      <Grid ColumnDefinitions="*,Auto"
-                            IsVisible="{Binding !IsDeleteConfirmationVisible}">
-                        <StackPanel Grid.Column="0" Spacing="4">
-                          <TextBlock Text="{Binding TicketLabel}"
-                                     FontWeight="SemiBold"
-                                     FontSize="13"
-                                     TextWrapping="Wrap" />
-                          <StackPanel Orientation="Horizontal" Spacing="12">
-                            <TextBlock Classes="today-entry-meta"
-                                       Text="{Binding HoursDisplay}" />
-                            <TextBlock Classes="today-entry-meta"
-                                       Text="{Binding ActivityName}" />
-                          </StackPanel>
-                          <TextBlock Classes="today-entry-meta"
-                                     Text="{Binding CommentsDisplay}"
-                                     TextWrapping="Wrap" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1"
-                                    Orientation="Horizontal"
-                                    Spacing="4"
-                                    VerticalAlignment="Top"
-                                    IsVisible="{Binding !IsEditing}">
-                          <Button Classes="ghost compact"
-                                  ToolTip.Tip="Bearbeiten"
-                                  Command="{Binding BeginEditCommand}"
-                                  IsEnabled="{Binding !IsBusy}">
-                            <materialIcons:MaterialIcon Kind="Pencil" Width="16" Height="16" />
-                          </Button>
-                          <Button Classes="ghost compact"
-                                  ToolTip.Tip="Löschen"
-                                  Command="{Binding RequestDeleteCommand}"
-                                  IsEnabled="{Binding !IsBusy}">
-                            <materialIcons:MaterialIcon Kind="Delete" Width="16" Height="16" />
-                          </Button>
-                        </StackPanel>
-                      </Grid>
-
-                      <StackPanel Spacing="10"
-                                  IsVisible="{Binding IsEditing}">
-                        <Grid ColumnDefinitions="72,12,*,12,Auto"
-                              RowDefinitions="Auto,Auto"
-                              RowSpacing="4">
-                          <TextBlock Grid.Row="0"
-                                     Grid.Column="0"
-                                     Classes="inline-field-label"
-                                     Text="Stunden" />
-                          <TextBox Grid.Row="1"
-                                   Grid.Column="0"
-                                   Classes="hours-input"
-                                   Text="{Binding Hours}" />
-
-                          <TextBlock Grid.Row="0"
-                                     Grid.Column="2"
-                                     Classes="inline-field-label"
-                                     Text="Aktivität" />
-                          <ComboBox Grid.Row="1"
-                                    Grid.Column="2"
-                                    Classes="row-field"
-                                    HorizontalAlignment="Stretch"
-                                    ItemsSource="{Binding Activities}"
-                                    SelectedItem="{Binding SelectedActivity}">
-                            <ComboBox.ItemTemplate>
-                              <DataTemplate>
-                                <TextBlock Text="{Binding Name}" />
-                              </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                          </ComboBox>
-
-                          <StackPanel Grid.Row="0"
-                                      Grid.RowSpan="2"
-                                      Grid.Column="4"
-                                      Orientation="Horizontal"
-                                      Spacing="4"
-                                      VerticalAlignment="Center">
-                            <Button Classes="secondary compact"
-                                    Command="{Binding CancelEditCommand}"
-                                    Content="Abbrechen" />
-                            <Button Classes="primary compact"
-                                    Command="{Binding SaveEditCommand}"
-                                    IsEnabled="{Binding !IsBusy}"
-                                    Content="Speichern" />
-                          </StackPanel>
-                        </Grid>
-
-                        <StackPanel Spacing="4">
-                          <TextBlock Classes="inline-field-label" Text="Kommentar" />
-                          <TextBox Classes="row-field"
-                                   Text="{Binding Comments}"
-                                   PlaceholderText="optional" />
-                        </StackPanel>
-
-                        <StackPanel Spacing="8" IsVisible="{Binding HasCustomFields}">
-                          <ItemsControl ItemsSource="{Binding CustomFields}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate DataType="vm:TimeEntryCustomFieldRowViewModel">
-                                <Grid ColumnDefinitions="140,*" ColumnSpacing="12" Margin="0,0,0,8">
-                                  <TextBlock Grid.Column="0"
-                                             Classes="inline-field-label"
-                                             Text="{Binding Name}"
-                                             TextWrapping="Wrap" />
-                                  <ComboBox Grid.Column="1"
-                                            IsVisible="{Binding HasPossibleValues}"
-                                            ItemsSource="{Binding PossibleValues}"
-                                            SelectedItem="{Binding SelectedValue}"
-                                            HorizontalAlignment="Stretch"
-                                            PlaceholderText="Bitte wählen …" />
-                                  <TextBox Grid.Column="1"
-                                           IsVisible="{Binding !HasPossibleValues}"
-                                           Text="{Binding Value}"
-                                           Classes="row-field"
-                                           HorizontalAlignment="Stretch"
-                                           PlaceholderText="Wert eingeben …" />
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-                      </StackPanel>
-
-                      <Border Classes="today-entry-delete-warning"
-                              IsVisible="{Binding IsDeleteConfirmationVisible}">
-                        <StackPanel Spacing="10">
-                          <TextBlock Text="Diesen Zeiteintrag wirklich löschen?"
-                                     FontWeight="SemiBold"
-                                     TextWrapping="Wrap" />
-                          <TextBlock Text="{Binding TicketLabel}"
-                                     FontSize="12"
-                                     Opacity="0.85"
-                                     TextWrapping="Wrap" />
-                          <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Classes="secondary compact"
-                                    Command="{Binding CancelDeleteCommand}"
-                                    Content="Abbrechen" />
-                            <Button Classes="destructive compact"
-                                    Command="{Binding ConfirmDeleteCommand}"
-                                    IsEnabled="{Binding !IsBusy}"
-                                    Content="Löschen" />
-                          </StackPanel>
-                        </StackPanel>
-                      </Border>
-                    </StackPanel>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
-
-            <TextBlock Text="Keine Zeiteinträge für heute."
-                       FontSize="12"
-                       Opacity="0.7"
-                       IsVisible="{Binding !HasTodayTimeEntries}" />
-          </StackPanel>
-        </Expander>
+  <Grid RowDefinitions="Auto,*" Margin="32,28,32,24">
+    <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,18">
+      <TextBlock Classes="page-title" Text="Zeit buchen" />
+      <TextBlock Classes="page-subtitle" Text="Ticket links wählen, rechts buchen. Eingaben bleiben pro Ticket erhalten, bis gebucht wird." />
+      <Border Classes="notice" Margin="0,8,0,0" IsVisible="{Binding HasWarningMessage}">
+        <TextBlock Text="{Binding WarningMessage}" />
       </Border>
+      <TextBlock Classes="page-subtitle" Text="{Binding StatusMessage}" IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
 
-      <Border Grid.Row="1" Margin="24,0,24,24"
-              Classes="time-entry-card"
-              HorizontalAlignment="Stretch">
-        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16">
-          <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <TextBlock Grid.Column="0"
-                       Classes="section-title"
-                       Text="{Binding BookingSectionTitle}"
-                       VerticalAlignment="Center" />
-            <Border Grid.Column="1"
-                    Classes="filter-segment-group"
-                    VerticalAlignment="Center">
-              <StackPanel Orientation="Horizontal" Spacing="2">
-                <Button Classes="filter-segment"
-                        Classes.active="{Binding ShowFavoritesOnly}"
-                        Content="Favoriten"
-                        Command="{Binding ShowFavoritesOnlyViewCommand}" />
-                <Button Classes="filter-segment"
-                        Classes.active="{Binding !ShowFavoritesOnly}"
-                        Content="Alle"
-                        Command="{Binding ShowAllTicketsViewCommand}" />
-              </StackPanel>
-            </Border>
-            <Button Grid.Column="2"
-                    Classes="ghost compact"
-                    ToolTip.Tip="Liste neu laden"
-                    Command="{Binding ReloadFavoritesCommand}">
-              <materialIcons:MaterialIcon Kind="Refresh" Width="18" Height="18" />
-            </Button>
-          </Grid>
+    <Grid Grid.Row="1" ColumnDefinitions="340,20,*">
+      <!-- Ticket picker -->
+      <Border Grid.Column="0" Classes="card">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Classes="card-header" Padding="14">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <Border Grid.Column="0" Classes="filter-segment-group">
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                    <Button Grid.Column="0"
+                            Classes="filter-segment"
+                            HorizontalAlignment="Stretch"
+                            Classes.active="{Binding ShowFavoritesOnly}"
+                            Content="Favoriten"
+                            Command="{Binding ShowFavoritesOnlyViewCommand}" />
+                    <Button Grid.Column="1"
+                            Classes="filter-segment"
+                            HorizontalAlignment="Stretch"
+                            Classes.active="{Binding !ShowFavoritesOnly}"
+                            Content="Alle"
+                            Command="{Binding ShowAllTicketsViewCommand}" />
+                  </Grid>
+                </Border>
+                <Button Grid.Column="1"
+                        Classes="ghost icon-button"
+                        ToolTip.Tip="Liste neu laden"
+                        AutomationProperties.Name="Liste neu laden"
+                        Command="{Binding ReloadFavoritesCommand}">
+                  <materialIcons:MaterialIcon Kind="Refresh" />
+                </Button>
+              </Grid>
+              <TextBox Text="{Binding FavoriteFilterText}"
+                       PlaceholderText="Nr., Betreff, Projekt …"
+                       AutomationProperties.Name="{Binding SearchPlaceholder}">
+                <TextBox.InnerLeftContent>
+                  <materialIcons:MaterialIcon Kind="Magnify" Width="16" Height="16" Margin="10,0,0,0" Foreground="{DynamicResource AppMutedTextBrush}" />
+                </TextBox.InnerLeftContent>
+              </TextBox>
+              <TextBlock Classes="caption" Text="{Binding ListScopeSummary}" />
+            </StackPanel>
+          </Border>
 
-          <StackPanel Grid.Row="1" Spacing="4">
-            <TextBox Text="{Binding FavoriteFilterText}"
-                     PlaceholderText="{Binding SearchPlaceholder}" />
-            <TextBlock Text="{Binding ListScopeSummary}"
-                       FontSize="12"
-                       Opacity="0.75" />
-          </StackPanel>
-
-          <ListBox x:Name="BookingRows" Grid.Row="2" ItemsSource="{Binding FilteredFavoriteRows}"
+          <ListBox x:Name="BookingRows"
+                   Grid.Row="1"
+                   Classes="plain"
+                   Padding="0,4"
+                   ItemsSource="{Binding FilteredFavoriteRows}"
+                   SelectedItem="{Binding SelectedRow}"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ListBox.Styles>
-              <Style Selector="ListBoxItem"><Setter Property="Padding" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
-            </ListBox.Styles>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:FavoriteTimeEntryRowViewModel">
-                <Border Classes="favorite-booking-row"
-                        Loaded="OnBookingCardLoaded" Unloaded="OnBookingCardUnloaded" DataContextChanged="OnBookingCardDataContextChanged"
-                        Classes.focused="{Binding IsFocused}"
-                        Margin="0,0,0,10">
-                  <StackPanel Spacing="10">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0"
-                                 Classes="favorite-row-id"
-                                 Text="{Binding Ticket.Id, StringFormat=#\{0\}}" />
-                      <StackPanel Grid.Column="1" Spacing="1">
-                        <TextBlock Classes="favorite-row-subject" Text="{Binding Ticket.Subject}" />
-                        <TextBlock Classes="favorite-row-project" Text="{Binding Ticket.Project.Name}" />
-                      </StackPanel>
-                      <Button Grid.Column="2"
-                              Classes="ghost compact"
-                              ToolTip.Tip="In Redmine öffnen"
-                              Command="{Binding OpenInBrowserCommand}">
-                        <materialIcons:MaterialIcon Kind="OpenInNew" Width="18" Height="18" />
-                      </Button>
-                    </Grid>
-
-                    <WrapPanel HorizontalAlignment="Stretch">
-                      <StackPanel Width="72" Margin="0,0,8,0" Spacing="4">
-                        <TextBlock Classes="inline-field-label" Text="Stunden" />
-                        <TextBox Classes="hours-input" Text="{Binding Hours}" PlaceholderText="1,5" />
-                      </StackPanel>
-                      <StackPanel Margin="0,0,8,0" Spacing="4">
-                        <TextBlock Classes="inline-field-label" Text="Aktivität" />
-                        <ComboBox Classes="row-field"
-                                  HorizontalAlignment="Stretch"
-                                  ItemsSource="{Binding Activities}"
-                                  SelectedItem="{Binding SelectedActivity}">
-                          <ComboBox.ItemTemplate>
-                            <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
-                          </ComboBox.ItemTemplate>
-                        </ComboBox>
-                      </StackPanel>
-                      <StackPanel Width="160" Margin="0,0,8,0" Spacing="4">
-                        <TextBlock Classes="inline-field-label" Text="Datum" />
-                        <Button Classes="secondary row-date-picker"
-                                HorizontalContentAlignment="Left">
-                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                            <materialIcons:MaterialIcon Grid.Column="0" Kind="CalendarMonth" Width="16" Height="16" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding SelectedDateLabel}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                          </Grid>
-                          <Button.Flyout>
-                            <Flyout Placement="Bottom">
-                              <StackPanel Spacing="8">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                  <Button Classes="secondary compact" Content="Heute" Command="{Binding SetSpentOnTodayCommand}" />
-                                  <Button Classes="secondary compact" Content="Gestern" Command="{Binding SetSpentOnYesterdayCommand}" />
-                                </StackPanel>
-                                <Calendar SelectedDate="{Binding SpentOn}"
-                                          DisplayDate="{Binding CalendarDisplayDate, Mode=TwoWay}"
-                                          IsTodayHighlighted="True"
-                                          FirstDayOfWeek="Monday"
-                                          SelectedDatesChanged="OnRowCalendarSelectedDatesChanged" />
-                              </StackPanel>
-                            </Flyout>
-                          </Button.Flyout>
-                        </Button>
-                      </StackPanel>
-                      <Button Classes="primary"
-                              VerticalAlignment="Bottom"
-                              Margin="0,0,0,0"
-                              MinWidth="96"
-                              Command="{Binding CreateTimeEntryCommand}"
-                              IsEnabled="{Binding !IsSubmitting}">
-                        <Button.Content>
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16" IsVisible="{Binding !IsSubmitting}" />
-                            <TextBlock Text="Buchen" IsVisible="{Binding !IsSubmitting}" />
-                            <TextBlock Text="Wird gebucht …" IsVisible="{Binding IsSubmitting}" />
-                          </StackPanel>
-                        </Button.Content>
-                      </Button>
-                    </WrapPanel>
-
-                    <Expander IsExpanded="{Binding AreDetailsExpanded}"
-                              HorizontalAlignment="Stretch"
-                              HorizontalContentAlignment="Stretch">
-                      <Expander.Header>
-                        <TextBlock Text="{Binding EntryDetailsHeader}" FontSize="12" />
-                      </Expander.Header>
-                      <StackPanel Spacing="8" Margin="0,8,0,0">
-                        <StackPanel Spacing="4">
-                          <TextBlock Classes="inline-field-label" Text="Kommentar" />
-                          <TextBox Classes="row-field"
-                                   Text="{Binding Comments}"
-                                   PlaceholderText="Optionaler Kommentar" />
-                        </StackPanel>
-                        <StackPanel Spacing="8" IsVisible="{Binding HasCustomFields}">
-                          <ItemsControl ItemsSource="{Binding CustomFields}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate DataType="vm:TimeEntryCustomFieldRowViewModel">
-                                <Grid ColumnDefinitions="140,*" ColumnSpacing="12" Margin="0,0,0,8">
-                                  <TextBlock Grid.Column="0"
-                                             Classes="inline-field-label"
-                                             Text="{Binding Name}"
-                                             TextWrapping="Wrap" />
-                                  <ComboBox Grid.Column="1"
-                                            IsVisible="{Binding HasPossibleValues}"
-                                            ItemsSource="{Binding PossibleValues}"
-                                            SelectedItem="{Binding SelectedValue}"
-                                            HorizontalAlignment="Stretch"
-                                            PlaceholderText="Bitte wählen …" />
-                                  <TextBox Grid.Column="1"
-                                           IsVisible="{Binding !HasPossibleValues}"
-                                           Text="{Binding Value}"
-                                           Classes="row-field"
-                                           HorizontalAlignment="Stretch"
-                                           PlaceholderText="Wert eingeben …" />
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-                      </StackPanel>
-                    </Expander>
-
-                    <TextBlock Text="{Binding WarningMessage}" IsVisible="{Binding HasWarningMessage}" TextWrapping="Wrap" />
-
-                    <TextBlock Text="{Binding ValidationMessage}"
-                               Foreground="IndianRed"
-                               TextWrapping="Wrap"
-                               IsVisible="{Binding HasValidationMessage}" />
-                    <TextBlock Text="{Binding RowStatusMessage}"
-                               TextWrapping="Wrap"
-                               Opacity="0.85"
-                               IsVisible="{Binding HasRowStatusMessage}" />
-
+                <Border Classes="ticket-pick" Classes.focused="{Binding IsFocused}">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="caption"
+                               FontWeight="SemiBold"
+                               Text="{Binding Ticket.Id, StringFormat=#\{0\}}" />
+                    <TextBlock Text="{Binding Ticket.Subject}"
+                               FontWeight="Medium"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Ticket.Subject}" />
+                    <TextBlock Classes="caption" Text="{Binding Ticket.Project.Name}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                 </Border>
               </DataTemplate>
@@ -519,5 +113,322 @@
           </ListBox>
         </Grid>
       </Border>
+
+      <!-- Booking form + today -->
+      <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="20">
+          <Border Classes="card" Padding="20" IsVisible="{Binding !HasSelectedRow}">
+            <TextBlock Classes="caption"
+                       TextWrapping="Wrap"
+                       Text="Kein Ticket ausgewählt. Links ein Ticket wählen oder in der Ticketliste Favoriten markieren." />
+          </Border>
+
+          <Panel IsVisible="{Binding HasSelectedRow}">
+          <Border x:Name="BookingDetail"
+                  Classes="card"
+                  Padding="20"
+                  DataContext="{Binding SelectedRow}"
+                  Loaded="OnBookingCardLoaded"
+                  Unloaded="OnBookingCardUnloaded"
+                  DataContextChanged="OnBookingCardDataContextChanged">
+            <Border.KeyBindings>
+              <KeyBinding Gesture="Ctrl+Enter" Command="{ReflectionBinding CreateTimeEntryCommand}" />
+              <KeyBinding Gesture="Meta+Enter" Command="{ReflectionBinding CreateTimeEntryCommand}" />
+            </Border.KeyBindings>
+            <StackPanel Spacing="18" x:DataType="vm:FavoriteTimeEntryRowViewModel">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="2">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding Ticket.Id, StringFormat=#\{0\}}" />
+                    <TextBlock Classes="caption" Text="·" />
+                    <TextBlock Classes="caption" Text="{Binding Ticket.Project.Name}" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding Ticket.Subject}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Classes="secondary icon-button"
+                        VerticalAlignment="Top"
+                        ToolTip.Tip="In Redmine öffnen"
+                        AutomationProperties.Name="In Redmine öffnen"
+                        Command="{Binding OpenInBrowserCommand}">
+                  <materialIcons:MaterialIcon Kind="OpenInNew" />
+                </Button>
+              </Grid>
+
+              <StackPanel Spacing="8">
+                <TextBlock Classes="form-label" Text="Dauer" />
+                <WrapPanel Orientation="Horizontal">
+                  <ItemsControl ItemsSource="{x:Static vm:FavoriteTimeEntryRowViewModel.QuickHours}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <Button Classes="chip"
+                                Content="{Binding StringFormat={}{0} h}"
+                                Command="{Binding #BookingDetail.((vm:FavoriteTimeEntryRowViewModel)DataContext).SetHoursCommand}"
+                                CommandParameter="{Binding}">
+                          <Classes.active>
+                            <MultiBinding Converter="{x:Static conv:ValuesEqualConverter.Instance}">
+                              <Binding />
+                              <Binding Path="#BookingDetail.((vm:FavoriteTimeEntryRowViewModel)DataContext).Hours" />
+                            </MultiBinding>
+                          </Classes.active>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBox Classes="hours-input"
+                           Margin="12,0,0,0"
+                           Width="88"
+                           Text="{Binding Hours}"
+                           PlaceholderText="1,5"
+                           HorizontalContentAlignment="Right"
+                           AutomationProperties.Name="Stunden">
+                    <TextBox.InnerRightContent>
+                      <TextBlock Classes="caption" Text="h" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    </TextBox.InnerRightContent>
+                  </TextBox>
+                </WrapPanel>
+              </StackPanel>
+
+              <Grid ColumnDefinitions="*,16,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                  <TextBlock Classes="form-label" Text="Aktivität" />
+                  <ComboBox HorizontalAlignment="Stretch"
+                            ItemsSource="{Binding Activities}"
+                            SelectedItem="{Binding SelectedActivity}"
+                            PlaceholderText="Wird geladen …">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="form-label" Text="Datum" />
+                  <Border Classes="filter-segment-group">
+                    <Grid ColumnDefinitions="*,*,1.4*" ColumnSpacing="2">
+                      <Button Grid.Column="0" Classes="filter-segment date-segment"
+                              Classes.active="{Binding IsSpentOnToday}"
+                              Content="Heute"
+                              Command="{Binding SetSpentOnTodayCommand}" />
+                      <Button Grid.Column="1" Classes="filter-segment date-segment"
+                              Classes.active="{Binding IsSpentOnYesterday}"
+                              Content="Gestern"
+                              Command="{Binding SetSpentOnYesterdayCommand}" />
+                      <Button Grid.Column="2" Classes="filter-segment date-segment"
+                              Classes.active="{Binding IsSpentOnOtherDate}"
+                              ToolTip.Tip="{Binding SelectedDateLabel}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <materialIcons:MaterialIcon Kind="CalendarMonth" Width="14" Height="14" />
+                          <TextBlock Text="{Binding SpentOnShortLabel}" />
+                        </StackPanel>
+                        <Button.Flyout>
+                          <Flyout Placement="Bottom">
+                            <Calendar SelectedDate="{Binding SpentOn}"
+                                      DisplayDate="{Binding CalendarDisplayDate, Mode=TwoWay}"
+                                      IsTodayHighlighted="True"
+                                      FirstDayOfWeek="Monday"
+                                      SelectedDatesChanged="OnRowCalendarSelectedDatesChanged" />
+                          </Flyout>
+                        </Button.Flyout>
+                      </Button>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </Grid>
+
+              <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Classes="form-label" Text="Kommentar" />
+                  <TextBlock Classes="caption" Text="optional" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBox Text="{Binding Comments}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="60"
+                         VerticalContentAlignment="Top"
+                         PlaceholderText="Was wurde gemacht?" />
+              </StackPanel>
+
+              <Expander IsVisible="{Binding HasCustomFields}"
+                        IsExpanded="{Binding AreDetailsExpanded}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Header="Zusatzfelder">
+                <ItemsControl ItemsSource="{Binding CustomFields}" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:TimeEntryCustomFieldRowViewModel">
+                      <Grid ColumnDefinitions="160,*" ColumnSpacing="12" Margin="0,0,0,8">
+                        <TextBlock Grid.Column="0"
+                                   Classes="form-label"
+                                   VerticalAlignment="Center"
+                                   Text="{Binding Name}"
+                                   TextWrapping="Wrap" />
+                        <ComboBox Grid.Column="1"
+                                  IsVisible="{Binding HasPossibleValues}"
+                                  ItemsSource="{Binding PossibleValues}"
+                                  SelectedItem="{Binding SelectedValue}"
+                                  HorizontalAlignment="Stretch"
+                                  PlaceholderText="Bitte wählen …" />
+                        <TextBox Grid.Column="1"
+                                 IsVisible="{Binding !HasPossibleValues}"
+                                 Text="{Binding Value}"
+                                 HorizontalAlignment="Stretch"
+                                 PlaceholderText="Wert eingeben …" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding WarningMessage}" IsVisible="{Binding HasWarningMessage}" TextWrapping="Wrap" />
+                <TextBlock Classes="warning-text" Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" />
+                <TextBlock Classes="caption" Text="{Binding RowStatusMessage}" TextWrapping="Wrap" IsVisible="{Binding HasRowStatusMessage}" />
+              </StackPanel>
+
+              <Border BorderBrush="{DynamicResource AppDividerBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                  <TextBlock Grid.Column="1" Classes="caption" Text="Strg/⌘ + Enter" VerticalAlignment="Center" />
+                  <Button Grid.Column="2"
+                          Classes="primary"
+                          MinHeight="44"
+                          Padding="22,0"
+                          VerticalContentAlignment="Center"
+                          FontSize="15"
+                          Command="{Binding CreateTimeEntryCommand}"
+                          IsEnabled="{Binding !IsSubmitting}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16" IsVisible="{Binding !IsSubmitting}" />
+                      <TextBlock Text="{Binding BookActionLabel}" IsVisible="{Binding !IsSubmitting}" />
+                      <TextBlock Text="Wird gebucht …" IsVisible="{Binding IsSubmitting}" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Border>
+          </Panel>
+
+          <!-- Today's entries -->
+          <Border Classes="card">
+            <StackPanel>
+              <Border Classes="card-header">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Classes="card-title" Text="Heute gebucht" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="caption" Text="{Binding TodayEntriesSummary}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding TodayBookedHoursDisplay}" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+
+              <TextBlock Classes="caption"
+                         Margin="20,14"
+                         Text="Noch keine Zeiteinträge für heute."
+                         IsVisible="{Binding !HasTodayTimeEntries}" />
+
+              <ItemsControl ItemsSource="{Binding TodayTimeEntries}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TodayTimeEntryRowViewModel">
+                    <Border Classes="list-row" Padding="20,10">
+                      <StackPanel Spacing="10">
+                        <TextBlock Text="{Binding WarningMessage}" IsVisible="{Binding HasWarningMessage}" TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12"
+                              IsVisible="{Binding !IsDeleteConfirmationVisible}">
+                          <TextBlock Grid.Column="0" Classes="entry-hours" Text="{Binding HoursDisplay}" />
+                          <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TicketLabel}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <TextBlock Classes="caption" Text="{Binding ActivityName}" />
+                              <TextBlock Classes="caption" Text="·" />
+                              <TextBlock Classes="caption" Text="{Binding CommentsDisplay}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                          </StackPanel>
+                          <StackPanel Grid.Column="2"
+                                      Orientation="Horizontal"
+                                      Spacing="2"
+                                      VerticalAlignment="Center"
+                                      IsVisible="{Binding !IsEditing}">
+                            <Button Classes="ghost icon-button"
+                                    ToolTip.Tip="Bearbeiten"
+                                    AutomationProperties.Name="Bearbeiten"
+                                    Command="{Binding BeginEditCommand}"
+                                    IsEnabled="{Binding !IsBusy}">
+                              <materialIcons:MaterialIcon Kind="PencilOutline" />
+                            </Button>
+                            <Button Classes="ghost icon-button"
+                                    ToolTip.Tip="Löschen"
+                                    AutomationProperties.Name="Löschen"
+                                    Command="{Binding RequestDeleteCommand}"
+                                    IsEnabled="{Binding !IsBusy}">
+                              <materialIcons:MaterialIcon Kind="DeleteOutline" />
+                            </Button>
+                          </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="10" IsVisible="{Binding IsEditing}">
+                          <Grid ColumnDefinitions="88,12,*,12,Auto">
+                            <TextBox Grid.Column="0"
+                                     Classes="hours-input"
+                                     Text="{Binding Hours}"
+                                     AutomationProperties.Name="Stunden" />
+                            <ComboBox Grid.Column="2"
+                                      HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding Activities}"
+                                      SelectedItem="{Binding SelectedActivity}">
+                              <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
+                              </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
+                              <Button Classes="secondary compact" Command="{Binding CancelEditCommand}" Content="Abbrechen" />
+                              <Button Classes="primary compact" Command="{Binding SaveEditCommand}" IsEnabled="{Binding !IsBusy}" Content="Speichern" />
+                            </StackPanel>
+                          </Grid>
+                          <TextBox Text="{Binding Comments}" PlaceholderText="Kommentar (optional)" />
+                          <ItemsControl ItemsSource="{Binding CustomFields}" IsVisible="{Binding HasCustomFields}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate DataType="vm:TimeEntryCustomFieldRowViewModel">
+                                <Grid ColumnDefinitions="160,*" ColumnSpacing="12" Margin="0,0,0,8">
+                                  <TextBlock Grid.Column="0" Classes="form-label" VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
+                                  <ComboBox Grid.Column="1"
+                                            IsVisible="{Binding HasPossibleValues}"
+                                            ItemsSource="{Binding PossibleValues}"
+                                            SelectedItem="{Binding SelectedValue}"
+                                            HorizontalAlignment="Stretch"
+                                            PlaceholderText="Bitte wählen …" />
+                                  <TextBox Grid.Column="1"
+                                           IsVisible="{Binding !HasPossibleValues}"
+                                           Text="{Binding Value}"
+                                           HorizontalAlignment="Stretch"
+                                           PlaceholderText="Wert eingeben …" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+
+                        <Border Classes="notice" IsVisible="{Binding IsDeleteConfirmationVisible}">
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                              <TextBlock Text="Diesen Zeiteintrag wirklich löschen?" FontWeight="SemiBold" />
+                              <TextBlock Text="{Binding TicketLabel}" FontSize="12" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                              <Button Classes="secondary compact" Command="{Binding CancelDeleteCommand}" Content="Abbrechen" />
+                              <Button Classes="destructive compact" Command="{Binding ConfirmDeleteCommand}" IsEnabled="{Binding !IsBusy}" Content="Löschen" />
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
   </Grid>
 </UserControl>

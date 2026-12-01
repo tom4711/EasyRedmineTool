@@ -121,6 +121,75 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<SeriesBookingPreviewRowViewModel> PreviewRows { get; } = [];
 
+    /// <summary>Preview laid out as whole weeks (Monday to Sunday) for the calendar view.</summary>
+    public ObservableCollection<SeriesCalendarCellViewModel> PreviewCalendarCells { get; } = [];
+
+    public int SelectedPreviewCount => PreviewRows.Count(row => row.IsSelected);
+
+    public int ConflictPreviewCount => PreviewRows.Count(row => row.HasConflict);
+
+    public string PreviewTotalLabel
+    {
+        get
+        {
+            var selected = PreviewRows.Where(row => row.IsSelected).ToList();
+            var count = selected.Count == 1 ? "1 Eintrag" : $"{selected.Count} Einträge";
+            return $"{count} · {WorkTargets.FormatHours(selected.Sum(row => row.Hours))}";
+        }
+    }
+
+    public string PreviewConflictLabel
+    {
+        get
+        {
+            var skipped = PreviewRows.Count(row => row.HasConflict && !row.IsSelected);
+            var doubled = PreviewRows.Count(row => row.HasConflict && row.IsSelected);
+            var parts = new List<string>();
+            if (skipped > 0)
+            {
+                parts.Add(skipped == 1
+                    ? "1 Tag wird übersprungen, weil dort schon auf das Ticket gebucht ist."
+                    : $"{skipped} Tage werden übersprungen, weil dort schon auf das Ticket gebucht ist.");
+            }
+
+            if (doubled > 0)
+            {
+                parts.Add(doubled == 1
+                    ? "1 Tag wird zusätzlich zur bestehenden Buchung gebucht."
+                    : $"{doubled} Tage werden zusätzlich zu bestehenden Buchungen gebucht.");
+            }
+
+            return parts.Count == 0 ? "Keine Konflikte gefunden." : string.Join(" ", parts);
+        }
+    }
+
+    public string BookSeriesActionLabel => SelectedPreviewCount == 1 ? "1 Eintrag buchen …" : $"{SelectedPreviewCount} Einträge buchen …";
+
+    private void RebuildPreviewCalendar()
+    {
+        foreach (var cell in PreviewCalendarCells)
+        {
+            cell.Detach();
+        }
+
+        PreviewCalendarCells.Clear();
+        if (PreviewRows.Count == 0)
+        {
+            return;
+        }
+
+        var rowsByDate = PreviewRows.GroupBy(row => row.Date.Date).ToDictionary(g => g.Key, g => g.First());
+        var first = rowsByDate.Keys.Min();
+        var last = rowsByDate.Keys.Max();
+        var start = first.AddDays(-(((int)first.DayOfWeek + 6) % 7));
+        var end = last.AddDays(6 - (((int)last.DayOfWeek + 6) % 7));
+        for (var day = start; day <= end; day = day.AddDays(1))
+        {
+            rowsByDate.TryGetValue(day, out var row);
+            PreviewCalendarCells.Add(new SeriesCalendarCellViewModel(day, row));
+        }
+    }
+
     public bool HasCustomFields => CustomFields.Count > 0;
 
     public bool HasWarningMessage => !string.IsNullOrWhiteSpace(WarningMessage);
@@ -463,6 +532,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
             }
 
             HasPreview = true;
+            RebuildPreviewCalendar();
             NotifyPreviewChanged();
             StatusMessage = $"Vorschau: {PreviewRows.Count} Tage, {PreviewRows.Count(row => row.HasConflict)} Konflikt(e).";
             return true;
@@ -860,7 +930,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
                 Activities.Add(activity);
             }
 
-            SelectedActivity = Activities.FirstOrDefault();
+            SelectedActivity = DefaultActivitySelector.Pick(Activities, settings.DefaultActivityName);
 
             var recentValues = await _timeEntryService.GetRecentCustomFieldValuesAsync(
                 settings.BaseUrl,
@@ -958,8 +1028,18 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
     private void NotifyPreviewChanged()
     {
         InvalidateBookingConfirmation();
+        if (PreviewRows.Count == 0 && PreviewCalendarCells.Count > 0)
+        {
+            RebuildPreviewCalendar();
+        }
+
         OnPropertyChanged(nameof(PreviewSummary));
         OnPropertyChanged(nameof(CanBook));
+        OnPropertyChanged(nameof(SelectedPreviewCount));
+        OnPropertyChanged(nameof(ConflictPreviewCount));
+        OnPropertyChanged(nameof(PreviewTotalLabel));
+        OnPropertyChanged(nameof(PreviewConflictLabel));
+        OnPropertyChanged(nameof(BookSeriesActionLabel));
     }
 
     private void InvalidateBookingConfirmation()

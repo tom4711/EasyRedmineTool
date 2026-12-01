@@ -52,6 +52,13 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private int? focusedIssueId;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedRow))]
+    private FavoriteTimeEntryRowViewModel? selectedRow;
+
+    /// <summary>Form data (activities, custom fields) is loaded by the view once the detail panel shows the row.</summary>
+    public bool HasSelectedRow => SelectedRow is not null;
+
     public ObservableCollection<FavoriteTimeEntryRowViewModel> FavoriteRows { get; } = [];
     public ObservableCollection<FavoriteTimeEntryRowViewModel> FilteredFavoriteRows { get; } = [];
     public ObservableCollection<TodayTimeEntryRowViewModel> TodayTimeEntries { get; } = [];
@@ -216,6 +223,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
             _connectionIdentity = identity;
             ConnectionVersion++;
             _rows.Clear();
+            SelectedRow = null;
             FavoriteRows.Clear();
             FilteredFavoriteRows.Clear();
             _todayRows.Clear();
@@ -396,11 +404,18 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
 
     private void ApplyFavoriteFilter()
     {
+        var previousSelection = SelectedRow;
         FilteredFavoriteRows.Clear();
         foreach (var row in FavoriteRows.Where(row => MatchesFavoriteFilter(row.Ticket)))
         {
             FilteredFavoriteRows.Add(row);
         }
+
+        var focused = FocusedIssueId is int focusedId
+            ? FilteredFavoriteRows.FirstOrDefault(row => row.Ticket.Id == focusedId)
+            : null;
+        SelectedRow = focused
+            ?? (previousSelection is not null && FilteredFavoriteRows.Contains(previousSelection) ? previousSelection : FilteredFavoriteRows.FirstOrDefault());
 
         UpdateRowFocusStates();
         UpdateListScopeSummary();

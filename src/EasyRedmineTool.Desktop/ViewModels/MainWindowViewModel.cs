@@ -97,7 +97,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         _appSettingsService.PersistenceSucceeded += OnPersistenceSucceeded;
 
         SettingsViewModel.SettingsSaved += OnSettingsSaved;
+        SettingsViewModel.WorkPreferencesChanged += OnWorkPreferencesChanged;
         WeeklySummaryViewModel.OpenTimeEntryRequested += OnOpenTimeEntryFromSummary;
+        TicketListViewModel.BookTicketRequested += OnOpenTimeEntryFromSummary;
+        TimeEntriesViewModel.PropertyChanged += OnTimeEntriesPropertyChanged;
+        RefreshDailyTarget();
 
         ApplyThemeFromSettings();
         ShowInitialView();
@@ -112,7 +116,78 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     public AboutViewModel AboutViewModel { get; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLightMode))]
     private bool _isDarkMode;
+
+    public bool IsLightMode => !IsDarkMode;
+
+    [ObservableProperty]
+    private double dailyTargetHours = WorkTargets.DailyTargetHours(WorkTargets.DefaultWeeklyTargetHours);
+
+    public string DailyTargetDisplay => $"Ziel {WorkTargets.FormatHours(DailyTargetHours)}";
+
+    public string TodayBookedDisplay => TimeEntriesViewModel.TodayBookedHoursDisplay;
+
+    public double TodayProgressValue => Math.Min(TimeEntriesViewModel.TodayBookedHours, DailyTargetHours);
+
+    public string TodayProgressSummary
+    {
+        get
+        {
+            var remaining = DailyTargetHours - TimeEntriesViewModel.TodayBookedHours;
+            var entries = TimeEntriesViewModel.TodayEntriesSummary;
+            return remaining > 0
+                ? $"{entries} · noch {WorkTargets.FormatHours(Math.Round(remaining, 2))} offen"
+                : $"{entries} · Tagesziel erreicht";
+        }
+    }
+
+    public string ConnectionLabel
+    {
+        get
+        {
+            var baseUrl = _appSettingsService.Load().BaseUrl;
+            return Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ? uri.Host : "Nicht verbunden";
+        }
+    }
+
+    partial void OnDailyTargetHoursChanged(double value)
+    {
+        OnPropertyChanged(nameof(DailyTargetDisplay));
+        NotifyTodayProgress();
+    }
+
+    private void RefreshDailyTarget() =>
+        DailyTargetHours = WorkTargets.DailyTargetHours(_appSettingsService.Load().WeeklyTargetHours);
+
+    private void NotifyTodayProgress()
+    {
+        OnPropertyChanged(nameof(TodayBookedDisplay));
+        OnPropertyChanged(nameof(TodayProgressValue));
+        OnPropertyChanged(nameof(TodayProgressSummary));
+    }
+
+    private void OnTimeEntriesPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(TimeEntriesViewModel.TodayBookedHours)
+            or nameof(TimeEntriesViewModel.TodayBookedHoursDisplay)
+            or nameof(TimeEntriesViewModel.TodayEntriesSummary))
+        {
+            NotifyTodayProgress();
+        }
+    }
+
+    private void OnWorkPreferencesChanged(object? sender, EventArgs e)
+    {
+        RefreshDailyTarget();
+        WeeklySummaryViewModel.RefreshTargets();
+    }
+
+    [RelayCommand]
+    private void UseLightTheme() => IsDarkMode = false;
+
+    [RelayCommand]
+    private void UseDarkTheme() => IsDarkMode = true;
 
     partial void OnIsDarkModeChanged(bool value)
     {
@@ -284,6 +359,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             SeriesBookingViewModel.ResetForConnectionChange();
         }
         PersistenceWarning = _appSettingsService.LastPersistenceError ?? string.Empty;
+        OnPropertyChanged(nameof(ConnectionLabel));
         TicketListViewModel.ReloadSettings();
         TimeEntriesViewModel.ClearFocusedIssue();
         TimeEntriesViewModel.ReloadFavorites();
@@ -390,7 +466,10 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         _appSettingsService.PersistenceSucceeded -= OnPersistenceSucceeded;
         CancelUpdateCheck();
         SettingsViewModel.SettingsSaved -= OnSettingsSaved;
+        SettingsViewModel.WorkPreferencesChanged -= OnWorkPreferencesChanged;
         WeeklySummaryViewModel.OpenTimeEntryRequested -= OnOpenTimeEntryFromSummary;
+        TicketListViewModel.BookTicketRequested -= OnOpenTimeEntryFromSummary;
+        TimeEntriesViewModel.PropertyChanged -= OnTimeEntriesPropertyChanged;
 
         SettingsViewModel.Dispose();
         TicketListViewModel.Dispose();

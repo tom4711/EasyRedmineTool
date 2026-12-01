@@ -7,7 +7,7 @@ using EasyRedmineTool.Core.Models.TimeEntries;
 public class TimeEntryCustomFieldSupportTests
 {
     [Fact]
-    public void Validate_returns_message_for_missing_required_field()
+    public void Fields_from_recent_entries_are_optional_and_do_not_block_booking()
     {
         var rows = TimeEntryCustomFieldSupport.CreateRows(
             [
@@ -20,9 +20,32 @@ public class TimeEntryCustomFieldSupportTests
             ],
             new AppSettings());
 
-        var message = TimeEntryCustomFieldSupport.Validate(rows);
+        Assert.False(Assert.Single(rows).IsRequired);
+        Assert.Null(TimeEntryCustomFieldSupport.Validate(rows));
+        Assert.Empty(TimeEntryCustomFieldSupport.BuildValues(rows));
+    }
 
-        Assert.Contains("Produktdaten Hierarchie", message, StringComparison.Ordinal);
+    [Fact]
+    public void Validate_still_reports_explicitly_required_field()
+    {
+        var rows = new[]
+        {
+            new EasyRedmineTool.Core.ViewModels.TimeEntryCustomFieldRowViewModel(5, "Produktdaten Hierarchie", isRequired: true, hasPossibleValues: false, possibleValues: [], value: string.Empty)
+        };
+
+        Assert.Contains("Produktdaten Hierarchie", TimeEntryCustomFieldSupport.Validate(rows), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MentionsField_detects_field_name_in_server_error()
+    {
+        var rows = TimeEntryCustomFieldSupport.CreateRows(
+            [new TimeEntryCustomFieldValueDto { Id = 5, Name = "Produktdaten Hierarchie", Value = string.Empty }],
+            new AppSettings());
+
+        Assert.True(TimeEntryCustomFieldSupport.MentionsField("Zeiteintrag fehlgeschlagen: 422 Produktdaten hierarchie muss ausgefüllt werden", rows));
+        Assert.False(TimeEntryCustomFieldSupport.MentionsField("Zeiteintrag fehlgeschlagen: 403 Forbidden", rows));
+        Assert.False(TimeEntryCustomFieldSupport.MentionsField(null, rows));
     }
 
     [Fact]

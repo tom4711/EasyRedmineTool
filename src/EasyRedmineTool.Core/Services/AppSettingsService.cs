@@ -396,7 +396,9 @@ public sealed class AppSettingsService : IAppSettingsService
         TicketLoadStatusName = settings.TicketLoadStatusName,
         TicketLoadIncludeTimeEntryTickets = settings.TicketLoadIncludeTimeEntryTickets,
         TicketLoadTimeEntryLookbackMonths = TicketLoadFilterDefaults.NormalizeTimeEntryLookbackMonths(settings.TicketLoadTimeEntryLookbackMonths),
-        TimeEntryCustomFieldDefaults = (settings.TimeEntryCustomFieldDefaults ?? []).Select(f => new TimeEntryCustomFieldDefault { Id = f.Id, Name = f.Name, Value = f.Value }).ToList()
+        TimeEntryCustomFieldDefaults = (settings.TimeEntryCustomFieldDefaults ?? []).Select(f => new TimeEntryCustomFieldDefault { Id = f.Id, Name = f.Name, Value = f.Value }).ToList(),
+        WeeklyTargetHours = WorkTargets.NormalizeWeeklyTargetHours(settings.WeeklyTargetHours),
+        DefaultActivityName = string.IsNullOrWhiteSpace(settings.DefaultActivityName) ? null : settings.DefaultActivityName.Trim()
     };
 
     private static IssueDto CloneTicket(IssueDto issue) => new()

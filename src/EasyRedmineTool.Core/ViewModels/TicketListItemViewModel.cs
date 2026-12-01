@@ -48,6 +48,39 @@ public partial class TicketListItemViewModel : ObservableObject
         }
     }
 
+    public string IdLabel => $"#{Ticket.Id}";
+
+    public string StatusLabel => Ticket.Status?.Name ?? string.Empty;
+
+    public bool HasStatus => !string.IsNullOrWhiteSpace(StatusLabel);
+
+    public bool IsClosed => Ticket.Status?.Is_Closed == true;
+
+    /// <summary>Project, tracker and priority for the compact second line of a ticket row.</summary>
+    public string SecondaryLine
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Ticket.Project?.Name)) parts.Add(Ticket.Project.Name);
+            if (!string.IsNullOrWhiteSpace(Ticket.Tracker?.Name)) parts.Add(Ticket.Tracker.Name);
+            if (!string.IsNullOrWhiteSpace(Ticket.Priority?.Name)) parts.Add(Ticket.Priority.Name);
+            if (TryGetDueDate(out var due)) parts.Add($"fällig {due:dd.MM.yyyy}");
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public string LastBookedShort =>
+        Ticket.LastTimeEntryOn is { } last
+            ? last.Date == DateTime.Today ? "heute"
+            : last.Date == DateTime.Today.AddDays(-1) ? "gestern"
+            : last.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture)
+            : "–";
+
+    public string FavoriteToggleLabel => IsFavorite ? "Favorit entfernen" : "Als Favorit markieren";
+
+    partial void OnIsFavoriteChanged(bool value) => OnPropertyChanged(nameof(FavoriteToggleLabel));
+
     public bool HasDueDate => TryGetDueDate(out _);
 
     public string DueDateLabel

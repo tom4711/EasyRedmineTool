@@ -5,129 +5,207 @@
         xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
         x:Class="EasyRedmineTool.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Icon="/Assets/app-icon.png"
+        Width="1280" Height="820"
+        MinWidth="960" MinHeight="600"
+        Background="{DynamicResource AppPageBackgroundBrush}"
         Title="{Binding WindowTitle}">
 
-  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
-    <Border Grid.Row="0"
-            Background="{DynamicResource CardBackgroundBrush}"
-            Padding="24,16,24,12">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0"
-                    Orientation="Horizontal"
-                    Spacing="8">
-          <Button Classes="nav"
+  <Grid ColumnDefinitions="232,*">
+    <!-- Sidebar -->
+    <Border Grid.Column="0"
+            Background="{DynamicResource AppSidebarBackgroundBrush}"
+            BorderBrush="{DynamicResource CardBorderBrush}"
+            BorderThickness="0,0,1,0"
+            Padding="12,20,12,16">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Top" Spacing="4">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="8,0,8,16">
+            <Border Grid.Column="0" Width="32" Height="32" CornerRadius="8" Background="{DynamicResource AppAccentBrush}">
+              <materialIcons:MaterialIcon Kind="ClockOutline" Width="18" Height="18" Foreground="White" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="EasyRedmineTool" FontWeight="Bold" FontSize="14" />
+              <TextBlock Classes="caption" FontSize="11" Text="{Binding ConnectionLabel}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Grid>
+
+          <Button Classes="sidebar-nav"
                   Classes.active="{Binding IsTicketListVisible}"
                   AutomationProperties.ItemStatus="{Binding IsTicketListVisible}"
-                  Command="{Binding OpenTicketListCommand}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=ClipboardListOutline, Text=Tickets}" />
-          <Button Classes="nav"
+                  Command="{Binding OpenTicketListCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <materialIcons:MaterialIcon Kind="FormatListBulleted" />
+              <TextBlock Text="Tickets" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="sidebar-nav"
                   Classes.active="{Binding IsTimeEntriesVisible}"
                   AutomationProperties.ItemStatus="{Binding IsTimeEntriesVisible}"
-                  Command="{Binding OpenTimeEntriesCommand}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=ClockOutline, Text=Zeiteinträge}" />
-          <Button Classes="nav"
+                  Command="{Binding OpenTimeEntriesCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <materialIcons:MaterialIcon Kind="ClockOutline" />
+              <TextBlock Text="Zeit buchen" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="sidebar-nav"
                   Classes.active="{Binding IsSeriesBookingVisible}"
                   AutomationProperties.ItemStatus="{Binding IsSeriesBookingVisible}"
-                  Command="{Binding OpenSeriesBookingCommand}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=CalendarSync, Text=Serienbuchung}" />
-          <Button Classes="nav"
+                  Command="{Binding OpenSeriesBookingCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <materialIcons:MaterialIcon Kind="CalendarCheckOutline" />
+              <TextBlock Text="Serienbuchung" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="sidebar-nav"
                   Classes.active="{Binding IsWeeklySummaryVisible}"
                   AutomationProperties.ItemStatus="{Binding IsWeeklySummaryVisible}"
-                  Command="{Binding OpenWeeklySummaryCommand}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=ChartTimelineVariant, Text=Auswertung}" />
-          <Button Classes="nav"
+                  Command="{Binding OpenWeeklySummaryCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <materialIcons:MaterialIcon Kind="ChartBar" />
+              <TextBlock Text="Auswertung" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <!-- Today at a glance -->
+          <Border Margin="0,16,0,0"
+                  Padding="14"
+                  CornerRadius="10"
+                  Background="{DynamicResource AppSubtleBackgroundBrush}"
+                  BorderBrush="{DynamicResource CardBorderBrush}"
+                  BorderThickness="1">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Classes="caption" FontWeight="Medium" Text="Heute gebucht" />
+                <TextBlock Grid.Column="1" Classes="caption" Text="{Binding DailyTargetDisplay}" />
+              </Grid>
+              <TextBlock Classes="kpi-value" Text="{Binding TodayBookedDisplay}" />
+              <ProgressBar Classes="target"
+                           Minimum="0"
+                           Maximum="{Binding DailyTargetHours}"
+                           Value="{Binding TodayProgressValue}" />
+              <TextBlock Classes="caption" FontSize="11" Text="{Binding TodayProgressSummary}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+          <Button Classes="sidebar-nav"
                   Classes.active="{Binding IsSettingsVisible}"
                   AutomationProperties.ItemStatus="{Binding IsSettingsVisible}"
-                  Command="{Binding OpenSettingsCommand}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=CogOutline, Text=Einstellungen}" />
-          <Button Classes="nav"
+                  Command="{Binding OpenSettingsCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <materialIcons:MaterialIcon Kind="CogOutline" />
+              <TextBlock Text="Einstellungen" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="sidebar-nav"
                   Classes.active="{Binding IsAboutVisible}"
                   AutomationProperties.ItemStatus="{Binding IsAboutVisible}"
-                  Command="{Binding OpenAboutCommand}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=InformationOutline, Text=Info}" />
+                  Command="{Binding OpenAboutCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <materialIcons:MaterialIcon Kind="InformationOutline" />
+              <TextBlock Text="Info &amp; Updates" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="10,10,4,0">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Classes="caption" Text="Darstellung" VerticalAlignment="Center" />
+              <Border Grid.Column="1" Classes="filter-segment-group" Padding="2">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                  <Button Classes="filter-segment"
+                          Classes.active="{Binding IsLightMode}"
+                          Padding="8,4" MinHeight="26"
+                          ToolTip.Tip="Hell"
+                          AutomationProperties.Name="Helles Design"
+                          Command="{Binding UseLightThemeCommand}">
+                    <materialIcons:MaterialIcon Kind="WhiteBalanceSunny" Width="14" Height="14" />
+                  </Button>
+                  <Button Classes="filter-segment"
+                          Classes.active="{Binding IsDarkMode}"
+                          Padding="8,4" MinHeight="26"
+                          ToolTip.Tip="Dunkel"
+                          AutomationProperties.Name="Dunkles Design"
+                          Command="{Binding UseDarkThemeCommand}">
+                    <materialIcons:MaterialIcon Kind="WeatherNight" Width="14" Height="14" />
+                  </Button>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Border>
         </StackPanel>
-
-        <ToggleButton Grid.Column="1"
-                      Classes="theme-toggle"
-                      IsChecked="{Binding IsDarkMode}"
-                      ToolTip.Tip="Design-Modus wechseln">
-          <Panel>
-            <materialIcons:MaterialIcon Kind="WeatherNight"
-                                        IsVisible="{Binding !IsDarkMode}" />
-            <materialIcons:MaterialIcon Kind="WhiteBalanceSunny"
-                                        IsVisible="{Binding IsDarkMode}" />
-          </Panel>
-        </ToggleButton>
-      </Grid>
+      </DockPanel>
     </Border>
 
-    <Border Grid.Row="1"
-            IsVisible="{Binding IsUpdateAvailable}"
-            Background="{DynamicResource CardBackgroundBrush}"
-            BorderBrush="{DynamicResource CardBorderBrush}"
-            BorderThickness="0,0,0,1"
-            Padding="24,10">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-        <StackPanel Grid.Column="0"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                    VerticalAlignment="Center">
-          <materialIcons:MaterialIcon Kind="ArrowUpCircleOutline"
-                                      Width="18"
-                                      Height="18"
-                                      VerticalAlignment="Center" />
-          <TextBlock Text="{Binding UpdateBannerMessage}"
-                     VerticalAlignment="Center"
-                     TextWrapping="Wrap" />
-        </StackPanel>
-        <Button Grid.Column="1"
-                Classes="secondary compact"
-                Content="Release öffnen"
-                Command="{Binding OpenUpdateReleaseCommand}" />
-        <Button Grid.Column="2"
-                Classes="ghost compact"
-                ToolTip.Tip="Hinweis ausblenden"
-                AutomationProperties.Name="Hinweis ausblenden"
-                Command="{Binding DismissUpdateNoticeCommand}">
-          <materialIcons:MaterialIcon Kind="Close" Width="16" Height="16" />
-        </Button>
-      </Grid>
-    </Border>
+    <!-- Content -->
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+      <Border Grid.Row="0"
+              IsVisible="{Binding IsUpdateAvailable}"
+              Background="{DynamicResource AppNavActiveBackgroundBrush}"
+              BorderBrush="{DynamicResource AppSelectionBorderBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="32,10">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <StackPanel Grid.Column="0"
+                      Orientation="Horizontal"
+                      Spacing="8"
+                      VerticalAlignment="Center">
+            <materialIcons:MaterialIcon Kind="ArrowUpCircleOutline"
+                                        Width="18"
+                                        Height="18"
+                                        Foreground="{DynamicResource AppNavActiveForegroundBrush}"
+                                        VerticalAlignment="Center" />
+            <TextBlock Text="{Binding UpdateBannerMessage}"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1"
+                  Classes="secondary compact"
+                  Content="Release öffnen"
+                  Command="{Binding OpenUpdateReleaseCommand}" />
+          <Button Grid.Column="2"
+                  Classes="ghost compact"
+                  ToolTip.Tip="Hinweis ausblenden"
+                  AutomationProperties.Name="Hinweis ausblenden"
+                  Command="{Binding DismissUpdateNoticeCommand}">
+            <materialIcons:MaterialIcon Kind="Close" Width="16" Height="16" />
+          </Button>
+        </Grid>
+      </Border>
 
-    <Border Grid.Row="2" IsVisible="{Binding HasPersistenceWarning}" Padding="24,8">
-      <TextBlock Text="{Binding PersistenceWarning}" TextWrapping="Wrap" />
-    </Border>
-    <Separator Grid.Row="3" />
+      <Border Grid.Row="1" Classes="notice" Margin="32,12,32,0" IsVisible="{Binding HasPersistenceWarning}">
+        <TextBlock Text="{Binding PersistenceWarning}" />
+      </Border>
 
-    <Panel Grid.Row="4" ClipToBounds="True">
-      <Grid IsVisible="{Binding IsSettingsVisible}">
-        <views:SettingsView DataContext="{Binding SettingsViewModel}" />
-      </Grid>
+      <Panel Grid.Row="2" ClipToBounds="True">
+        <Grid IsVisible="{Binding IsSettingsVisible}">
+          <views:SettingsView DataContext="{Binding SettingsViewModel}" />
+        </Grid>
 
-      <Grid IsVisible="{Binding IsTicketListVisible}">
-        <views:TicketListView DataContext="{Binding TicketListViewModel}" />
-      </Grid>
+        <Grid IsVisible="{Binding IsTicketListVisible}">
+          <views:TicketListView DataContext="{Binding TicketListViewModel}" />
+        </Grid>
 
-      <Grid IsVisible="{Binding IsTimeEntriesVisible}">
-        <views:TimeEntriesView DataContext="{Binding TimeEntriesViewModel}" />
-      </Grid>
+        <Grid IsVisible="{Binding IsTimeEntriesVisible}">
+          <views:TimeEntriesView DataContext="{Binding TimeEntriesViewModel}" />
+        </Grid>
 
-      <Grid IsVisible="{Binding IsWeeklySummaryVisible}">
-        <views:WeeklySummaryView DataContext="{Binding WeeklySummaryViewModel}" />
-      </Grid>
+        <Grid IsVisible="{Binding IsWeeklySummaryVisible}">
+          <views:WeeklySummaryView DataContext="{Binding WeeklySummaryViewModel}" />
+        </Grid>
 
-      <Grid IsVisible="{Binding IsSeriesBookingVisible}">
-        <views:SeriesBookingView DataContext="{Binding SeriesBookingViewModel}" />
-      </Grid>
+        <Grid IsVisible="{Binding IsSeriesBookingVisible}">
+          <views:SeriesBookingView DataContext="{Binding SeriesBookingViewModel}" />
+        </Grid>
 
-      <Grid IsVisible="{Binding IsAboutVisible}">
-        <views:AboutView DataContext="{Binding AboutViewModel}" />
-      </Grid>
-    </Panel>
+        <Grid IsVisible="{Binding IsAboutVisible}">
+          <views:AboutView DataContext="{Binding AboutViewModel}" />
+        </Grid>
+      </Panel>
+    </Grid>
   </Grid>
 
 </Window>

@@ -2,166 +2,258 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:EasyRedmineTool.Core.ViewModels"
-    xmlns:models="using:EasyRedmineTool.Core.Models.TimeEntries"
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     x:Class="EasyRedmineTool.Desktop.Views.WeeklySummaryView"
     x:DataType="vm:WeeklySummaryViewModel">
   <UserControl.Styles>
-    <Style Selector="Border.summary-card">
-      <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="20" />
-    </Style>
-
-    <Style Selector="Expander.weekly-row">
-      <Setter Property="Margin" Value="0,0,0,12" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    </Style>
-
-    <Style Selector="Expander.weekly-row /template/ ToggleButton#PART_toggle">
-      <Setter Property="Padding" Value="0" />
-    </Style>
-
-    <Style Selector="ListBox.weekly-summary > ListBoxItem">
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-
-    <Style Selector="ListBox.weekly-summary > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-
-    <Style Selector="ListBox.weekly-summary > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-
-    <Style Selector="Button.ticket-summary-link">
+    <Style Selector="Button.week-bar">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="Padding" Value="4,0" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Bottom" />
+      <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
-
-    <Style Selector="Button.ticket-summary-link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource AppGhostHoverBackgroundBrush}" />
+    <Style Selector="Button.week-bar:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AppSubtleBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border.bar">
+      <Setter Property="MaxWidth" Value="44" />
+      <Setter Property="CornerRadius" Value="6,6,2,2" />
+      <Setter Property="Background" Value="{DynamicResource AppAccentSoftBrush}" />
+    </Style>
+    <Style Selector="Border.bar.current">
+      <Setter Property="Background" Value="{DynamicResource AppAccentBrush}" />
+    </Style>
+    <Style Selector="Border.bar.below">
+      <Setter Property="Background" Value="{DynamicResource AppWarningBrush}" />
+    </Style>
+    <Style Selector="Border.bar.future">
+      <Setter Property="Background" Value="{DynamicResource AppTrackBrush}" />
+    </Style>
+    <Style Selector="Border.bar.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource AppTextBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.week-label">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource AppMutedTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.week-label.current">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource AppNavActiveForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.ticket-share-row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AppDividerBrush}" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="20,10" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ticket-share-row:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AppSubtleBackgroundBrush}" />
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*">
-    <StackPanel Grid.Row="0" Margin="24,24,24,12" Spacing="8">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,28,32,24" Spacing="20">
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
         <StackPanel Grid.Column="0" Spacing="4">
-          <TextBlock Text="Auswertung" FontSize="22" FontWeight="Bold" />
-          <TextBlock Text="{Binding CurrentQuarterLabel}" Opacity="0.85" TextWrapping="Wrap" />
+          <TextBlock Classes="page-title" Text="Auswertung" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="page-subtitle" Text="{Binding QuarterRangeLabel}" />
+            <TextBlock Classes="page-subtitle" Text="·" />
+            <TextBlock Classes="page-subtitle" Text="{Binding WeeklyTargetLabel}" />
+          </StackPanel>
+          <TextBlock Classes="page-subtitle" Text="{Binding StatusMessage}" IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-          <Button Classes="ghost compact"
-                  Command="{Binding PreviousQuarterCommand}"
-                  ToolTip.Tip="Vorheriges Quartal"
-                  AutomationProperties.Name="Vorheriges Quartal">
-            <materialIcons:MaterialIcon Kind="ChevronLeft" Width="18" Height="18" />
-          </Button>
-          <Button Classes="ghost compact"
-                  Command="{Binding NextQuarterCommand}"
-                  IsEnabled="{Binding !IsCurrentQuarter}"
-                  ToolTip.Tip="Nächstes Quartal"
-                  AutomationProperties.Name="Nächstes Quartal">
-            <materialIcons:MaterialIcon Kind="ChevronRight" Width="18" Height="18" />
-          </Button>
-          <Button Classes="secondary compact"
-                  Command="{Binding SelectCurrentQuarterCommand}"
-                  IsEnabled="{Binding !IsCurrentQuarter}"
-                  Content="Aktuelles Quartal" />
-        </StackPanel>
-        <Button Grid.Column="2"
+        <Button Grid.Column="1"
+                Classes="secondary"
+                VerticalAlignment="Center"
+                IsVisible="{Binding !IsCurrentQuarter}"
+                Command="{Binding SelectCurrentQuarterCommand}"
+                Content="Aktuelles Quartal" />
+        <Border Grid.Column="2"
+                VerticalAlignment="Center"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource AppInputBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="9"
+                Padding="3">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="ghost icon-button"
+                    Command="{Binding PreviousQuarterCommand}"
+                    ToolTip.Tip="Vorheriges Quartal"
+                    AutomationProperties.Name="Vorheriges Quartal">
+              <materialIcons:MaterialIcon Kind="ChevronLeft" />
+            </Button>
+            <TextBlock Text="{Binding QuarterName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0" />
+            <Button Classes="ghost icon-button"
+                    Command="{Binding NextQuarterCommand}"
+                    IsEnabled="{Binding !IsCurrentQuarter}"
+                    ToolTip.Tip="Nächstes Quartal"
+                    AutomationProperties.Name="Nächstes Quartal">
+              <materialIcons:MaterialIcon Kind="ChevronRight" />
+            </Button>
+          </StackPanel>
+        </Border>
+        <Button Grid.Column="3"
                 Classes.primary="{Binding !HasLoadedData}"
                 Classes.secondary="{Binding HasLoadedData}"
-                VerticalAlignment="Top"
+                VerticalAlignment="Center"
                 IsEnabled="{Binding !IsBusy}"
-                Command="{Binding ReloadWeeklySummaryCommand}"
-                Content="{Binding LoadActionLabel}" />
+                Command="{Binding ReloadWeeklySummaryCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <materialIcons:MaterialIcon Kind="Refresh" Width="16" Height="16" />
+            <TextBlock Text="{Binding LoadActionLabel}" />
+          </StackPanel>
+        </Button>
       </Grid>
 
-      <TextBlock Text="{Binding WeeklyTotalHours, StringFormat=Gesamtstunden im Zeitraum: {0}}" FontWeight="SemiBold" />
-      <TextBlock Text="Die längste Leiste entspricht der Woche mit den meisten gebuchten Stunden im ausgewählten Zeitraum."
-                 TextWrapping="Wrap"
-                 FontSize="12"
-                 Opacity="0.75" />
-      <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Opacity="0.85" />
-    </StackPanel>
+      <!-- Key figures -->
+      <UniformGrid Columns="4" ColumnSpacing="12">
+        <Border Classes="card" Padding="16">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="caption" FontWeight="Medium" Text="Gebucht im Quartal" />
+            <TextBlock Classes="kpi-value" Text="{Binding TotalHoursDisplay}" />
+            <TextBlock Classes="caption" Text="{Binding TotalHoursCaption}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="16">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="caption" FontWeight="Medium" Text="Ø pro Woche" />
+            <TextBlock Classes="kpi-value" Text="{Binding AverageWeekDisplay}" />
+            <TextBlock Classes="caption" Text="{Binding AverageWeekCaption}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="16">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="caption" FontWeight="Medium" Text="{Binding CurrentWeekTitle}" />
+            <TextBlock Classes="kpi-value" Text="{Binding CurrentWeekDisplay}" />
+            <TextBlock Classes="caption" Text="{Binding CurrentWeekCaption}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="16">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="caption" FontWeight="Medium" Text="Wochen unter Ziel" />
+            <TextBlock Classes="kpi-value" Text="{Binding WeeksBelowTargetDisplay}" />
+            <TextBlock Classes="caption" Text="{Binding WeeksBelowTargetCaption}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
 
-    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-      <Border Margin="24,0,24,24"
-              Classes="summary-card"
-              HorizontalAlignment="Stretch">
-        <ListBox Classes="weekly-summary"
-                 ItemsSource="{Binding WeeklyHours}"
-                 Background="Transparent"
-                 BorderThickness="0"
-                 HorizontalAlignment="Stretch">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:WeeklyHoursRowViewModel">
-              <Expander Classes="weekly-row"
-                        IsExpanded="{Binding IsExpanded}"
-                        IsEnabled="{Binding HasTickets}"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch">
-                <Expander.Header>
-                  <StackPanel Spacing="4" HorizontalAlignment="Stretch">
-                    <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch">
-                      <TextBlock Grid.Column="0" Text="{Binding Label}" />
-                      <TextBlock Grid.Column="1"
-                                 Text="{Binding HoursDisplay}"
-                                 FontWeight="Bold" />
-                    </Grid>
-                    <ProgressBar Minimum="0"
-                                 Maximum="{Binding $parent[UserControl].DataContext.MaxWeeklyHours}"
-                                 Value="{Binding Hours}"
-                                 Height="10"
-                                 HorizontalAlignment="Stretch" />
-                  </StackPanel>
-                </Expander.Header>
+      <!-- Weekly chart -->
+      <Border Classes="card" Padding="20">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+            <TextBlock Grid.Column="0" Classes="card-title" Text="Stunden pro Kalenderwoche" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Border Width="16" Height="2" Background="{DynamicResource AppMutedTextBrush}" VerticalAlignment="Center" />
+              <TextBlock Classes="caption" Text="{Binding WeeklyTargetLabel}" />
+            </StackPanel>
+            <TextBlock Grid.Column="2" Classes="caption" Text="Balken anklicken, um die Tickets der Woche zu sehen" VerticalAlignment="Center" />
+          </Grid>
 
-                <ItemsControl ItemsSource="{Binding Tickets}"
-                              Margin="4,4,0,0"
-                              HorizontalAlignment="Stretch">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="models:WeeklyTicketHoursDto">
-                      <Button Classes="ticket-summary-link"
-                              HorizontalAlignment="Stretch"
-                              ToolTip.Tip="Zur Zeiteingabe springen"
-                              Command="{Binding $parent[UserControl].DataContext.OpenTimeEntryForTicketCommand}"
-                              CommandParameter="{Binding IssueId}">
-                        <Grid ColumnDefinitions="*,Auto"
-                              HorizontalAlignment="Stretch">
-                          <TextBlock Grid.Column="0"
-                                     Text="{Binding Label}"
-                                     FontSize="12"
-                                     Opacity="0.85"
-                                     TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="1"
-                                     Text="{Binding HoursDisplay}"
-                                     FontSize="12"
-                                     Opacity="0.85"
-                                     Margin="12,0,0,0" />
-                        </Grid>
-                      </Button>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </Expander>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+          <Grid RowDefinitions="184,Auto">
+            <Panel Grid.Row="0">
+              <Border VerticalAlignment="Bottom"
+                      Height="{Binding TargetLineOffset}"
+                      BorderBrush="{DynamicResource AppInputBorderBrush}"
+                      BorderThickness="0,2,0,0"
+                      IsHitTestVisible="False" />
+              <Border VerticalAlignment="Bottom" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" IsHitTestVisible="False" />
+              <ItemsControl ItemsSource="{Binding ChartWeeks}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:WeeklyChartBarViewModel">
+                    <Button Classes="week-bar"
+                            ToolTip.Tip="{Binding ToolTip}"
+                            AutomationProperties.Name="{Binding ToolTip}"
+                            Command="{Binding $parent[UserControl].((vm:WeeklySummaryViewModel)DataContext).SelectChartWeekCommand}"
+                            CommandParameter="{Binding .}">
+                      <StackPanel VerticalAlignment="Bottom" Spacing="4">
+                        <TextBlock Text="{Binding HoursLabel}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource AppTextSecondaryBrush}" />
+                        <Border Classes="bar"
+                                Classes.current="{Binding IsCurrentWeek}"
+                                Classes.below="{Binding IsBelowTarget}"
+                                Classes.future="{Binding IsFuture}"
+                                Classes.selected="{Binding IsSelected}"
+                                Height="{Binding BarHeight}" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Panel>
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding ChartWeeks}" Margin="0,6,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WeeklyChartBarViewModel">
+                  <TextBlock Classes="week-label"
+                             Classes.current="{Binding IsCurrentWeek}"
+                             Text="{Binding Label}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+        </StackPanel>
       </Border>
-    </ScrollViewer>
-  </Grid>
+
+      <!-- Tickets -->
+      <Border Classes="card">
+        <StackPanel>
+          <Border Classes="card-header">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Column="0" Classes="card-title" Text="{Binding DetailTitle}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="caption" Text="{Binding DetailCaption}" VerticalAlignment="Center" />
+              <Button Grid.Column="2"
+                      Classes="secondary compact"
+                      IsVisible="{Binding HasSelectedChartWeek}"
+                      Command="{Binding SelectChartWeekCommand}"
+                      CommandParameter="{x:Null}"
+                      Content="Ganzes Quartal" />
+            </Grid>
+          </Border>
+          <TextBlock Classes="caption"
+                     Margin="20,14"
+                     Text="Keine Buchungen in diesem Zeitraum."
+                     IsVisible="{Binding !HasDetailTickets}" />
+          <ItemsControl ItemsSource="{Binding DetailTickets}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TicketShareRowViewModel">
+                <Button Classes="ticket-share-row"
+                        ToolTip.Tip="Zur Zeiteingabe springen"
+                        Command="{Binding $parent[UserControl].((vm:WeeklySummaryViewModel)DataContext).OpenTimeEntryForTicketCommand}"
+                        CommandParameter="{Binding IssueId}">
+                  <Grid ColumnDefinitions="76,*,200,64" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Text="{Binding IdLabel}" FontWeight="SemiBold" Foreground="{DynamicResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Subject}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <ProgressBar Grid.Column="2" Classes="share" Value="{Binding Share}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{Binding HoursDisplay}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>
