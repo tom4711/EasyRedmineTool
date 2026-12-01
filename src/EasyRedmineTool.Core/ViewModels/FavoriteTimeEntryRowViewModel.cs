@@ -139,8 +139,40 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
     public string SelectedDateLabel =>
         SpentOn?.ToString("dddd, dd.MM.yyyy", CultureInfo.GetCultureInfo("de-DE")) ?? "Kein Datum";
 
+    public bool IsSpentOnToday => SpentOn?.Date == DateTime.Today;
+
+    public bool IsSpentOnYesterday => SpentOn?.Date == DateTime.Today.AddDays(-1);
+
+    public bool IsSpentOnOtherDate => SpentOn.HasValue && !IsSpentOnToday && !IsSpentOnYesterday;
+
+    public string SpentOnShortLabel =>
+        IsSpentOnOtherDate
+            ? SpentOn!.Value.ToString("ddd, dd.MM.", CultureInfo.GetCultureInfo("de-DE"))
+            : "Datum …";
+
+    public string BookActionLabel =>
+        TimeEntryHours.TryParsePositive(Hours, out var parsed)
+            ? $"{parsed.ToString("0.##", CultureInfo.GetCultureInfo("de-DE"))} h buchen"
+            : "Buchen";
+
+    /// <summary>Quick-pick durations offered as chips in the booking form.</summary>
+    public static IReadOnlyList<string> QuickHours { get; } = ["0,25", "0,5", "1", "2", "4", "8"];
+
+    [RelayCommand]
+    private void SetHours(string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            Hours = value;
+        }
+    }
+
     partial void OnSpentOnChanged(DateTime? value)
     {
+        OnPropertyChanged(nameof(IsSpentOnToday));
+        OnPropertyChanged(nameof(IsSpentOnYesterday));
+        OnPropertyChanged(nameof(IsSpentOnOtherDate));
+        OnPropertyChanged(nameof(SpentOnShortLabel));
         if (value.HasValue)
         {
             CalendarDisplayDate = value.Value;
@@ -152,6 +184,7 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
 
     partial void OnHoursChanged(string value)
     {
+        OnPropertyChanged(nameof(BookActionLabel));
         ValidationMessage = string.Empty;
         RowStatusMessage = string.Empty;
     }
@@ -199,7 +232,7 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
 
         if (SelectedActivity is null || Activities.All(a => a.Id != SelectedActivity.Id))
         {
-            SelectedActivity = Activities.FirstOrDefault();
+            SelectedActivity = DefaultActivitySelector.Pick(Activities, settings.DefaultActivityName);
         }
 
         CustomFields.Clear();

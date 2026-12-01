@@ -2,23 +2,84 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
-      <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FAFAFA" />
-      <SolidColorBrush x:Key="CardBorderBrush" Color="#E0E0E0" />
+      <!-- Surfaces -->
+      <SolidColorBrush x:Key="AppPageBackgroundBrush" Color="#F6F7F9" />
+      <SolidColorBrush x:Key="AppSidebarBackgroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppSubtleBackgroundBrush" Color="#F9FAFB" />
+      <SolidColorBrush x:Key="AppSegmentBackgroundBrush" Color="#EAECF0" />
+      <SolidColorBrush x:Key="AppSegmentActiveBackgroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppDividerBrush" Color="#F2F4F7" />
+      <SolidColorBrush x:Key="AppTrackBrush" Color="#E4E7EC" />
+      <SolidColorBrush x:Key="AppInputBorderBrush" Color="#D0D5DD" />
+      <!-- Text -->
+      <SolidColorBrush x:Key="AppTextBrush" Color="#101828" />
+      <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#344054" />
+      <SolidColorBrush x:Key="AppMutedTextBrush" Color="#475467" />
+      <!-- Navigation / selection -->
+      <SolidColorBrush x:Key="AppNavActiveBackgroundBrush" Color="#EEF2FF" />
+      <SolidColorBrush x:Key="AppNavActiveForegroundBrush" Color="#1D4ED8" />
+      <SolidColorBrush x:Key="AppSelectionBorderBrush" Color="#C7D2FE" />
+      <SolidColorBrush x:Key="AppAccentSoftBrush" Color="#84A9F5" />
+      <!-- Status -->
+      <SolidColorBrush x:Key="AppWarningBrush" Color="#F79009" />
+      <SolidColorBrush x:Key="AppWarningSoftBackgroundBrush" Color="#FEF0C7" />
+      <SolidColorBrush x:Key="AppWarningSoftBorderBrush" Color="#FDB022" />
+      <SolidColorBrush x:Key="AppWarningSoftForegroundBrush" Color="#7A2E0E" />
+      <SolidColorBrush x:Key="AppSuccessSoftBackgroundBrush" Color="#ECFDF3" />
+      <SolidColorBrush x:Key="AppSuccessSoftBorderBrush" Color="#ABEFC6" />
+      <SolidColorBrush x:Key="AppSuccessForegroundBrush" Color="#05603A" />
+      <SolidColorBrush x:Key="AppSuccessDotBrush" Color="#12B76A" />
+      <SolidColorBrush x:Key="AppErrorSoftBackgroundBrush" Color="#FEF3F2" />
+      <SolidColorBrush x:Key="AppErrorSoftBorderBrush" Color="#FECDCA" />
+      <SolidColorBrush x:Key="AppErrorForegroundBrush" Color="#B42318" />
+      <SolidColorBrush x:Key="AppStatusPillBackgroundBrush" Color="#F2F4F7" />
+      <SolidColorBrush x:Key="AppStatusPillForegroundBrush" Color="#344054" />
+      <!-- Cards (kept names, new values) -->
+      <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="CardBorderBrush" Color="#E4E7EC" />
       <SolidColorBrush x:Key="FavoriteRowBackgroundBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="FavoriteRowBorderBrush" Color="#D1D5DB" />
-      <SolidColorBrush x:Key="TicketFavoriteBackgroundBrush" Color="#FFF8E1" />
+      <SolidColorBrush x:Key="FavoriteRowBorderBrush" Color="#E4E7EC" />
+      <SolidColorBrush x:Key="TicketFavoriteBackgroundBrush" Color="#FFFCF5" />
       <SolidColorBrush x:Key="TicketFavoriteBorderBrush" Color="#F5A623" />
       <SolidColorBrush x:Key="TicketFavoriteStarActiveBrush" Color="#F5A623" />
-      <SolidColorBrush x:Key="TicketFavoriteStarInactiveBrush" Color="#BDBDBD" />
+      <SolidColorBrush x:Key="TicketFavoriteStarInactiveBrush" Color="#98A2B3" />
       <SolidColorBrush x:Key="TicketFavoriteBadgeBackgroundBrush" Color="#F5A623" />
       <SolidColorBrush x:Key="TicketFavoriteBadgeForegroundBrush" Color="White" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
-      <SolidColorBrush x:Key="CardBackgroundBrush" Color="#2A2A2A" />
-      <SolidColorBrush x:Key="CardBorderBrush" Color="#525252" />
-      <SolidColorBrush x:Key="FavoriteRowBackgroundBrush" Color="#1F1F1F" />
-      <SolidColorBrush x:Key="FavoriteRowBorderBrush" Color="#525252" />
-      <SolidColorBrush x:Key="TicketFavoriteBackgroundBrush" Color="#3D3220" />
+      <SolidColorBrush x:Key="AppPageBackgroundBrush" Color="#141517" />
+      <SolidColorBrush x:Key="AppSidebarBackgroundBrush" Color="#1B1C1F" />
+      <SolidColorBrush x:Key="AppSubtleBackgroundBrush" Color="#222327" />
+      <SolidColorBrush x:Key="AppSegmentBackgroundBrush" Color="#2A2C31" />
+      <SolidColorBrush x:Key="AppSegmentActiveBackgroundBrush" Color="#3A3D44" />
+      <SolidColorBrush x:Key="AppDividerBrush" Color="#2A2C31" />
+      <SolidColorBrush x:Key="AppTrackBrush" Color="#33363C" />
+      <SolidColorBrush x:Key="AppInputBorderBrush" Color="#454951" />
+      <SolidColorBrush x:Key="AppTextBrush" Color="#F2F4F7" />
+      <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#D0D5DD" />
+      <SolidColorBrush x:Key="AppMutedTextBrush" Color="#A3AAB6" />
+      <SolidColorBrush x:Key="AppNavActiveBackgroundBrush" Color="#1E2A4A" />
+      <SolidColorBrush x:Key="AppNavActiveForegroundBrush" Color="#A9C2FF" />
+      <SolidColorBrush x:Key="AppSelectionBorderBrush" Color="#36508F" />
+      <SolidColorBrush x:Key="AppAccentSoftBrush" Color="#4E6FB8" />
+      <SolidColorBrush x:Key="AppWarningBrush" Color="#F5A524" />
+      <SolidColorBrush x:Key="AppWarningSoftBackgroundBrush" Color="#3D2E12" />
+      <SolidColorBrush x:Key="AppWarningSoftBorderBrush" Color="#8A5A12" />
+      <SolidColorBrush x:Key="AppWarningSoftForegroundBrush" Color="#FBD38D" />
+      <SolidColorBrush x:Key="AppSuccessSoftBackgroundBrush" Color="#0F2E20" />
+      <SolidColorBrush x:Key="AppSuccessSoftBorderBrush" Color="#1E5E3F" />
+      <SolidColorBrush x:Key="AppSuccessForegroundBrush" Color="#75E0A7" />
+      <SolidColorBrush x:Key="AppSuccessDotBrush" Color="#32D583" />
+      <SolidColorBrush x:Key="AppErrorSoftBackgroundBrush" Color="#3A1715" />
+      <SolidColorBrush x:Key="AppErrorSoftBorderBrush" Color="#7A271A" />
+      <SolidColorBrush x:Key="AppErrorForegroundBrush" Color="#FDA29B" />
+      <SolidColorBrush x:Key="AppStatusPillBackgroundBrush" Color="#2A2C31" />
+      <SolidColorBrush x:Key="AppStatusPillForegroundBrush" Color="#D0D5DD" />
+      <SolidColorBrush x:Key="CardBackgroundBrush" Color="#1E1F23" />
+      <SolidColorBrush x:Key="CardBorderBrush" Color="#33363C" />
+      <SolidColorBrush x:Key="FavoriteRowBackgroundBrush" Color="#1E1F23" />
+      <SolidColorBrush x:Key="FavoriteRowBorderBrush" Color="#33363C" />
+      <SolidColorBrush x:Key="TicketFavoriteBackgroundBrush" Color="#2A2416" />
       <SolidColorBrush x:Key="TicketFavoriteBorderBrush" Color="#D4A017" />
       <SolidColorBrush x:Key="TicketFavoriteStarActiveBrush" Color="#FFB74D" />
       <SolidColorBrush x:Key="TicketFavoriteStarInactiveBrush" Color="#757575" />

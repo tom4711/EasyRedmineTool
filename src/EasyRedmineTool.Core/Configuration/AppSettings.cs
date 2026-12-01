@@ -22,4 +22,8 @@ public class AppSettings
     public int TicketLoadTimeEntryLookbackMonths { get; set; } = TicketLoadFilterDefaults.DefaultTimeEntryLookbackMonths;
 
     public List<TimeEntryCustomFieldDefault> TimeEntryCustomFieldDefaults { get; set; } = [];
+
+    public double WeeklyTargetHours { get; set; } = WorkTargets.DefaultWeeklyTargetHours;
+
+    public string? DefaultActivityName { get; set; }
 }
