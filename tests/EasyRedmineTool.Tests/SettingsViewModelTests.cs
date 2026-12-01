@@ -112,6 +112,29 @@ public class SettingsViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    [Fact]
+    public void Work_preferences_are_stored_immediately_and_raise_event()
+    {
+        using var context = TestContext.Create();
+        var viewModel = new SettingsViewModel(context.ConnectionTestService, context.SettingsService);
+        var raised = 0;
+        viewModel.WorkPreferencesChanged += (_, _) => raised++;
+
+        Assert.Equal(40m, viewModel.WeeklyTargetHours);
+
+        viewModel.WeeklyTargetHours = 32.5m;
+        Assert.Equal(32.5, context.SettingsService.Load().WeeklyTargetHours);
+        Assert.Contains("6,5 h", viewModel.DailyTargetHint, StringComparison.Ordinal);
+
+        viewModel.SelectedDefaultActivity = "Entwicklung";
+        Assert.Equal("Entwicklung", context.SettingsService.Load().DefaultActivityName);
+
+        viewModel.SelectedDefaultActivity = SettingsViewModel.FirstAvailableActivityOption;
+        Assert.Null(context.SettingsService.Load().DefaultActivityName);
+
+        Assert.Equal(3, raised);
+    }
+
     private sealed class TestContext : IDisposable
     {
         private readonly string _settingsPath;

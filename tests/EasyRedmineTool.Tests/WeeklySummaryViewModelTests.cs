@@ -115,6 +115,60 @@ public class WeeklySummaryViewModelTests
         Assert.Equal(4, viewModel.WeeklyTotalHours);
     }
 
+    [Fact]
+    public void PrepareView_builds_one_bar_per_quarter_week_with_target_line()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            WeeklyTargetHours = 30
+        });
+
+        var viewModel = new WeeklySummaryViewModel(context.SettingsService, context.TimeEntryService);
+        viewModel.PrepareView();
+
+        Assert.InRange(viewModel.ChartWeeks.Count, 13, 15);
+        Assert.Single(viewModel.ChartWeeks, bar => bar.IsCurrentWeek);
+        Assert.Equal("Wochenziel 30 h", viewModel.WeeklyTargetLabel);
+        Assert.Equal(Math.Round(30 / 33.0 * WeeklySummaryViewModel.ChartHeight, 1), viewModel.TargetLineOffset);
+        Assert.Equal("–", viewModel.TotalHoursDisplay);
+    }
+
+    [Fact]
+    public async Task Selecting_a_week_filters_ticket_shares_and_toggles_back()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret"
+        });
+        context.TimeEntryService.NextEntries =
+        [
+            new TimeEntryDto { Issue_Id = 1, Spent_On = RedmineDates.FormatSpentOn(DateTime.Today), Hours = 3 },
+            new TimeEntryDto { Issue_Id = 2, Spent_On = RedmineDates.FormatSpentOn(DateTime.Today), Hours = 1 }
+        ];
+
+        var viewModel = new WeeklySummaryViewModel(context.SettingsService, context.TimeEntryService);
+        await viewModel.ReloadWeeklySummaryAsync();
+
+        var current = Assert.Single(viewModel.ChartWeeks, bar => bar.IsCurrentWeek);
+        Assert.Equal(4, current.Hours);
+        Assert.Equal("4 h", viewModel.TotalHoursDisplay);
+        Assert.Equal([1, 2], viewModel.DetailTickets.Select(t => t.IssueId));
+        Assert.Equal(0.75, viewModel.DetailTickets[0].Share, 2);
+
+        viewModel.SelectChartWeekCommand.Execute(current);
+        Assert.Same(current, viewModel.SelectedChartWeek);
+        Assert.True(current.IsSelected);
+
+        viewModel.SelectChartWeekCommand.Execute(current);
+        Assert.Null(viewModel.SelectedChartWeek);
+        Assert.False(current.IsSelected);
+    }
+
     private sealed class TestContext : IDisposable
     {
         private readonly string _settingsPath;
