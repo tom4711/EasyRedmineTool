@@ -41,15 +41,25 @@ dotnet build src/EasyRedmineTool.iOS -c Debug -p:RuntimeIdentifier=iossimulator-
 
 ## Auf dem eigenen iPhone
 
-iPhone per Kabel verbinden, Entwicklermodus aktivieren, dann:
+iPhone per Kabel verbinden, entsperren, Entwicklermodus aktivieren. Die Geräte-ID zeigt `xcrun devicectl list devices`.
+Ohne `_DeviceName` baut `Run` nur und installiert nichts:
 
 ```bash
 dotnet build src/EasyRedmineTool.iOS -c Debug -p:RuntimeIdentifier=ios-arm64 "-t:Build;Run" \
-  -p:CodesignKey="Apple Development: <Name> (<Team-ID>)"
+  "-p:CodesignKey=Apple Development: <Name> (<ID>)" \
+  "-p:CodesignProvision=iOS Team Provisioning Profile: *" \
+  -p:_DeviceName=<Geräte-ID>
 ```
 
-Ohne `CodesignProvision` sucht das SDK ein passendes Development-Profil (in Xcode unter *Settings → Accounts* einmal
-„Download Manual Profiles“ ausführen, falls keines gefunden wird).
+Alternativ eine bereits gebaute App direkt installieren und starten:
+
+```bash
+xcrun devicectl device install app --device <Geräte-ID> src/EasyRedmineTool.iOS/bin/Debug/net10.0-ios/ios-arm64/EasyRedmineTool.iOS.app
+xcrun devicectl device process launch --device <Geräte-ID> com.tom4711.easyredminetool
+```
+
+Das Wildcard-Profil „iOS Team Provisioning Profile: *“, das Xcode für das eigene Team anlegt, reicht für Entwicklungsbuilds;
+eine eigene App-ID ist dafür nicht nötig.
 
 ## TestFlight
 
