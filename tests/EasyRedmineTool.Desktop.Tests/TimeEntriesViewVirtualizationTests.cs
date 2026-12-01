@@ -34,7 +34,9 @@ public sealed class TimeEntriesViewVirtualizationTests
         try
         {
             window.Show();
-            await SettleAsync(window);
+            // The form load starts from the card's Loaded event; under CPU contention (parallel test
+            // assemblies in CI) that takes more than a fixed number of dispatcher passes.
+            await SettleUntilAsync(window, () => service.ActivityCalls > 0);
             var list = view.FindControl<ListBox>("BookingRows")!;
             Assert.NotNull(list);
             Assert.InRange(list.GetRealizedContainers().Count(), 1, 30);
@@ -43,7 +45,7 @@ public sealed class TimeEntriesViewVirtualizationTests
             Assert.Equal(1, service.ActivityCalls);
             Assert.Equal(1, service.MaxConcurrentActivities);
             service.ReleaseActivities();
-            await SettleAsync(window);
+            await SettleUntilAsync(window, () => service.FieldCalls > 0);
             Assert.Equal(1, service.FieldCalls);
             Assert.Equal([1], service.LoadedIssueIds);
 
@@ -64,7 +66,7 @@ public sealed class TimeEntriesViewVirtualizationTests
             var last = vm.FilteredFavoriteRows[^1];
             list.ScrollIntoView(last);
             vm.SelectedRow = last;
-            await SettleAsync(window);
+            await SettleUntilAsync(window, () => service.LoadedIssueIds.Contains(500));
             Assert.InRange(list.GetRealizedContainers().Count(), 1, 30);
             Assert.Null(list.ContainerFromItem(row));
             Assert.Same(last, detail.DataContext);
@@ -86,6 +88,17 @@ public sealed class TimeEntriesViewVirtualizationTests
             Assert.Equal(1, service.MaxConcurrentActivities);
         }
         finally { window.Close(); }
+    }
+
+    private static async Task SettleUntilAsync(Window window, Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        await SettleAsync(window);
+        while (!condition() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+            await SettleAsync(window);
+        }
     }
 
     private static async Task SettleAsync(Window window)
