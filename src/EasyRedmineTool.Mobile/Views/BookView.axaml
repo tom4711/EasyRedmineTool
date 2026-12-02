@@ -93,7 +93,7 @@
 
           <StackPanel Spacing="8">
             <TextBlock Classes="form-label" Text="Dauer" />
-            <ItemsControl ItemsSource="{x:Static core:FavoriteTimeEntryRowViewModel.QuickHours}">
+            <ItemsControl ItemsSource="{Binding QuickHours}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
@@ -114,7 +114,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBox Text="{Binding Hours}"
-                     PlaceholderText="z. B. 1,5"
+                     PlaceholderText="{Binding HoursPlaceholder, StringFormat='z. B. {0}'}"
                      TextInputOptions.ContentType="Number"
                      AutomationProperties.Name="Stunden">
               <TextBox.InnerRightContent>

@@ -159,7 +159,7 @@
               <StackPanel Spacing="8">
                 <TextBlock Classes="form-label" Text="{Binding [booking.duration], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                 <WrapPanel Orientation="Horizontal">
-                  <ItemsControl ItemsSource="{x:Static vm:FavoriteTimeEntryRowViewModel.QuickHours}">
+                  <ItemsControl ItemsSource="{Binding QuickHours}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -183,7 +183,7 @@
                            Margin="12,0,0,0"
                            Width="88"
                            Text="{Binding Hours}"
-                           PlaceholderText="1,5"
+                           PlaceholderText="{Binding HoursPlaceholder}"
                            HorizontalContentAlignment="Right"
                            AutomationProperties.Name="{Binding [booking.hours], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}">
                     <TextBox.InnerRightContent>

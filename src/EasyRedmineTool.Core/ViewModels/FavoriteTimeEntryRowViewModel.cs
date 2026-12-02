@@ -24,18 +24,65 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
     private Task? _formLoadTask;
     private bool _formReady;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWarningMessage))]
-    private string warningMessage = string.Empty;
+    // Warnings are kept as catalog keys and rendered on read, so they follow the language and can be removed by key.
+    private readonly List<string> _warningKeys = [];
 
-    public bool HasWarningMessage => !string.IsNullOrWhiteSpace(WarningMessage);
+    public string WarningMessage =>
+        string.Join(" ", _warningKeys.Select(key => UiText.Instance[key]));
+
+    public bool HasWarningMessage => _warningKeys.Count > 0;
+
+    // Status lines are state too: a catalog key with raw arguments, or literal service text.
+    private LocalizedMessage _rowStatus;
+    private LocalizedMessage _validation;
+
+    public string RowStatusMessage => _rowStatus.Render();
+
+    public string ValidationMessage => _validation.Render();
+
+    private void SetRowStatus(LocalizedMessage message)
+    {
+        _rowStatus = message;
+        OnPropertyChanged(nameof(RowStatusMessage));
+        OnPropertyChanged(nameof(HasRowStatusMessage));
+    }
+
+    private void SetValidation(LocalizedMessage message)
+    {
+        _validation = message;
+        OnPropertyChanged(nameof(ValidationMessage));
+        OnPropertyChanged(nameof(HasValidationMessage));
+    }
 
     public bool IsCurrentConnection => _connectionVersion == _parent.ConnectionVersion && _connectionIdentity == _parent.CurrentConnectionIdentity();
-    internal void AddWarning(string message) => WarningMessage = string.IsNullOrEmpty(WarningMessage) ? message : WarningMessage + " " + message;
-    private void RemoveWarning(string message)
+
+    /// <summary>Adds the warning for a catalog key; adding a key that is already shown has no effect.</summary>
+    internal void AddWarning(string key)
     {
-        var remaining = WarningMessage.Replace(message, string.Empty, StringComparison.Ordinal).Trim();
-        WarningMessage = string.Join(" ", remaining.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (_warningKeys.Contains(key, StringComparer.Ordinal)) return;
+        _warningKeys.Add(key);
+        NotifyWarningsChanged();
+    }
+
+    private void RemoveWarning(string key)
+    {
+        if (_warningKeys.RemoveAll(existing => string.Equals(existing, key, StringComparison.Ordinal)) > 0)
+        {
+            NotifyWarningsChanged();
+        }
+    }
+
+    private void ClearWarnings()
+    {
+        if (_warningKeys.Count == 0) return;
+        _warningKeys.Clear();
+        NotifyWarningsChanged();
+    }
+
+    private void NotifyWarningsChanged()
+    {
+        OnPropertyChanged(nameof(WarningMessage));
+        OnPropertyChanged(nameof(HasWarningMessage));
     }
 
     [ObservableProperty]
@@ -58,12 +105,6 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool isSubmitting;
-
-    [ObservableProperty]
-    private string rowStatusMessage = string.Empty;
-
-    [ObservableProperty]
-    private string validationMessage = string.Empty;
 
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
 
@@ -113,7 +154,7 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
                 if (IsCurrentConnection && !cancellationToken.IsCancellationRequested)
                 {
                     _formReady = true;
-                    RemoveWarning(UiText.Instance[TextKeys.BookingFormLoadFailed]);
+                    RemoveWarning(TextKeys.BookingFormLoadFailed);
                 }
                 return;
             }
@@ -124,7 +165,7 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
             catch (OperationCanceledException) { return; }
             catch (Exception)
             {
-                AddWarning(UiText.Instance[TextKeys.BookingFormLoadFailed]);
+                AddWarning(TextKeys.BookingFormLoadFailed);
                 return;
             }
             finally { if (task.IsCompleted && _formLoadTask == task) _formLoadTask = null; }
@@ -156,8 +197,13 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
             ? UiText.Instance.Get(TextKeys.BookingActionBook, UiFormats.Hours(parsed))
             : UiText.Instance[TextKeys.BookingActionBookPlain];
 
-    /// <summary>Quick-pick durations offered as chips in the booking form.</summary>
-    public static IReadOnlyList<string> QuickHours { get; } = ["0,25", "0,5", "1", "2", "4", "8"];
+    private static readonly double[] QuickHourValues = [0.25, 0.5, 1, 2, 4, 8];
+
+    /// <summary>Quick-pick durations offered as chips; the text follows the active language (0,25 in German, 0.25 in English).</summary>
+    public IReadOnlyList<string> QuickHours => QuickHourValues.Select(UiFormats.HoursInput).ToList();
+
+    /// <summary>Example value for the hours field placeholder (1,5 in German, 1.5 in English).</summary>
+    public string HoursPlaceholder => UiFormats.HoursInput(1.5);
 
     [RelayCommand]
     private void SetHours(string? value)
@@ -180,14 +226,14 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
         }
 
         OnPropertyChanged(nameof(SelectedDateLabel));
-        ValidationMessage = string.Empty;
+        SetValidation(LocalizedMessage.None);
     }
 
     partial void OnHoursChanged(string value)
     {
         OnPropertyChanged(nameof(BookActionLabel));
-        ValidationMessage = string.Empty;
-        RowStatusMessage = string.Empty;
+        SetValidation(LocalizedMessage.None);
+        SetRowStatus(LocalizedMessage.None);
     }
 
     partial void OnCommentsChanged(string value) =>
@@ -195,15 +241,9 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
 
     partial void OnSelectedActivityChanged(TimeEntryActivityDto? value)
     {
-        ValidationMessage = string.Empty;
-        RowStatusMessage = string.Empty;
+        SetValidation(LocalizedMessage.None);
+        SetRowStatus(LocalizedMessage.None);
     }
-
-    partial void OnValidationMessageChanged(string value) =>
-        OnPropertyChanged(nameof(HasValidationMessage));
-
-    partial void OnRowStatusMessageChanged(string value) =>
-        OnPropertyChanged(nameof(HasRowStatusMessage));
 
     public async Task LoadActivitiesAsync(CancellationToken cancellationToken = default)
     {
@@ -309,33 +349,33 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
 
         if (!TimeEntryHours.TryParsePositive(Hours, out var parsedHours))
         {
-            ValidationMessage = UiText.Instance[TextKeys.BookingValidationHours];
+            SetValidation(LocalizedMessage.FromKey(TextKeys.BookingValidationHours));
             return;
         }
 
         if (SelectedActivity is null)
         {
-            ValidationMessage = UiText.Instance[TextKeys.BookingValidationActivity];
+            SetValidation(LocalizedMessage.FromKey(TextKeys.BookingValidationActivity));
             return;
         }
 
         if (SpentOn is null)
         {
-            ValidationMessage = UiText.Instance[TextKeys.BookingValidationDate];
+            SetValidation(LocalizedMessage.FromKey(TextKeys.BookingValidationDate));
             return;
         }
 
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            ValidationMessage = customFieldError;
+            SetValidation(LocalizedMessage.Literal(customFieldError));
             return;
         }
 
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            _parent.SetStatusMessage(UiText.Instance[TextKeys.BookingApiKeyMissing]);
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingApiKeyMissing));
             return;
         }
 
@@ -346,9 +386,9 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
         try
         {
             IsSubmitting = true;
-            WarningMessage = string.Empty;
-            ValidationMessage = string.Empty;
-            RowStatusMessage = UiText.Instance[TextKeys.BookingCreating];
+            ClearWarnings();
+            SetValidation(LocalizedMessage.None);
+            SetRowStatus(LocalizedMessage.FromKey(TextKeys.BookingCreating));
 
             var result = await _timeEntryService.CreateTimeEntryAsync(
                 settings.BaseUrl,
@@ -364,9 +404,9 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
                 });
 
             if (!IsCurrentConnection) return;
-            RowStatusMessage = result.Success
-                ? UiText.Instance.Get(TextKeys.BookingBooked, UiFormats.Hours(parsedHours), UiFormats.Date(submittedDate))
-                : result.Message;
+            SetRowStatus(result.Success
+                ? LocalizedMessage.FromKey(TextKeys.BookingBooked, parsedHours, submittedDate)
+                : LocalizedMessage.Literal(result.Message));
             _parent.SetStatusMessage(result.Message);
             if (!result.Success && TimeEntryCustomFieldSupport.MentionsField(result.Message, CustomFields))
             {
@@ -383,21 +423,21 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
                 }
                 catch (Exception)
                 {
-                    AddWarning(UiText.Instance[TextKeys.BookingSavedDefaultsWarning]);
+                    AddWarning(TextKeys.BookingSavedDefaultsWarning);
                 }
                 if (!IsCurrentConnection) return;
                 try { await _parent.HandleEntryCreatedAsync(this, submittedDate); }
                 catch (Exception)
                 {
-                    AddWarning(UiText.Instance[TextKeys.BookingSavedOverviewWarning]);
+                    AddWarning(TextKeys.BookingSavedOverviewWarning);
                 }
             }
         }
         catch (Exception ex)
         {
             if (!IsCurrentConnection) return;
-            RowStatusMessage = ex.Message;
-            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingTicketError, Ticket.Id, ex.Message));
+            SetRowStatus(LocalizedMessage.Literal(ex.Message));
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingTicketError, Ticket.Id, ex.Message));
         }
         finally
         {

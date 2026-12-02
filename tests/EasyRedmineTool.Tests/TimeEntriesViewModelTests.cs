@@ -12,6 +12,8 @@ using EasyRedmineTool.Core.ViewModels;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using System.Globalization;
+
 public class TimeEntriesViewModelTests
 {
     [Fact]
@@ -300,6 +302,53 @@ public class TimeEntriesViewModelTests
         finally
         {
             UiLanguages.Use("de");
+        }
+    }
+
+    [Fact]
+    public async Task Status_warnings_and_hour_suggestions_are_rebuilt_when_the_language_changes()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/", ApiKey = "secret", FavoriteTicketIds = [42],
+            CachedTickets = [new IssueDto { Id = 42, Subject = "Task" }]
+        });
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        try
+        {
+            UiLanguages.Use("de");
+            viewModel.ReloadFavorites();
+            var row = Assert.Single(viewModel.FavoriteRows);
+            row.Hours = "1,5";
+            viewModel.PrepareForIssue(999);
+            row.AddWarning(TextKeys.BookingFormLoadFailed);
+
+            Assert.Equal("#999 ist nicht in der lokalen Ticketliste.", viewModel.StatusMessage);
+            Assert.Equal(UiText.Instance[TextKeys.BookingFormLoadFailed], row.WarningMessage);
+            Assert.Equal(["0,25", "0,5", "1", "2", "4", "8"], row.QuickHours);
+            Assert.Equal("1,5", row.HoursPlaceholder);
+
+            UiLanguages.Use("en");
+
+            Assert.Equal("#999 is not in the local ticket list.", viewModel.StatusMessage);
+            Assert.Equal("The form data could not be loaded. Please reopen the card.", row.WarningMessage);
+            Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], row.QuickHours);
+            Assert.Equal("1.5", row.HoursPlaceholder);
+            Assert.Equal("1,5", row.Hours); // an open numeric edit field is not rewritten
+
+            // A warning created in German is still removed by key after the switch.
+            await row.EnsureFormLoadedAsync();
+            Assert.False(row.HasWarningMessage);
+            Assert.Equal(string.Empty, row.WarningMessage);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
         }
     }
 

@@ -25,10 +25,17 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
     private readonly int _connectionVersion;
     private bool IsCurrentConnection => _connectionVersion == _parent.ConnectionVersion && _connectionIdentity == _parent.CurrentConnectionIdentity();
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWarningMessage))]
-    private string warningMessage = string.Empty;
+    // The warning is kept as state and rendered on read, so it follows the active language.
+    private LocalizedMessage _warning;
+    public string WarningMessage => _warning.Render();
     public bool HasWarningMessage => !string.IsNullOrWhiteSpace(WarningMessage);
+
+    private void SetWarning(LocalizedMessage message)
+    {
+        _warning = message;
+        OnPropertyChanged(nameof(WarningMessage));
+        OnPropertyChanged(nameof(HasWarningMessage));
+    }
 
     [ObservableProperty]
     private string hours = string.Empty;
@@ -178,27 +185,27 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
 
         if (!TimeEntryHours.TryParsePositive(Hours, out var parsedHours))
         {
-            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryHoursInvalid, EntryId));
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryHoursInvalid, EntryId));
             return;
         }
 
         if (SelectedActivity is null)
         {
-            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryActivityMissing, EntryId));
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryActivityMissing, EntryId));
             return;
         }
 
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryError, EntryId, customFieldError));
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryError, EntryId, customFieldError));
             return;
         }
 
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            _parent.SetStatusMessage(UiText.Instance[TextKeys.BookingApiKeyMissing]);
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingApiKeyMissing));
             return;
         }
 
@@ -209,7 +216,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         try
         {
             IsBusy = true;
-            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryUpdating, EntryId));
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryUpdating, EntryId));
 
             var result = await _timeEntryService.UpdateTimeEntryAsync(
                 settings.BaseUrl,
@@ -246,8 +253,8 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
                 }
                 catch (Exception)
                 {
-                    WarningMessage = UiText.Instance[TextKeys.BookingEntryDefaultsWarning];
-                    if (IsCurrentConnection) _parent.SetWarningMessage(WarningMessage);
+                    SetWarning(LocalizedMessage.FromKey(TextKeys.BookingEntryDefaultsWarning));
+                    if (IsCurrentConnection) _parent.SetWarningMessage(_warning);
                 }
                 if (IsCurrentConnection) await RefreshAfterCommitAsync();
             }
@@ -270,14 +277,14 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            _parent.SetStatusMessage(UiText.Instance[TextKeys.BookingApiKeyMissing]);
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingApiKeyMissing));
             return;
         }
 
         try
         {
             IsBusy = true;
-            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryDeleting, EntryId));
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryDeleting, EntryId));
 
             var result = await _timeEntryService.DeleteTimeEntryAsync(
                 settings.BaseUrl,
@@ -302,7 +309,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
 
     private async Task RefreshAfterCommitAsync()
     {
-        var commitMessage = _parent.StatusMessage;
+        var commitMessage = _parent.Status;
         try
         {
             if (await _parent.RefreshTodayCoreAsync()) return;
@@ -310,9 +317,9 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         catch (Exception) { }
         if (IsCurrentConnection)
         {
-            _parent.SetStatusMessage(commitMessage);
-            WarningMessage = UiText.Instance[TextKeys.BookingEntryOverviewWarning];
-            _parent.SetWarningMessage(WarningMessage);
+            _parent.SetStatus(commitMessage);
+            SetWarning(LocalizedMessage.FromKey(TextKeys.BookingEntryOverviewWarning));
+            _parent.SetWarningMessage(_warning);
         }
     }
 
@@ -321,7 +328,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         try { await LoadEditFormCoreAsync(editSession); }
         catch (Exception)
         {
-            if (IsCurrentEditSession(editSession)) WarningMessage = UiText.Instance[TextKeys.BookingEntryFormLoadFailed];
+            if (IsCurrentEditSession(editSession)) SetWarning(LocalizedMessage.FromKey(TextKeys.BookingEntryFormLoadFailed));
         }
     }
 
