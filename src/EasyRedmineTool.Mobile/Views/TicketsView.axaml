@@ -60,6 +60,25 @@
             </ComboBox.ItemTemplate>
           </ComboBox>
           <CheckBox Content="Nur Tickets mit eigenen Buchungen" IsChecked="{Binding Tickets.OnlyTimeEntryTickets}" />
+          <StackPanel Spacing="6" IsVisible="{Binding Tickets.OnlyTimeEntryTickets}">
+            <TextBlock Classes="caption" Text="Zeitraum der Buchungen" />
+            <Border Classes="filter-segment-group">
+              <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="2">
+                <Button Grid.Column="0" Classes="filter-segment" HorizontalAlignment="Stretch" Content="3 Mon."
+                        Classes.active="{Binding Tickets.IsTimeEntryLookback3Months}"
+                        Command="{Binding Tickets.SelectTimeEntryLookback3MonthsCommand}" />
+                <Button Grid.Column="1" Classes="filter-segment" HorizontalAlignment="Stretch" Content="6 Mon."
+                        Classes.active="{Binding Tickets.IsTimeEntryLookback6Months}"
+                        Command="{Binding Tickets.SelectTimeEntryLookback6MonthsCommand}" />
+                <Button Grid.Column="2" Classes="filter-segment" HorizontalAlignment="Stretch" Content="9 Mon."
+                        Classes.active="{Binding Tickets.IsTimeEntryLookback9Months}"
+                        Command="{Binding Tickets.SelectTimeEntryLookback9MonthsCommand}" />
+                <Button Grid.Column="3" Classes="filter-segment" HorizontalAlignment="Stretch" Content="12 Mon."
+                        Classes.active="{Binding Tickets.IsTimeEntryLookback12Months}"
+                        Command="{Binding Tickets.SelectTimeEntryLookback12MonthsCommand}" />
+              </Grid>
+            </Border>
+          </StackPanel>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBox Grid.Column="0" Text="{Binding Tickets.TicketIdToAdd}" PlaceholderText="Ticketnummer" TextInputOptions.ContentType="Digits" />
             <Button Grid.Column="1" Classes="secondary" Content="Hinzufügen"
