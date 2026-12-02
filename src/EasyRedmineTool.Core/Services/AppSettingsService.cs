@@ -539,6 +539,7 @@ public sealed partial class AppSettingsService : IAppSettingsService
         SuspendedLastLoadedTicketIds = [.. settings.SuspendedLastLoadedTicketIds ?? []],
         SuspendedTimeEntryCustomFieldDefaults = CloneCustomFieldDefaults(settings.SuspendedTimeEntryCustomFieldDefaults),
         IsDarkMode = settings.IsDarkMode,
+        UiLanguage = settings.UiLanguage ?? string.Empty,
         CachedTickets = (settings.CachedTickets ?? []).Select(CloneTicket).ToList(),
         FavoriteTicketIds = [.. settings.FavoriteTicketIds ?? []],
         LastLoadedTicketIds = [.. settings.LastLoadedTicketIds ?? []],

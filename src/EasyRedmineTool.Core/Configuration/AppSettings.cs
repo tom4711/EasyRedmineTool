@@ -17,6 +17,7 @@ public class AppSettings
     public List<int> SuspendedLastLoadedTicketIds { get; set; } = [];
     public List<TimeEntryCustomFieldDefault> SuspendedTimeEntryCustomFieldDefaults { get; set; } = [];
     public bool IsDarkMode { get; set; }
+    public string UiLanguage { get; set; } = string.Empty;
     public List<IssueDto> CachedTickets { get; set; } = [];
     public List<int> FavoriteTicketIds { get; set; } = [];
     public List<int> LastLoadedTicketIds { get; set; } = [];
