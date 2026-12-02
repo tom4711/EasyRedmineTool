@@ -1,0 +1,137 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EasyRedmineTool.Mobile.ViewModels"
+             xmlns:core="using:EasyRedmineTool.Core.ViewModels"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="EasyRedmineTool.Mobile.Views.TicketsView"
+             x:DataType="vm:MobileShellViewModel">
+  <Grid RowDefinitions="Auto,*">
+    <StackPanel Grid.Row="0" Spacing="10" Margin="16,12,16,8">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox Grid.Column="0"
+                 Text="{Binding Tickets.TicketFilterText}"
+                 PlaceholderText="Suchen: Nr., Betreff, Projekt">
+          <TextBox.InnerLeftContent>
+            <mi:MaterialIcon Kind="Magnify" Width="18" Height="18" Margin="10,0,0,0" Foreground="{DynamicResource AppMutedTextBrush}" />
+          </TextBox.InnerLeftContent>
+        </TextBox>
+        <Button Grid.Column="1" Classes="primary"
+                IsEnabled="{Binding !Tickets.IsBusy}"
+                Command="{Binding Tickets.LoadTicketsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="CloudDownloadOutline" Width="18" Height="18" />
+            <TextBlock Text="Laden" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <Border Classes="filter-segment-group">
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
+          <Button Grid.Column="0" Classes="filter-segment" HorizontalAlignment="Stretch" Classes.active="{Binding Tickets.IsViewAll}" Command="{Binding Tickets.ShowAllTicketsCommand}">
+            <TextBlock Text="{Binding Tickets.AllTicketCount, StringFormat=Alle {0}}" />
+          </Button>
+          <Button Grid.Column="1" Classes="filter-segment" HorizontalAlignment="Stretch" Classes.active="{Binding Tickets.IsViewFavorites}" Command="{Binding Tickets.ShowFavoriteTicketsCommand}">
+            <TextBlock Text="{Binding Tickets.FavoriteTicketCount, StringFormat=Favoriten {0}}" />
+          </Button>
+          <Button Grid.Column="2" Classes="filter-segment" HorizontalAlignment="Stretch" Classes.active="{Binding Tickets.IsViewBooked}" Command="{Binding Tickets.ShowBookedTicketsCommand}">
+            <TextBlock Text="{Binding Tickets.BookedTicketCount, StringFormat=Gebucht {0}}" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <Expander Header="Ladefilter und Ticket per Nummer" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <StackPanel Spacing="10" Margin="0,8,0,0">
+          <TextBlock Classes="caption" Text="Zuständig" />
+          <ComboBox HorizontalAlignment="Stretch"
+                    IsEnabled="{Binding Tickets.AreTicketFiltersEnabled}"
+                    ItemsSource="{Binding Tickets.AssigneeFilterOptions}"
+                    SelectedItem="{Binding Tickets.SelectedAssigneeFilter}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Classes="caption" Text="Status" />
+          <ComboBox HorizontalAlignment="Stretch"
+                    IsEnabled="{Binding Tickets.AreTicketFiltersEnabled}"
+                    ItemsSource="{Binding Tickets.StatusFilterOptions}"
+                    SelectedItem="{Binding Tickets.SelectedStatusFilter}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <CheckBox Content="Nur Tickets mit eigenen Buchungen" IsChecked="{Binding Tickets.OnlyTimeEntryTickets}" />
+          <StackPanel Spacing="6" IsVisible="{Binding Tickets.OnlyTimeEntryTickets}">
+            <TextBlock Classes="caption" Text="Zeitraum der Buchungen" />
+            <Border Classes="filter-segment-group">
+              <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="2">
+                <Button Grid.Column="0" Classes="filter-segment" HorizontalAlignment="Stretch" Content="3 Mon."
+                        Classes.active="{Binding Tickets.IsTimeEntryLookback3Months}"
+                        Command="{Binding Tickets.SelectTimeEntryLookback3MonthsCommand}" />
+                <Button Grid.Column="1" Classes="filter-segment" HorizontalAlignment="Stretch" Content="6 Mon."
+                        Classes.active="{Binding Tickets.IsTimeEntryLookback6Months}"
+                        Command="{Binding Tickets.SelectTimeEntryLookback6MonthsCommand}" />
+                <Button Grid.Column="2" Classes="filter-segment" HorizontalAlignment="Stretch" Content="9 Mon."
+                        Classes.active="{Binding Tickets.IsTimeEntryLookback9Months}"
+                        Command="{Binding Tickets.SelectTimeEntryLookback9MonthsCommand}" />
+                <Button Grid.Column="3" Classes="filter-segment" HorizontalAlignment="Stretch" Content="12 Mon."
+                        Classes.active="{Binding Tickets.IsTimeEntryLookback12Months}"
+                        Command="{Binding Tickets.SelectTimeEntryLookback12MonthsCommand}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0" Text="{Binding Tickets.TicketIdToAdd}" PlaceholderText="Ticketnummer" TextInputOptions.ContentType="Digits" />
+            <Button Grid.Column="1" Classes="secondary" Content="Hinzufügen"
+                    IsEnabled="{Binding !Tickets.IsBusy}"
+                    Command="{Binding Tickets.AddTicketByIdCommand}" />
+          </Grid>
+        </StackPanel>
+      </Expander>
+
+      <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding Tickets.ListScopeSummary}" />
+      <TextBlock Classes="caption" TextWrapping="Wrap"
+                 Text="{Binding Tickets.StatusMessage}"
+                 IsVisible="{Binding Tickets.StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="card" Margin="16,0,16,12" ClipToBounds="True">
+      <ListBox Classes="plain"
+               ItemsSource="{Binding Tickets.FilteredTickets}"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemContainerTheme>
+          <ControlTheme TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Setter Property="Padding" Value="0" />
+          </ControlTheme>
+        </ListBox.ItemContainerTheme>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="core:TicketListItemViewModel">
+            <Border Classes="row-divider" Padding="4,8,12,8">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                <Button Grid.Column="0" Classes="ghost icon-button" VerticalAlignment="Center"
+                        AutomationProperties.Name="{Binding FavoriteToggleLabel}"
+                        Command="{Binding $parent[UserControl].((vm:MobileShellViewModel)DataContext).Tickets.ToggleFavoriteForTicketCommand}"
+                        CommandParameter="{Binding}">
+                  <Panel>
+                    <mi:MaterialIcon Classes="favorite-on" Kind="Star" IsVisible="{Binding IsFavorite}" />
+                    <mi:MaterialIcon Kind="StarOutline" IsVisible="{Binding !IsFavorite}" />
+                  </Panel>
+                </Button>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding IdLabel}" />
+                    <TextBlock Classes="caption" Text="{Binding StatusLabel}" IsVisible="{Binding HasStatus}" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding Ticket.Subject}" FontWeight="Medium" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="caption" Text="{Binding SecondaryLine}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center" Content="Buchen"
+                        Command="{Binding $parent[UserControl].((vm:MobileShellViewModel)DataContext).Tickets.BookTicketCommand}"
+                        CommandParameter="{Binding}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+  </Grid>
+</UserControl>

@@ -27,6 +27,27 @@ public class SettingsViewModelTests
     }
 
     [Fact]
+    public void Fresh_install_does_not_claim_settings_were_saved()
+    {
+        using var context = TestContext.Create();
+
+        var viewModel = new SettingsViewModel(context.ConnectionTestService, context.SettingsService);
+
+        Assert.Equal(string.Empty, viewModel.SaveStatusMessage);
+    }
+
+    [Fact]
+    public void Saved_settings_show_saved_status_on_load()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings { BaseUrl = "https://redmine.example/", ApiKey = "saved-key" });
+
+        var viewModel = new SettingsViewModel(context.ConnectionTestService, context.SettingsService);
+
+        Assert.Equal("Einstellungen gespeichert.", viewModel.SaveStatusMessage);
+    }
+
+    [Fact]
     public async Task SaveSettings_persists_credentials_and_raises_event()
     {
         using var context = TestContext.Create();

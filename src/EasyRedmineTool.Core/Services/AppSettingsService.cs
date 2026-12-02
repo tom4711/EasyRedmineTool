@@ -5,14 +5,20 @@ using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 /// <summary>Owns a defensive settings snapshot and a serialized, observed background write queue.</summary>
-public sealed class AppSettingsService : IAppSettingsService
+public sealed partial class AppSettingsService : IAppSettingsService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private const string ApiKeySecretPrefix = "RedmineApiKey.";
     private readonly object _sync = new();
     private readonly string _settingsFilePath;
     private readonly ILogger<AppSettingsService> _logger;
+    private readonly ISecretStore? _secretStore;
+    // Connection identity whose API key is currently referenced by the committed settings document.
+    // Accessed only by initialization and then by the serialized writer.
+    private string? _committedSecretIdentity;
     private AppSettings _snapshot = CreateDefault();
     private Task? _initialization;
     private Task _writeTail = Task.CompletedTask;
@@ -29,12 +35,21 @@ public sealed class AppSettingsService : IAppSettingsService
             AppConstants.SettingsAppName, AppConstants.SettingsFileName), logger) { }
 
     internal AppSettingsService(string settingsFilePath, ILogger<AppSettingsService> logger)
+        : this(settingsFilePath, logger, secretStore: null) { }
+
+    /// <summary>
+    /// With a <paramref name="secretStore"/>, the API key is kept out of the settings file and stored per
+    /// connection identity in the platform store (e.g. the iOS Keychain).
+    /// </summary>
+    public AppSettingsService(string settingsFilePath, ILogger<AppSettingsService> logger, ISecretStore? secretStore)
     {
         _logger = logger;
         _settingsFilePath = settingsFilePath;
+        _secretStore = secretStore;
     }
 
     public string SettingsFilePath => _settingsFilePath;
+    public bool IsApiKeyStoredSecurely => _secretStore is not null;
     public string? LastPersistenceError { get { lock (_sync) return _lastPersistenceError; } }
     public event EventHandler<PersistenceFailedEventArgs>? PersistenceFailed;
     public event EventHandler? PersistenceSucceeded;
@@ -111,16 +126,27 @@ public sealed class AppSettingsService : IAppSettingsService
                 settingsElement.ValueKind != JsonValueKind.Object)
                 throw new JsonException("Invalid settings document.");
 
-            var wrapper = JsonSerializer.Deserialize<SettingsDocument>(json, JsonOptions)
+            var wrapper = JsonSerializer.Deserialize(json, SettingsJsonContext.Default.SettingsDocument)
                 ?? throw new JsonException("Invalid settings document.");
             if (wrapper.SchemaVersion is < 1 or > 3) throw new JsonException("Unsupported settings version.");
             var settings = wrapper.AppSettings ?? throw new JsonException("Missing settings.");
             if (settings.CachedTickets?.Any(ticket => ticket is null) == true ||
                 settings.TimeEntryCustomFieldDefaults?.Any(field => field is null) == true)
                 throw new JsonException("Invalid settings collection.");
+            var secret = HydrateApiKey(wrapper);
             var loaded = Normalize(settings);
             var identity = Identity(loaded);
-            if (wrapper.SchemaVersion >= 2)
+            if (secret == SecretState.Missing)
+            {
+                // The protected key is gone (e.g. restored onto a new device): keep preferences, drop the
+                // connection-scoped data and let the user enter the key again instead of blocking all writes.
+                _logger.LogWarning("Stored API key is unavailable; the connection must be configured again.");
+                loaded.CachedTickets = [];
+                loaded.FavoriteTicketIds = [];
+                loaded.LastLoadedTicketIds = [];
+                loaded.TimeEntryCustomFieldDefaults = [];
+            }
+            else if (wrapper.SchemaVersion >= 2)
             {
                 if (wrapper.ConnectionIdentity != identity) throw new JsonException("Connection scope mismatch.");
                 var revision = wrapper.SchemaVersion == 3 ? wrapper.TicketCacheRevision : null;
@@ -141,7 +167,8 @@ public sealed class AppSettingsService : IAppSettingsService
                     _snapshot = loaded;
                     _pristine = false;
                     // Cache first, then the small document: failed migration leaves the legacy source intact.
-                    if (wrapper.SchemaVersion < 3) QueueWrite(loaded);
+                    // A plaintext key found next to a secret store is moved into the store by the next write.
+                    if (wrapper.SchemaVersion < 3 || secret == SecretState.FromPlaintext) QueueWrite(loaded);
                 }
             }
         }
@@ -158,7 +185,7 @@ public sealed class AppSettingsService : IAppSettingsService
         try { json = await File.ReadAllTextAsync(TicketPath(identity, revision)).ConfigureAwait(false); }
         catch (FileNotFoundException) when (revision is null) { return []; }
         catch (DirectoryNotFoundException) when (revision is null) { return []; }
-        var cache = JsonSerializer.Deserialize<TicketDocument>(json, JsonOptions)
+        var cache = JsonSerializer.Deserialize(json, SettingsJsonContext.Default.TicketDocument)
             ?? throw new JsonException("Invalid ticket document.");
         if (cache.ConnectionIdentity != identity || (revision is not null && cache.TicketCacheRevision != revision) ||
             cache.CachedTickets is null || cache.CachedTickets.Any(ticket => ticket is null))
@@ -201,7 +228,7 @@ public sealed class AppSettingsService : IAppSettingsService
                     await WriteAtomicallyAsync(TicketPath(identity, revision), new TicketDocument
                     {
                         ConnectionIdentity = identity, TicketCacheRevision = revision, CachedTickets = snapshot.CachedTickets
-                    }, overwrite: false).ConfigureAwait(false);
+                    }, SettingsJsonContext.Default.TicketDocument, overwrite: false).ConfigureAwait(false);
                     // Immutable revisions keep the previously committed pair intact if settings fail.
                     // A subsequent queued retry can reuse this fully written, uncommitted revision.
                     tickets = new(snapshot.CachedTickets, revision);
@@ -215,13 +242,20 @@ public sealed class AppSettingsService : IAppSettingsService
                 var histories = new Dictionary<string, TicketRevisionHistory>(_committedRevisions) { [identity] = nextHistory };
                 var smallSettings = Normalize(snapshot);
                 smallSettings.CachedTickets = [];
+                if (_secretStore is not null)
+                {
+                    // Store the key before the document references it; the old entry stays until the swap succeeded.
+                    if (!string.IsNullOrEmpty(snapshot.ApiKey)) InvokeSecretStore(store => store.Set(ApiKeySecretPrefix + identity, snapshot.ApiKey));
+                    smallSettings.ApiKey = string.Empty;
+                }
                 await WriteAtomicallyAsync(_settingsFilePath, new SettingsDocument
                 {
                     SchemaVersion = 3, ConnectionIdentity = identity, TicketCacheRevision = tickets.Revision,
                     TicketCacheHistory = histories, AppSettings = smallSettings
-                }).ConfigureAwait(false);
+                }, SettingsJsonContext.Default.SettingsDocument).ConfigureAwait(false);
                 // Only a successful settings replacement advances committed history or allows pruning.
                 _committedRevisions[identity] = nextHistory;
+                CleanupSecrets(identity, string.IsNullOrEmpty(snapshot.ApiKey));
                 bool recovered;
                 lock (_sync)
                 {
@@ -263,10 +297,12 @@ public sealed class AppSettingsService : IAppSettingsService
         string json;
         try { json = await File.ReadAllTextAsync(_settingsFilePath).ConfigureAwait(false); }
         catch (FileNotFoundException) { _committedRevisions.Clear(); return; }
-        var wrapper = JsonSerializer.Deserialize<SettingsDocument>(json, JsonOptions)
+        var wrapper = JsonSerializer.Deserialize(json, SettingsJsonContext.Default.SettingsDocument)
             ?? throw new JsonException("Invalid settings document.");
         if (wrapper.SchemaVersion is < 1 or > 3 || wrapper.AppSettings is null)
             throw new JsonException("Invalid settings document.");
+        // Without its key a document cannot prove its scope; it is about to be replaced anyway.
+        if (HydrateApiKey(wrapper) == SecretState.Missing) { _committedRevisions.Clear(); return; }
         ImportCommittedHistory(wrapper);
     }
 
@@ -331,10 +367,55 @@ public sealed class AppSettingsService : IAppSettingsService
         }
     }
 
+    private enum SecretState { NotUsed, FromStore, FromPlaintext, Missing }
+
+    /// <summary>Restores the API key of a document written with a secret store before its scope is validated.</summary>
+    private SecretState HydrateApiKey(SettingsDocument wrapper)
+    {
+        if (_secretStore is null || wrapper.AppSettings is not { } settings) return SecretState.NotUsed;
+        _committedSecretIdentity = wrapper.ConnectionIdentity;
+        if (!string.IsNullOrEmpty(settings.ApiKey)) return SecretState.FromPlaintext;
+        if (wrapper.ConnectionIdentity is not { } identity) return SecretState.NotUsed;
+        var stored = InvokeSecretStore(store => store.Get(ApiKeySecretPrefix + identity));
+        if (!string.IsNullOrEmpty(stored))
+        {
+            settings.ApiKey = stored;
+            return SecretState.FromStore;
+        }
+
+        // A document without a key is consistent if it was written for an empty key.
+        return identity == ConnectionIdentity.Get(settings.BaseUrl, string.Empty) ? SecretState.NotUsed : SecretState.Missing;
+    }
+
+    private void CleanupSecrets(string identity, bool keyIsEmpty)
+    {
+        if (_secretStore is null) return;
+        var previous = _committedSecretIdentity;
+        _committedSecretIdentity = identity;
+        try
+        {
+            if (previous is not null && previous != identity) _secretStore.Remove(ApiKeySecretPrefix + previous);
+            if (keyIsEmpty) _secretStore.Remove(ApiKeySecretPrefix + identity);
+        }
+        catch (Exception ex)
+        {
+            // A leftover entry is harmless: documents only ever reference the key of their own identity.
+            LogCleanupFailure(ex);
+        }
+    }
+
+    private T InvokeSecretStore<T>(Func<ISecretStore, T> action)
+    {
+        try { return action(_secretStore!); }
+        catch (Exception ex) when (ex is not IOException) { throw new SecretStoreException(ex); }
+    }
+
+    private void InvokeSecretStore(Action<ISecretStore> action) => InvokeSecretStore(store => { action(store); return true; });
+
     private void LogCleanupFailure(Exception error) =>
         _logger.LogWarning("Obsolete ticket cache cleanup failed ({ErrorType}).", error.GetType().Name);
 
-    private static async Task WriteAtomicallyAsync<T>(string path, T value, bool overwrite = true)
+    private static async Task WriteAtomicallyAsync<T>(string path, T value, JsonTypeInfo<T> typeInfo, bool overwrite = true)
     {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
@@ -342,7 +423,7 @@ public sealed class AppSettingsService : IAppSettingsService
         try
         {
             await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous))
-                await JsonSerializer.SerializeAsync(stream, value, JsonOptions).ConfigureAwait(false);
+                await JsonSerializer.SerializeAsync(stream, value, typeInfo).ConfigureAwait(false);
             File.Move(temporary, path, overwrite);
         }
         finally
@@ -357,7 +438,10 @@ public sealed class AppSettingsService : IAppSettingsService
     {
         lock (_sync) _lastPersistenceError = message;
         // Do not log exception text or settings paths: these can contain user-provided values.
-        _logger.LogWarning("Settings persistence failed ({ErrorType}).", error.GetType().Name);
+        if (error is SecretStoreException secretError)
+            _logger.LogWarning("Settings persistence failed: secret store error ({Detail}).", secretError.Detail);
+        else
+            _logger.LogWarning("Settings persistence failed ({ErrorType}, 0x{HResult:X8}).", error.GetType().Name, error.HResult);
         var subscribers = PersistenceFailed;
         if (subscribers is null) return;
         foreach (EventHandler<PersistenceFailedEventArgs> subscriber in subscribers.GetInvocationList())
@@ -435,4 +519,16 @@ public sealed class AppSettingsService : IAppSettingsService
         public string? TicketCacheRevision { get; set; }
         public List<IssueDto>? CachedTickets { get; set; }
     }
+
+    /// <summary>A secret store failure; <see cref="Detail"/> names the inner error and never contains the secret.</summary>
+    private sealed class SecretStoreException(Exception inner) : IOException("Secret store access failed.", inner)
+    {
+        public string Detail { get; } = inner.GetType().Name + ": " + inner.Message;
+    }
+
+    /// <summary>Source-generated metadata keeps settings persistence working under trimming and AOT (iOS).</summary>
+    [JsonSourceGenerationOptions(WriteIndented = true)]
+    [JsonSerializable(typeof(SettingsDocument))]
+    [JsonSerializable(typeof(TicketDocument))]
+    private sealed partial class SettingsJsonContext : JsonSerializerContext;
 }

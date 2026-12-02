@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EasyRedmineTool.Mobile.ViewModels"
+             xmlns:core="using:EasyRedmineTool.Core.ViewModels"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="EasyRedmineTool.Mobile.Views.TodayView"
+             x:DataType="vm:MobileShellViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <Border Classes="page">
+      <StackPanel Spacing="16">
+        <Border Classes="card" Padding="16">
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+            <TextBlock Grid.Row="0" Grid.Column="0" Classes="card-title" Text="Heute gebucht" />
+            <Button Grid.Row="0" Grid.Column="1" Classes="ghost icon-button"
+                    AutomationProperties.Name="Aktualisieren"
+                    Command="{Binding TimeEntries.ReloadTodayBookedHoursCommand}">
+              <mi:MaterialIcon Kind="Refresh" />
+            </Button>
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" FontSize="30" FontWeight="Bold" Text="{Binding TodayProgressLabel}" />
+            <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="6">
+              <ProgressBar Minimum="0" Maximum="{Binding DailyTargetHours}" Value="{Binding TodayProgressValue}" Height="8" MinHeight="8" CornerRadius="4" />
+              <TextBlock Classes="caption" Text="{Binding TodayProgressSummary}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <TextBlock Classes="caption" TextWrapping="Wrap"
+                   Text="{Binding TimeEntries.StatusMessage}"
+                   IsVisible="{Binding TimeEntries.StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Border Classes="card" Padding="16" IsVisible="{Binding !TimeEntries.HasTodayTimeEntries}">
+          <TextBlock Classes="caption" TextWrapping="Wrap" Text="Noch keine Zeiteinträge für heute. Im Tab „Buchen“ ein Ticket wählen." />
+        </Border>
+
+        <Border Classes="card" ClipToBounds="True" IsVisible="{Binding TimeEntries.HasTodayTimeEntries}">
+          <ItemsControl ItemsSource="{Binding TimeEntries.TodayTimeEntries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="core:TodayTimeEntryRowViewModel">
+                <Border Classes="row-divider" Padding="16,12">
+                  <StackPanel Spacing="10">
+                    <Border Classes="notice" IsVisible="{Binding HasWarningMessage}">
+                      <TextBlock Text="{Binding WarningMessage}" TextWrapping="Wrap" />
+                    </Border>
+
+                    <!-- Read mode -->
+                    <Grid ColumnDefinitions="64,*,Auto" ColumnSpacing="10" IsVisible="{Binding !IsDeleteConfirmationVisible}">
+                      <TextBlock Grid.Column="0" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" Text="{Binding HoursDisplay}" />
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TicketLabel}" FontWeight="Medium" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="caption" Text="{Binding ActivityName}" />
+                        <TextBlock Classes="caption" Text="{Binding CommentsDisplay}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" IsVisible="{Binding !IsEditing}">
+                        <Button Classes="ghost icon-button" AutomationProperties.Name="Bearbeiten"
+                                Command="{Binding BeginEditCommand}" IsEnabled="{Binding !IsBusy}">
+                          <mi:MaterialIcon Kind="PencilOutline" />
+                        </Button>
+                        <Button Classes="ghost icon-button" AutomationProperties.Name="Löschen"
+                                Command="{Binding RequestDeleteCommand}" IsEnabled="{Binding !IsBusy}">
+                          <mi:MaterialIcon Kind="DeleteOutline" />
+                        </Button>
+                      </StackPanel>
+                    </Grid>
+
+                    <!-- Edit mode -->
+                    <StackPanel Spacing="10" IsVisible="{Binding IsEditing}">
+                      <TextBox Text="{Binding Hours}" TextInputOptions.ContentType="Number" AutomationProperties.Name="Stunden">
+                        <TextBox.InnerRightContent>
+                          <TextBlock Classes="caption" Text="Stunden" Margin="0,0,12,0" VerticalAlignment="Center" />
+                        </TextBox.InnerRightContent>
+                      </TextBox>
+                      <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Activities}" SelectedItem="{Binding SelectedActivity}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <TextBox Text="{Binding Comments}" PlaceholderText="Kommentar (optional)" />
+                      <ItemsControl ItemsSource="{Binding CustomFields}" IsVisible="{Binding HasCustomFields}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="core:TimeEntryCustomFieldRowViewModel">
+                            <StackPanel Spacing="4" Margin="0,0,0,8">
+                              <TextBlock Classes="caption" Text="{Binding Name}" TextWrapping="Wrap" />
+                              <ComboBox IsVisible="{Binding HasPossibleValues}" ItemsSource="{Binding PossibleValues}"
+                                        SelectedItem="{Binding SelectedValue}" HorizontalAlignment="Stretch" PlaceholderText="Bitte wählen …" />
+                              <TextBox IsVisible="{Binding !HasPossibleValues}" Text="{Binding Value}" PlaceholderText="Wert eingeben …" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding CancelEditCommand}" Content="Abbrechen" />
+                        <Button Grid.Column="1" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding SaveEditCommand}" IsEnabled="{Binding !IsBusy}" Content="Speichern" />
+                      </Grid>
+                    </StackPanel>
+
+                    <!-- Delete confirmation -->
+                    <Border Classes="notice" IsVisible="{Binding IsDeleteConfirmationVisible}">
+                      <StackPanel Spacing="10">
+                        <TextBlock Text="Diesen Zeiteintrag wirklich löschen?" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding TicketLabel}" TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                          <Button Grid.Column="0" Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                  Command="{Binding CancelDeleteCommand}" Content="Abbrechen" />
+                          <Button Grid.Column="1" Classes="destructive" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                  Command="{Binding ConfirmDeleteCommand}" IsEnabled="{Binding !IsBusy}" Content="Löschen" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

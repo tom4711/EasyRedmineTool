@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EasyRedmineTool.Mobile.ViewModels"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="EasyRedmineTool.Mobile.Views.MainView"
+             x:DataType="vm:MobileShellViewModel"
+             TopLevel.AutoSafeAreaPadding="False"
+             Focusable="True"
+             Background="{DynamicResource AppPageBackgroundBrush}">
+  <Panel>
+    <TextBlock x:Name="StartupMessage"
+               Margin="24"
+               TextWrapping="Wrap"
+               VerticalAlignment="Center"
+               HorizontalAlignment="Center"
+               Text="Wird geladen …"
+               IsVisible="{Binding $parent[UserControl].DataContext, Converter={x:Static ObjectConverters.IsNull}}" />
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto"
+          IsVisible="{Binding $parent[UserControl].DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <!-- Header -->
+      <Border Grid.Row="0" Classes="app-header" x:Name="Header">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <Button Grid.Column="0"
+                  Classes="ghost icon-button"
+                  IsVisible="{Binding IsDetailOpen}"
+                  AutomationProperties.Name="Zurück"
+                  Command="{Binding CloseDetailCommand}">
+            <mi:MaterialIcon Kind="ChevronLeft" Width="26" Height="26" />
+          </Button>
+          <TextBlock Grid.Column="1" Classes="header-title" Text="{Binding PageTitle}" />
+          <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center" Width="120">
+            <TextBlock Classes="caption" HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding TodayProgressLabel}" />
+            <ProgressBar Minimum="0"
+                         Maximum="{Binding DailyTargetHours}"
+                         Value="{Binding TodayProgressValue}"
+                         Height="6" MinHeight="6" MinWidth="0" CornerRadius="3" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Grid.Row="1" Classes="notice" Margin="16,10,16,0" IsVisible="{Binding HasPersistenceWarning}">
+        <TextBlock Text="{Binding PersistenceWarning}" TextWrapping="Wrap" />
+      </Border>
+
+      <!-- Pages -->
+      <!-- Holds only the selected page (set in MainView.axaml.cs): pages that are not shown are not in the
+           visual tree at all, so nothing of a previous page can stay on screen or keep text focus. -->
+      <ContentControl Grid.Row="2" x:Name="Pages"
+                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+
+      <!-- Bottom tab bar -->
+      <Border Grid.Row="3" Classes="tab-bar" x:Name="TabBar">
+        <Grid ColumnDefinitions="*,*,*,*">
+          <Button Grid.Column="0" Classes="tab" Classes.active="{Binding IsBookTab}" Command="{Binding ShowBookCommand}">
+            <StackPanel Spacing="2">
+              <mi:MaterialIcon Kind="TimerPlusOutline" />
+              <TextBlock Text="Buchen" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Classes="tab" Classes.active="{Binding IsTodayTab}" Command="{Binding ShowTodayCommand}">
+            <StackPanel Spacing="2">
+              <mi:MaterialIcon Kind="CalendarToday" />
+              <TextBlock Text="Heute" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Classes="tab" Classes.active="{Binding IsTicketsTab}" Command="{Binding ShowTicketsCommand}">
+            <StackPanel Spacing="2">
+              <mi:MaterialIcon Kind="FormatListBulleted" />
+              <TextBlock Text="Tickets" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="3" Classes="tab" Classes.active="{Binding IsSettingsTab}" Command="{Binding ShowSettingsCommand}">
+            <StackPanel Spacing="2">
+              <mi:MaterialIcon Kind="CogOutline" />
+              <TextBlock Text="Einstellungen" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+    </Grid>
+  </Panel>
+</UserControl>
