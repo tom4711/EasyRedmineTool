@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models;
 using EasyRedmineTool.Core.Services.Interfaces;
 
@@ -130,6 +131,23 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         ApplyWorkPreferences(settings);
         _isInitializing = false;
         SaveStatusMessage = SavedStateMessage();
+
+        _isApplyingLanguage = true;
+        SelectedLanguage = UiLanguages.Current;
+        _isApplyingLanguage = false;
+    }
+
+    public IReadOnlyList<UiLanguage> LanguageOptions => UiLanguages.All;
+
+    [ObservableProperty]
+    private UiLanguage? selectedLanguage;
+
+    private bool _isApplyingLanguage;
+
+    partial void OnSelectedLanguageChanged(UiLanguage? value)
+    {
+        if (_isApplyingLanguage || value is null || value.Id == UiLanguages.Current.Id) return;
+        UiLanguages.Apply(value.Id, persist: true, _appSettingsService);
     }
 
     partial void OnBaseUrlChanged(string value) => OnConnectionInputsChanged();

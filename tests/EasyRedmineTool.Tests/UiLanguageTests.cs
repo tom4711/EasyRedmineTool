@@ -59,4 +59,43 @@ public sealed class UiLanguageTests
         Assert.Same(UiLanguages.German, UiLanguages.ForId(null));
         Assert.Same(UiLanguages.German, UiLanguages.ForId("fr"));
     }
+
+    private sealed class MemorySettings : EasyRedmineTool.Core.Services.Interfaces.IAppSettingsService
+    {
+        public EasyRedmineTool.Core.Configuration.AppSettings Current { get; } = new();
+        public int Updates { get; private set; }
+        public string SettingsFilePath => "";
+        public EasyRedmineTool.Core.Configuration.AppSettings Load() => Current;
+        public void Save(EasyRedmineTool.Core.Configuration.AppSettings settings) { }
+        public void Update(Action<EasyRedmineTool.Core.Configuration.AppSettings> configure)
+        {
+            Updates++;
+            configure(Current);
+        }
+    }
+
+    [Fact]
+    public void Apply_persists_only_when_asked_and_unknown_ids_become_german()
+    {
+        var settings = new MemorySettings();
+        var culture = CultureInfo.CurrentCulture;
+        var ui = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Apply("fr", persist: true, settings);
+            Assert.Equal("de", UiLanguages.Current.Id);
+            Assert.Equal("de", settings.Current.UiLanguage);
+            Assert.Equal(1, settings.Updates);
+
+            UiLanguages.Apply("en", persist: false, settings: null);
+            Assert.Equal("en", UiLanguages.Current.Id);
+            Assert.Equal(1, settings.Updates);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = ui;
+        }
+    }
 }

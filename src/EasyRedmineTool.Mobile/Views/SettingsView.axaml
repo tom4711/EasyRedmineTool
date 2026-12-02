@@ -2,12 +2,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:EasyRedmineTool.Mobile.ViewModels"
              xmlns:core="using:EasyRedmineTool.Core.ViewModels"
+             xmlns:loc="using:EasyRedmineTool.Core.Localization"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="EasyRedmineTool.Mobile.Views.SettingsView"
              x:DataType="vm:MobileShellViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <Border Classes="page" DataContext="{Binding Settings}">
       <StackPanel Spacing="16" x:DataType="core:SettingsViewModel">
+        <Border Classes="card" Padding="16">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="form-label" Text="{Binding [settings.language], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+            <ComboBox HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding LanguageOptions}"
+                      SelectedItem="{Binding SelectedLanguage}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="loc:UiLanguage">
+                  <TextBlock Text="{Binding Endonym}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+        </Border>
         <Border Classes="card" Padding="16">
           <StackPanel Spacing="12">
             <Grid ColumnDefinitions="*,Auto">

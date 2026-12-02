@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:EasyRedmineTool.Core.ViewModels"
+    xmlns:loc="using:EasyRedmineTool.Core.Localization"
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     x:Class="EasyRedmineTool.Desktop.Views.SettingsView"
     x:DataType="vm:SettingsViewModel">
@@ -40,6 +41,22 @@
         <TextBlock Classes="page-title" Text="Einstellungen" />
         <TextBlock Classes="page-subtitle" Text="Alles wird nur lokal auf diesem Rechner gespeichert." />
       </StackPanel>
+
+      <Border Classes="card" Padding="20">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="form-label" Text="{Binding [settings.language], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+          <ComboBox HorizontalAlignment="Left"
+                    MinWidth="220"
+                    ItemsSource="{Binding LanguageOptions}"
+                    SelectedItem="{Binding SelectedLanguage}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="loc:UiLanguage">
+                <TextBlock Text="{Binding Endonym}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+      </Border>
 
       <!-- Connection -->
       <Border Classes="card" Padding="20">

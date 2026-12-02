@@ -2,6 +2,8 @@ namespace EasyRedmineTool.Core.Localization;
 
 using System.Globalization;
 
+using EasyRedmineTool.Core.Services.Interfaces;
+
 public static class UiLanguages
 {
     public static UiLanguage German { get; } = new()
@@ -53,6 +55,19 @@ public static class UiLanguages
         CultureInfo.CurrentCulture = Current.Culture;
         CultureInfo.CurrentUICulture = Current.Culture;
         UiText.Instance.Notify();
+    }
+
+    public static void Apply(string? languageId, bool persist, IAppSettingsService? settings)
+    {
+        Use(languageId);
+        if (!persist)
+        {
+            return;
+        }
+
+        ArgumentNullException.ThrowIfNull(settings);
+        var id = Current.Id;
+        settings.Update(value => value.UiLanguage = id);
     }
 
     internal static UiLanguage ForId(string? languageId) =>
