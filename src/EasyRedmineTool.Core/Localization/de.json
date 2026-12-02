@@ -42,5 +42,12 @@
   "settings.testing": "Verbindung wird geprüft ...",
   "settings.inputChangedRetest": "Eingaben während der Prüfung geändert. Bitte erneut testen.",
   "settings.resultStale": "Eingaben geändert. Verbindungsergebnis ist veraltet.",
-  "settings.resultStaleDuringTest": "Eingaben während der Prüfung geändert. Verbindungsergebnis ist veraltet."
+  "settings.resultStaleDuringTest": "Eingaben während der Prüfung geändert. Verbindungsergebnis ist veraltet.",
+  "connection.baseUrlMissing": "BaseUrl fehlt.",
+  "connection.apiKeyMissing": "API-Key fehlt.",
+  "connection.failed": "Verbindung fehlgeschlagen: {0} {1}",
+  "connection.success": "Verbindung erfolgreich.",
+  "connection.error": "Fehler: {0}",
+  "persistence.loadFailed": "Einstellungen konnten nicht geladen werden. Die Originaldateien bleiben erhalten; Speichern ist bis zur Wiederherstellung gesperrt.",
+  "persistence.saveFailed": "Einstellungen konnten nicht gespeichert werden. Änderungen sind nur in dieser Sitzung verfügbar."
 }

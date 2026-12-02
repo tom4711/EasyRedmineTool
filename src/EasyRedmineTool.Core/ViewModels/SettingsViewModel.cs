@@ -23,8 +23,14 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private string _savedApiKey = string.Empty;
     private string? _lastTestedBaseUrl;
     private string? _lastTestedApiKey;
-    private string? _lastTestResultMessage;
+    private ConnectionTestResult? _lastTestResult;
+    private SaveStatusKind _saveStatusKind = SaveStatusKind.Saved;
+    private ConnectionStatusKind _connectionStatusKind = ConnectionStatusKind.None;
     private bool _isInitializing;
+
+    private enum SaveStatusKind { Saved, Unsaved, SaveFailed, Persistence }
+
+    private enum ConnectionStatusKind { None, Testing, InputChangedRetest, Stale, StaleDuringTest, Result }
 
     [ObservableProperty]
     private string baseUrl = string.Empty;
@@ -133,7 +139,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _savedApiKey = ApiKey;
         ApplyWorkPreferences(settings);
         _isInitializing = false;
-        SaveStatusMessage = SavedStateMessage();
+        SetSaveStatus(SaveStatusKind.Saved);
 
         _isApplyingLanguage = true;
         SelectedLanguage = UiLanguages.Current;
@@ -148,6 +154,10 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     public override void RefreshLocalized()
     {
         base.RefreshLocalized();
+
+        // The status lines hold rendered sentences, so rebuild them from the state that produced them.
+        SetSaveStatus(_saveStatusKind);
+        SetConnectionStatus(_connectionStatusKind);
 
         var selected = SelectedDefaultActivity;
         var others = DefaultActivityOptions.Where(o => o != FirstAvailableActivityOption).ToList();
@@ -194,7 +204,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     public void PrepareView()
     {
         IsApiKeyVisible = false;
-        if (_appSettingsService.LastPersistenceError is { } error) SaveStatusMessage = error;
+        if (_appSettingsService.LastPersistenceError is not null) SetSaveStatus(SaveStatusKind.Persistence);
         ApplyWorkPreferences(_appSettingsService.Load());
         _ = LoadDefaultActivityOptionsAsync();
     }
@@ -311,28 +321,53 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         }
 
         HasUnsavedChanges = BaseUrl != _savedBaseUrl || ApiKey != _savedApiKey;
-        if (HasUnsavedChanges)
-        {
-            SaveStatusMessage = UiText.Instance[TextKeys.SettingsUnsaved];
-        }
-        else
-        {
-            SaveStatusMessage = SavedStateMessage();
-        }
+        SetSaveStatus(HasUnsavedChanges ? SaveStatusKind.Unsaved : SaveStatusKind.Saved);
 
         if (_connectionTestCts is not null)
         {
             CancelConnectionTest();
-            ConnectionStatusMessage = UiText.Instance[TextKeys.SettingsInputChangedRetest];
+            SetConnectionStatus(ConnectionStatusKind.InputChangedRetest);
         }
         else if (_lastTestedBaseUrl is not null)
         {
-            if (BaseUrl != _lastTestedBaseUrl || ApiKey != _lastTestedApiKey) ConnectionState = null;
-            ConnectionStatusMessage = BaseUrl != _lastTestedBaseUrl || ApiKey != _lastTestedApiKey
-                ? UiText.Instance[TextKeys.SettingsResultStale]
-                : _lastTestResultMessage ?? string.Empty;
+            var isStale = BaseUrl != _lastTestedBaseUrl || ApiKey != _lastTestedApiKey;
+            if (isStale) ConnectionState = null;
+            SetConnectionStatus(isStale ? ConnectionStatusKind.Stale : ConnectionStatusKind.Result);
         }
     }
+
+    private void SetSaveStatus(SaveStatusKind kind)
+    {
+        _saveStatusKind = kind;
+        SaveStatusMessage = kind switch
+        {
+            SaveStatusKind.Unsaved => UiText.Instance[TextKeys.SettingsUnsaved],
+            SaveStatusKind.SaveFailed => UiText.Instance[TextKeys.SettingsSaveFailed],
+            SaveStatusKind.Persistence => _appSettingsService.LastPersistenceError ?? SavedStateMessage(),
+            _ => SavedStateMessage()
+        };
+    }
+
+    private void SetConnectionStatus(ConnectionStatusKind kind)
+    {
+        _connectionStatusKind = kind;
+        ConnectionStatusMessage = kind switch
+        {
+            ConnectionStatusKind.Testing => UiText.Instance[TextKeys.SettingsTesting],
+            ConnectionStatusKind.InputChangedRetest => UiText.Instance[TextKeys.SettingsInputChangedRetest],
+            ConnectionStatusKind.Stale => UiText.Instance[TextKeys.SettingsResultStale],
+            ConnectionStatusKind.StaleDuringTest => UiText.Instance[TextKeys.SettingsResultStaleDuringTest],
+            ConnectionStatusKind.Result => RenderTestResult(_lastTestResult),
+            _ => string.Empty
+        };
+    }
+
+    private static string RenderTestResult(ConnectionTestResult? result) =>
+        result is null
+            ? string.Empty
+            : result.MessageKey is { } key
+                ? UiText.Instance.Get(key, result.MessageArgs)
+                : result.Message;
 
     // Nothing has been saved yet on a fresh install, so don't claim otherwise.
     private string SavedStateMessage() =>
@@ -361,7 +396,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             _savedBaseUrl = savedUrl;
             _savedApiKey = savedKey;
             HasUnsavedChanges = BaseUrl != savedUrl || ApiKey != savedKey;
-            SaveStatusMessage = HasUnsavedChanges ? UiText.Instance[TextKeys.SettingsUnsaved] : UiText.Instance[TextKeys.SettingsSaved];
+            SetSaveStatus(HasUnsavedChanges ? SaveStatusKind.Unsaved : SaveStatusKind.Saved);
             OnPropertyChanged(nameof(IsDemoActive));
             OnPropertyChanged(nameof(CanRestorePreviousConnection));
             OnPropertyChanged(nameof(IsDemoWithoutPreviousConnection));
@@ -369,7 +404,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         }
         catch (Exception)
         {
-            SaveStatusMessage = UiText.Instance[TextKeys.SettingsSaveFailed];
+            SetSaveStatus(SaveStatusKind.SaveFailed);
             HasUnsavedChanges = true;
             return false;
         }
@@ -419,7 +454,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         try
         {
             IsBusy = true;
-            ConnectionStatusMessage = UiText.Instance[TextKeys.SettingsTesting];
+            SetConnectionStatus(ConnectionStatusKind.Testing);
 
             var result = await _connectionTestService.TestConnectionAsync(
                 new ConnectionTestRequest
@@ -436,14 +471,14 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
             if (BaseUrl != testedBaseUrl || ApiKey != testedApiKey)
             {
-                ConnectionStatusMessage = UiText.Instance[TextKeys.SettingsResultStaleDuringTest];
+                SetConnectionStatus(ConnectionStatusKind.StaleDuringTest);
                 return;
             }
 
             _lastTestedBaseUrl = testedBaseUrl;
             _lastTestedApiKey = testedApiKey;
-            _lastTestResultMessage = result.Message;
-            ConnectionStatusMessage = result.Message;
+            _lastTestResult = result;
+            SetConnectionStatus(ConnectionStatusKind.Result);
             ConnectionState = result.Success;
         }
         catch (OperationCanceledException)

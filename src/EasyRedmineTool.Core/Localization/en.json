@@ -42,5 +42,12 @@
   "settings.testing": "Checking connection ...",
   "settings.inputChangedRetest": "Inputs changed during the check. Please test again.",
   "settings.resultStale": "Inputs changed. The connection result is out of date.",
-  "settings.resultStaleDuringTest": "Inputs changed during the check. The connection result is out of date."
+  "settings.resultStaleDuringTest": "Inputs changed during the check. The connection result is out of date.",
+  "connection.baseUrlMissing": "Base URL is missing.",
+  "connection.apiKeyMissing": "API key is missing.",
+  "connection.failed": "Connection failed: {0} {1}",
+  "connection.success": "Connection successful.",
+  "connection.error": "Error: {0}",
+  "persistence.loadFailed": "Settings could not be loaded. The original files are unchanged; saving stays blocked until they are restored.",
+  "persistence.saveFailed": "Settings could not be saved. Changes are available only in this session."
 }

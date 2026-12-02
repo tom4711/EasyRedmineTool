@@ -1,6 +1,7 @@
 namespace EasyRedmineTool.Core.Services;
 
 using EasyRedmineTool.Core.Api;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models;
 using EasyRedmineTool.Core.Services.Interfaces;
 
@@ -15,12 +16,12 @@ public class ConnectionTestService(IEasyRedmineApiClient apiClient, ILogger<Conn
     {
         if (string.IsNullOrWhiteSpace(request.BaseUrl))
         {
-            return new ConnectionTestResult { Success = false, Message = "BaseUrl fehlt." };
+            return Result(false, TextKeys.ConnectionBaseUrlMissing);
         }
 
         if (string.IsNullOrWhiteSpace(request.ApiKey))
         {
-            return new ConnectionTestResult { Success = false, Message = "API-Key fehlt." };
+            return Result(false, TextKeys.ConnectionApiKeyMissing);
         }
 
         try
@@ -28,25 +29,21 @@ public class ConnectionTestService(IEasyRedmineApiClient apiClient, ILogger<Conn
             using var response = await _apiClient.GetCurrentUserAsync(request.BaseUrl, request.ApiKey, cancellationToken);
 
             return !response.IsSuccessStatusCode
-                ? new ConnectionTestResult
-                {
-                    Success = false,
-                    Message = $"Verbindung fehlgeschlagen: {(int)response.StatusCode} {response.ReasonPhrase}"
-                }
-                : new ConnectionTestResult
-            {
-                Success = true,
-                Message = "Verbindung erfolgreich."
-            };
+                ? Result(false, TextKeys.ConnectionFailed, (int)response.StatusCode, response.ReasonPhrase ?? string.Empty)
+                : Result(true, TextKeys.ConnectionSuccess);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Verbindungstest fehlgeschlagen für {BaseUrl}.", request.BaseUrl);
-            return new ConnectionTestResult
-            {
-                Success = false,
-                Message = $"Fehler: {ex.Message}"
-            };
+            return Result(false, TextKeys.ConnectionError, ex.Message);
         }
     }
+
+    private static ConnectionTestResult Result(bool success, string key, params object[] args) => new()
+    {
+        Success = success,
+        Message = UiText.Instance.Get(key, args),
+        MessageKey = key,
+        MessageArgs = args
+    };
 }

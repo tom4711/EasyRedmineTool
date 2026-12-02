@@ -2,6 +2,7 @@ namespace EasyRedmineTool.Tests;
 
 using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models;
 using EasyRedmineTool.Core.Services;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -136,7 +137,7 @@ public class SettingsViewModelTests
 
             Assert.Equal(0, started);
             Assert.False(viewModel.IsDemoActive);
-            Assert.Contains("nicht gespeichert", viewModel.SaveStatusMessage, StringComparison.Ordinal);
+            Assert.Equal(UiText.Instance[TextKeys.SettingsSaveFailed], viewModel.SaveStatusMessage);
         }
         finally
         {
@@ -241,6 +242,75 @@ public class SettingsViewModelTests
         Assert.Null(context.SettingsService.Load().DefaultActivityName);
 
         Assert.Equal(3, raised);
+    }
+
+    [Fact]
+    public async Task Status_messages_are_rebuilt_when_the_language_changes()
+    {
+        using var context = TestContext.Create();
+        context.ConnectionTestService.NextResult = new ConnectionTestResult
+        {
+            Success = false,
+            Message = "Verbindung fehlgeschlagen: 401 Unauthorized",
+            MessageKey = TextKeys.ConnectionFailed,
+            MessageArgs = [401, "Unauthorized"]
+        };
+        var viewModel = new SettingsViewModel(context.ConnectionTestService, context.SettingsService)
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret"
+        };
+        try
+        {
+            Assert.Equal("Ungespeicherte Änderungen.", viewModel.SaveStatusMessage);
+            await viewModel.TestConnectionCommand.ExecuteAsync(null);
+            Assert.Equal("Verbindung fehlgeschlagen: 401 Unauthorized", viewModel.ConnectionStatusMessage);
+
+            UiLanguages.Use("en");
+
+            Assert.Equal(UiText.Instance[TextKeys.SettingsUnsaved], viewModel.SaveStatusMessage);
+            Assert.Equal("Connection failed: 401 Unauthorized", viewModel.ConnectionStatusMessage);
+
+            viewModel.ApiKey = "changed";
+            Assert.Equal(UiText.Instance[TextKeys.SettingsResultStale], viewModel.ConnectionStatusMessage);
+            UiLanguages.Use("de");
+            Assert.Equal(UiText.Instance[TextKeys.SettingsResultStale], viewModel.ConnectionStatusMessage);
+            Assert.Equal("Eingaben geändert. Verbindungsergebnis ist veraltet.", viewModel.ConnectionStatusMessage);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+        }
+    }
+
+    [Fact]
+    public async Task Persistence_error_is_shown_in_the_current_language()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "ert-lang-save-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var settings = new AppSettingsService(
+                Path.Combine(directory, "settings.json"),
+                NullLogger<AppSettingsService>.Instance,
+                new ThrowingSecretStore());
+            await settings.InitializeAsync();
+            var viewModel = new SettingsViewModel(new FakeConnectionTestService(), settings);
+            await viewModel.SaveSettingsCommand.ExecuteAsync(null);
+            viewModel.PrepareView();
+            Assert.Equal(UiText.Instance[TextKeys.PersistenceSaveFailed], viewModel.SaveStatusMessage);
+
+            UiLanguages.Use("en");
+
+            Assert.Equal(
+                "Settings could not be saved. Changes are available only in this session.",
+                viewModel.SaveStatusMessage);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            Directory.Delete(directory, true);
+        }
     }
 
     private sealed class TestContext : IDisposable
