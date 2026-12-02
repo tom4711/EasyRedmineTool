@@ -19,6 +19,14 @@
     <!-- Must increase with every TestFlight upload: dotnet publish ... -p:ApplicationVersion=2 -->
     <ApplicationVersion>1</ApplicationVersion>
     <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
+    <!--
+      Avalonia's compiled bindings read value-type properties (bool/double: IsVisible, Classes.*, ProgressBar) through
+      generic FunctionPointerPropertyInfo<TObject, TValue> instantiations that full AOT does not pregenerate. On a
+      device (no JIT) every such binding then fails with "Attempting to JIT compile method ... in aot-only mode" and
+      all hidden elements show at once; the simulator JITs and hides the problem. The interpreter runs the missing
+      instantiations (everything else stays AOT-compiled) and is allowed for TestFlight and the App Store.
+    -->
+    <UseInterpreter>true</UseInterpreter>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
