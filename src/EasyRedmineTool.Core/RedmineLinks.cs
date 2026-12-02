@@ -15,7 +15,8 @@ public static class RedmineLinks
 
     public static string BuildIssueUrl(string baseUrl, int issueId)
     {
-        if (string.IsNullOrWhiteSpace(baseUrl))
+        // The built-in demo has no web pages to open.
+        if (string.IsNullOrWhiteSpace(baseUrl) || Api.DemoMode.IsDemo(baseUrl))
         {
             return string.Empty;
         }

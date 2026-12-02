@@ -81,4 +81,17 @@ und `src/EasyRedmineTool.iOS/obj/Debug/net10.0-ios/ios-arm64` löschen und neu b
 4. Die `.ipa` aus `src/EasyRedmineTool.iOS/bin/Release/net10.0-ios/ios-arm64/publish/` mit der App **Transporter**
    hochladen. Nach der Verarbeitung erscheint der Build in TestFlight; interne Tester brauchen keine Beta-Prüfung.
 
-Für eine öffentliche App-Store-Veröffentlichung verlangt Apple zur Prüfung einen Demo-Zugang (Redmine-URL und API-Schlüssel).
+Für eine öffentliche App-Store-Veröffentlichung verlangt Apple zur Prüfung einen Demo-Zugang. Dafür hat die App einen
+eingebauten **Demo-Modus**: In den Einstellungen tippt man auf „Demo starten“ (oder trägt als Adresse `demo` bzw.
+`https://demo.invalid` und als API-Schlüssel `demo` ein). Die App zeigt dann Beispiel-Tickets und Zeiteinträge, und
+Buchungen funktionieren wie gewohnt. Nichts davon geht an einen Server; Buchungen bleiben bis zum Schließen der App
+erhalten. War schon eine Verbindung gespeichert, bleibt sie auf dem Gerät und lässt sich mit
+„Vorherige Verbindung wiederherstellen“ zurückholen. Umgesetzt in `DemoRedmineApiClient` (Core), den `DemoAwareRedmineApiClient` für die Demo-Adresse statt des
+echten Clients verwendet.
+
+Vorschlag für die App-Review-Informationen in App Store Connect (Anmeldung erforderlich: aus; Notizen):
+
+> This app connects to a user's own Redmine server via its REST API. For review, a built-in demo with sample data is
+> available: open the app, go to "Einstellungen" (Settings, last tab) and tap "Demo starten". Alternatively enter the
+> address "demo" and the API key "demo" and tap "Speichern". You can then browse tickets ("Tickets" tab), book time
+> ("Buchen" button) and see today's entries ("Heute" tab). The demo runs entirely on the device.

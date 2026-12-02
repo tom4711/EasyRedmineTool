@@ -1,5 +1,7 @@
 namespace EasyRedmineTool.Tests;
 
+using EasyRedmineTool.Core.Api;
+using EasyRedmineTool.Core.Configuration;
 using EasyRedmineTool.Core.Models;
 using EasyRedmineTool.Core.Services;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -37,6 +39,83 @@ public sealed class AppSettingsSecretStoreTests : IDisposable
         Assert.Null(restarted.LastPersistenceError);
         Assert.Equal("top-secret", restarted.Load().ApiKey);
         Assert.Equal([7], restarted.Load().FavoriteTicketIds);
+    }
+
+    [Fact]
+    public async Task Switching_to_the_demo_keeps_the_previous_key_and_restores_it()
+    {
+        var service = Create();
+        await service.InitializeAsync();
+        service.Update(s =>
+        {
+            s.BaseUrl = "https://redmine.example";
+            s.ApiKey = "top-secret";
+        });
+        service.Update(s =>
+        {
+            s.FavoriteTicketIds = [7];
+            s.TimeEntryCustomFieldDefaults = [new TimeEntryCustomFieldDefault { Id = 3, Name = "Ort", Value = "Büro" }];
+        });
+        await service.FlushAsync();
+
+        service.Update(s =>
+        {
+            s.BaseUrl = DemoMode.BaseUrl;
+            s.ApiKey = DemoMode.ApiKey;
+        });
+        await service.FlushAsync();
+
+        var parked = service.Load();
+        Assert.Equal(DemoMode.BaseUrl, parked.BaseUrl);
+        Assert.Equal(DemoMode.ApiKey, parked.ApiKey);
+        Assert.Empty(parked.FavoriteTicketIds);
+        Assert.Equal("https://redmine.example", parked.SuspendedBaseUrl);
+        Assert.Equal("top-secret", parked.SuspendedApiKey);
+        Assert.Equal([7], parked.SuspendedFavoriteTicketIds);
+        Assert.Equal("Büro", Assert.Single(parked.SuspendedTimeEntryCustomFieldDefaults).Value);
+        Assert.DoesNotContain("top-secret", await File.ReadAllTextAsync(SettingsPath));
+        Assert.Contains("top-secret", _store.Values.Values);
+
+        var restarted = Create();
+        await restarted.InitializeAsync();
+        Assert.Equal("top-secret", restarted.Load().SuspendedApiKey);
+        Assert.Equal([7], restarted.Load().SuspendedFavoriteTicketIds);
+
+        restarted.Update(s =>
+        {
+            s.BaseUrl = s.SuspendedBaseUrl;
+            s.ApiKey = s.SuspendedApiKey;
+        });
+        await restarted.FlushAsync();
+
+        var restored = restarted.Load();
+        Assert.Equal("https://redmine.example", restored.BaseUrl);
+        Assert.Equal("top-secret", restored.ApiKey);
+        Assert.Equal([7], restored.FavoriteTicketIds);
+        Assert.Equal("Büro", Assert.Single(restored.TimeEntryCustomFieldDefaults).Value);
+        Assert.Equal(string.Empty, restored.SuspendedBaseUrl);
+        Assert.Equal(string.Empty, restored.SuspendedApiKey);
+        Assert.Empty(restored.SuspendedFavoriteTicketIds);
+        Assert.DoesNotContain("top-secret", await File.ReadAllTextAsync(SettingsPath));
+        Assert.Equal(["top-secret"], _store.Values.Values);
+    }
+
+    [Fact]
+    public async Task Leaving_the_demo_for_a_different_server_drops_the_parked_key()
+    {
+        var service = Create();
+        await service.InitializeAsync();
+        service.Update(s => { s.BaseUrl = "https://redmine.example"; s.ApiKey = "top-secret"; });
+        await service.FlushAsync();
+        service.Update(s => { s.BaseUrl = DemoMode.BaseUrl; s.ApiKey = DemoMode.ApiKey; });
+        await service.FlushAsync();
+        service.Update(s => { s.BaseUrl = "https://other.example"; s.ApiKey = "other-key"; });
+        await service.FlushAsync();
+
+        var current = service.Load();
+        Assert.Equal("https://other.example", current.BaseUrl);
+        Assert.Equal(string.Empty, current.SuspendedApiKey);
+        Assert.Equal(["other-key"], _store.Values.Values);
     }
 
     [Fact]

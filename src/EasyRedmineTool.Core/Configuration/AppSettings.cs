@@ -9,6 +9,13 @@ public class AppSettings
 {
     public string BaseUrl { get; set; } = string.Empty;
     public string ApiKey { get; set; } = string.Empty;
+
+    /// <summary>Connection replaced by the built-in demo. Empty unless a demo session is parked over a real server.</summary>
+    public string SuspendedBaseUrl { get; set; } = string.Empty;
+    public string SuspendedApiKey { get; set; } = string.Empty;
+    public List<int> SuspendedFavoriteTicketIds { get; set; } = [];
+    public List<int> SuspendedLastLoadedTicketIds { get; set; } = [];
+    public List<TimeEntryCustomFieldDefault> SuspendedTimeEntryCustomFieldDefaults { get; set; } = [];
     public bool IsDarkMode { get; set; }
     public List<IssueDto> CachedTickets { get; set; } = [];
     public List<int> FavoriteTicketIds { get; set; } = [];

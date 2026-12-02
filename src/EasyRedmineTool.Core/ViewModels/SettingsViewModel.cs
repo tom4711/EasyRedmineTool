@@ -3,6 +3,7 @@ namespace EasyRedmineTool.Core.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
 using EasyRedmineTool.Core.Models;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -62,6 +63,23 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     public bool HasConnectionState => ConnectionState.HasValue;
 
+    /// <summary>True while the saved connection is the built-in demo.</summary>
+    public bool IsDemoActive => DemoMode.IsDemo(_savedBaseUrl);
+
+    /// <summary>True while the demo is on and no previous connection is waiting to be restored.</summary>
+    public bool IsDemoWithoutPreviousConnection => IsDemoActive && !CanRestorePreviousConnection;
+
+    /// <summary>True when the demo replaced a saved connection that can be written back.</summary>
+    public bool CanRestorePreviousConnection
+    {
+        get
+        {
+            if (!IsDemoActive) return false;
+            var parked = _appSettingsService.Load();
+            return !string.IsNullOrWhiteSpace(parked.SuspendedBaseUrl) || !string.IsNullOrEmpty(parked.SuspendedApiKey);
+        }
+    }
+
     public bool IsConnectionOk => ConnectionState == true;
 
     public bool IsConnectionFailed => ConnectionState == false;
@@ -77,6 +95,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         $"Entspricht {WorkTargets.FormatHours(WorkTargets.DailyTargetHours((double)(WeeklyTargetHours ?? 0)))} pro Arbeitstag (Mo–Fr).";
 
     public event EventHandler? SettingsSaved;
+
+    /// <summary>Raised after the built-in demo was connected, so the shell can show its tickets.</summary>
+    public event EventHandler? DemoStarted;
 
     /// <summary>Raised after the weekly target or the default activity was changed and stored.</summary>
     public event EventHandler? WorkPreferencesChanged;
@@ -271,7 +292,10 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             : "Einstellungen gespeichert.";
 
     [RelayCommand]
-    private async Task SaveSettingsAsync()
+    private async Task SaveSettingsAsync() => await PersistConnectionAsync();
+
+    /// <summary>Returns false when the new connection could not be flushed.</summary>
+    private async Task<bool> PersistConnectionAsync()
     {
         var savedUrl = BaseUrl;
         var savedKey = ApiKey;
@@ -289,12 +313,46 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             _savedApiKey = savedKey;
             HasUnsavedChanges = BaseUrl != savedUrl || ApiKey != savedKey;
             SaveStatusMessage = HasUnsavedChanges ? "Ungespeicherte Änderungen." : "Einstellungen gespeichert.";
+            OnPropertyChanged(nameof(IsDemoActive));
+            OnPropertyChanged(nameof(CanRestorePreviousConnection));
+            OnPropertyChanged(nameof(IsDemoWithoutPreviousConnection));
+            return true;
         }
         catch (Exception)
         {
             SaveStatusMessage = "Einstellungen konnten nicht gespeichert werden. Die Änderungen gelten nur für diese Sitzung.";
             HasUnsavedChanges = true;
+            return false;
         }
+    }
+
+    /// <summary>Connects to the built-in demo with sample data, so the app can be tried without a Redmine server.</summary>
+    [RelayCommand]
+    private async Task UseDemoAsync()
+    {
+        BaseUrl = DemoMode.BaseUrl;
+        ApiKey = DemoMode.ApiKey;
+        if (!await PersistConnectionAsync()) return;
+        await TestConnectionAsync();
+        if (ConnectionState != true) return;
+        _ = LoadDefaultActivityOptionsAsync();
+        DemoStarted?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Writes the connection that was parked when the demo started.</summary>
+    [RelayCommand]
+    private async Task RestorePreviousConnectionAsync()
+    {
+        var parked = _appSettingsService.Load();
+        if (string.IsNullOrWhiteSpace(parked.SuspendedBaseUrl) && string.IsNullOrEmpty(parked.SuspendedApiKey))
+        {
+            return;
+        }
+
+        BaseUrl = parked.SuspendedBaseUrl;
+        ApiKey = parked.SuspendedApiKey;
+        if (!await PersistConnectionAsync()) return;
+        await TestConnectionAsync();
     }
 
     [RelayCommand]

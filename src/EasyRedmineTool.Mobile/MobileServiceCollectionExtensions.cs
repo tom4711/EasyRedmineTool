@@ -21,7 +21,12 @@ public static class MobileServiceCollectionExtensions
         services.AddSingleton(platform);
 
         // On iOS the native NSUrlSession handler is used by default; it follows network changes itself.
-        services.AddHttpClient<IEasyRedmineApiClient, EasyRedmineApiClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddHttpClient<EasyRedmineApiClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
+        // The built-in demo (App Store review, trying the app) answers on the device instead of a server.
+        services.AddSingleton<DemoRedmineApiClient>();
+        services.AddTransient<IEasyRedmineApiClient>(provider => new DemoAwareRedmineApiClient(
+            provider.GetRequiredService<EasyRedmineApiClient>(),
+            provider.GetRequiredService<DemoRedmineApiClient>()));
 
         services.AddSingleton<IConnectionTestService, ConnectionTestService>();
         services.AddSingleton<ITicketService, TicketService>();

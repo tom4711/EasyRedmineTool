@@ -59,6 +59,7 @@ public partial class MobileShellViewModel : ViewModelBase, IDisposable
         _appSettingsService.PersistenceFailed += OnPersistenceFailed;
         _appSettingsService.PersistenceSucceeded += OnPersistenceSucceeded;
         Settings.SettingsSaved += OnSettingsSaved;
+        Settings.DemoStarted += OnDemoStarted;
         Settings.WorkPreferencesChanged += OnWorkPreferencesChanged;
         Tickets.BookTicketRequested += OnBookTicketRequested;
         TimeEntries.PropertyChanged += OnTimeEntriesPropertyChanged;
@@ -200,6 +201,12 @@ public partial class MobileShellViewModel : ViewModelBase, IDisposable
         _ = TimeEntries.ReloadTodayBookedHoursAsync();
     }
 
+    private void OnDemoStarted(object? sender, EventArgs e)
+    {
+        ShowTickets();
+        _ = Tickets.LoadTicketsCommand.ExecuteAsync(null);
+    }
+
     private void OnWorkPreferencesChanged(object? sender, EventArgs e) => RefreshDailyTarget();
 
     private void RefreshDailyTarget() =>
@@ -251,6 +258,7 @@ public partial class MobileShellViewModel : ViewModelBase, IDisposable
         _appSettingsService.PersistenceFailed -= OnPersistenceFailed;
         _appSettingsService.PersistenceSucceeded -= OnPersistenceSucceeded;
         Settings.SettingsSaved -= OnSettingsSaved;
+        Settings.DemoStarted -= OnDemoStarted;
         Settings.WorkPreferencesChanged -= OnWorkPreferencesChanged;
         Tickets.BookTicketRequested -= OnBookTicketRequested;
         TimeEntries.PropertyChanged -= OnTimeEntriesPropertyChanged;
