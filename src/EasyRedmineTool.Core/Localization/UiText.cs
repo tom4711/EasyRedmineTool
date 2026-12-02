@@ -5,12 +5,19 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+public interface ILocalizedRefresh
+{
+    void RefreshLocalized();
+}
+
 /// <summary>Localized UI strings backed by embedded JSON catalogs; bindable through the <c>Item[]</c> indexer.</summary>
 public sealed class UiText : INotifyPropertyChanged
 {
     private const string ResourcePrefix = "EasyRedmineTool.Core.Localization.";
 
     private static readonly Dictionary<string, string> Empty = [];
+
+    private readonly List<WeakReference<ILocalizedRefresh>> _targets = [];
 
     private IReadOnlyDictionary<string, string> _german = Empty;
     private IReadOnlyDictionary<string, string> _english = Empty;
@@ -23,6 +30,12 @@ public sealed class UiText : INotifyPropertyChanged
 
     public string this[string key] => Get(key);
 
+    public static void Track(ILocalizedRefresh target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        Instance._targets.Add(new WeakReference<ILocalizedRefresh>(target));
+    }
+
     public string Get(string key, params object[] args)
     {
         var template = Lookup(UiLanguages.Current.Id == UiLanguages.English.Id ? _english : _german, key)
@@ -34,8 +47,22 @@ public sealed class UiText : INotifyPropertyChanged
             : string.Format(UiLanguages.Current.Culture, template, args);
     }
 
-    internal void Notify() =>
+    internal void Notify()
+    {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+
+        for (var i = _targets.Count - 1; i >= 0; i--)
+        {
+            if (_targets[i].TryGetTarget(out var target))
+            {
+                target.RefreshLocalized();
+            }
+            else
+            {
+                _targets.RemoveAt(i);
+            }
+        }
+    }
 
     internal void ReloadEmbedded(ILogger logger)
     {

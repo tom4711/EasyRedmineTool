@@ -49,6 +49,27 @@ public sealed class UiTextTests : IDisposable
         Assert.Contains(logger.Messages, message => message.Contains("de", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void A_living_view_model_refreshes_without_being_recreated()
+    {
+        UiLanguages.Use("de");
+        var probe = new Probe();
+        Assert.Equal("Einstellungen werden geladen …", probe.Label);
+        UiLanguages.Use("en");
+        Assert.Equal("Loading settings…", probe.Label);
+    }
+
+    private sealed class Probe : EasyRedmineTool.Core.ViewModels.ViewModelBase
+    {
+        public Probe() => RefreshLocalized();
+        public string Label { get; private set; } = "";
+        public override void RefreshLocalized()
+        {
+            Label = UiText.Instance[TextKeys.StartupLoading];
+            base.RefreshLocalized();
+        }
+    }
+
     private sealed class ListLogger : Microsoft.Extensions.Logging.ILogger
     {
         public List<string> Messages { get; } = [];
