@@ -28,13 +28,15 @@ internal sealed class KeychainSecretStore : ISecretStore
     public void Set(string key, string value)
     {
         var data = NSData.FromString(value, NSStringEncoding.UTF8);
-        var status = SecKeyChain.Update(Query(key), new SecRecord(SecKind.GenericPassword) { ValueData = data });
-        if (status == SecStatusCode.ItemNotFound)
+        var record = Query(key);
+        record.ValueData = data;
+        record.Accessible = SecAccessible.AfterFirstUnlockThisDeviceOnly;
+        var status = SecKeyChain.Add(record);
+        if (status == SecStatusCode.DuplicateItem)
         {
-            var record = Query(key);
-            record.ValueData = data;
-            record.Accessible = SecAccessible.AfterFirstUnlockThisDeviceOnly;
-            status = SecKeyChain.Add(record);
+            // The attributes to change must not contain kSecClass (SecRecord(SecKind) adds it), otherwise
+            // SecItemUpdate fails with errSecNoSuchAttr. An empty SecRecord carries only the new value.
+            status = SecKeyChain.Update(Query(key), new SecRecord { ValueData = data });
         }
 
         if (status != SecStatusCode.Success) throw new InvalidOperationException($"Keychain write failed ({status}).");
