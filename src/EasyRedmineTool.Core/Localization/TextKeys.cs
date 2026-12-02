@@ -64,4 +64,25 @@ public static class TextKeys
     public const string SettingsDemoRestore = "settings.demo.restore";
     public const string SettingsWorkTime = "settings.workTime";
     public const string SettingsWeeklyTargetHours = "settings.weeklyTargetHours";
+    public const string ShellNavTickets = "shell.nav.tickets";
+    public const string ShellNavBookTime = "shell.nav.bookTime";
+    public const string ShellNavSeriesBooking = "shell.nav.seriesBooking";
+    public const string ShellNavSummary = "shell.nav.summary";
+    public const string ShellNavSettings = "shell.nav.settings";
+    public const string ShellNavAbout = "shell.nav.about";
+    public const string ShellTodayBooked = "shell.todayBooked";
+    public const string ShellDailyTarget = "shell.dailyTarget";
+    public const string ShellProgressRemaining = "shell.progress.remaining";
+    public const string ShellProgressReached = "shell.progress.reached";
+    public const string ShellNotConnected = "shell.notConnected";
+    public const string ShellAppearance = "shell.appearance";
+    public const string ShellThemeLight = "shell.theme.light";
+    public const string ShellThemeLightName = "shell.theme.lightName";
+    public const string ShellThemeDark = "shell.theme.dark";
+    public const string ShellThemeDarkName = "shell.theme.darkName";
+    public const string ShellUpdateAvailable = "shell.update.available";
+    public const string ShellUpdateAvailableVersion = "shell.update.availableVersion";
+    public const string ShellUpdateOpenRelease = "shell.update.openRelease";
+    public const string ShellUpdateOpenFailed = "shell.update.openFailed";
+    public const string ShellUpdateDismiss = "shell.update.dismiss";
 }
