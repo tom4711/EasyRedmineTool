@@ -4,7 +4,11 @@ using System.Reflection;
 
 public static class AppInfo
 {
-    public const string AppName = "EasyRedmineTool";
+    /// <summary>Product name shown to users (window title, About, store listings).</summary>
+    public const string AppName = "Time Tracker for Redmine";
+
+    /// <summary>Product token for the HTTP User-Agent header; tokens must not contain spaces.</summary>
+    public const string UserAgentProduct = "TimeTrackerForRedmine";
     public const string GitHubUrl = "https://github.com/tom4711/EasyRedmineTool";
 
     public static string Version =>

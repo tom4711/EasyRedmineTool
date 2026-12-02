@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wrap publish output in EasyRedmineTool.app, Developer-ID-sign, notarize, and staple.
+# Wrap publish output in "Time Tracker for Redmine.app", Developer-ID-sign, notarize, and staple.
 # Layout: MacOS/ = executable only; Resources/ = remaining publish output + icon.
 # Required env:
 #   APPLE_CERTIFICATE_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY
@@ -19,7 +19,9 @@ ENTITLEMENTS="${ENTITLEMENTS_PATH:-$ROOT/docs/macos/EasyRedmineTool.entitlements
 PLIST_TEMPLATE="$ROOT/docs/macos/Info.plist.template"
 ICON_SRC="$ROOT/src/EasyRedmineTool.Desktop/Assets/app-icon.icns"
 APP_VERSION="${APP_VERSION:-0.0.0}"
-APP_BUNDLE="$PUBLISH_DIR/EasyRedmineTool.app"
+# Visible bundle name. Executable name and CFBundleIdentifier stay unchanged.
+APP_NAME="Time Tracker for Redmine"
+APP_BUNDLE="$PUBLISH_DIR/${APP_NAME}.app"
 
 for var in APPLE_CERTIFICATE_BASE64 APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
            APPLE_API_KEY_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do
@@ -67,8 +69,8 @@ security list-keychains -d user -s "$KEYCHAIN" $EXISTING
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PW" "$KEYCHAIN"
 
 rm -rf "$APP_BUNDLE"
-MACOS_DIR="$STAGING/EasyRedmineTool.app/Contents/MacOS"
-RES_DIR="$STAGING/EasyRedmineTool.app/Contents/Resources"
+MACOS_DIR="$STAGING/${APP_NAME}.app/Contents/MacOS"
+RES_DIR="$STAGING/${APP_NAME}.app/Contents/Resources"
 mkdir -p "$MACOS_DIR" "$RES_DIR"
 
 # Executable only in MacOS/; everything else in Resources/ (required for codesign).
@@ -77,7 +79,7 @@ chmod +x "$MACOS_DIR/EasyRedmineTool.Desktop"
 shopt -s dotglob nullglob
 for item in "$PUBLISH_DIR"/*; do
   base=$(basename "$item")
-  [[ "$base" == "EasyRedmineTool.app" ]] && continue
+  [[ "$base" == "${APP_NAME}.app" ]] && continue
   mv "$item" "$RES_DIR/"
 done
 shopt -u dotglob nullglob
@@ -95,7 +97,7 @@ if [[ ! "$BUILD_VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
 fi
 sed -e "s/__BUILD_VERSION__/${BUILD_VERSION//\//\\/}/g" \
     -e "s/__VERSION__/${APP_VERSION//\//\\/}/g" "$PLIST_TEMPLATE" \
-  > "$STAGING/EasyRedmineTool.app/Contents/Info.plist"
+  > "$STAGING/${APP_NAME}.app/Contents/Info.plist"
 
 # Guard: with PublishSingleFile + IncludeNativeLibrariesForSelfExtract the main executable
 # is the only Mach-O in the bundle. Any other Mach-O (e.g. loose Avalonia .dylib) would be
@@ -106,7 +108,7 @@ while IFS= read -r -d '' f; do
   if file -b "$f" | grep -q 'Mach-O'; then
     EXTRA_MACHO+=("${f#"$STAGING/"}")
   fi
-done < <(find "$STAGING/EasyRedmineTool.app" -type f -print0)
+done < <(find "$STAGING/${APP_NAME}.app" -type f -print0)
 if [[ ${#EXTRA_MACHO[@]} -gt 0 ]]; then
   echo "Unexpected unsigned Mach-O file(s) in bundle (publish with -p:IncludeNativeLibrariesForSelfExtract=true):" >&2
   printf '  %s\n' "${EXTRA_MACHO[@]}" >&2
@@ -123,21 +125,21 @@ codesign --force --options runtime --timestamp \
   --keychain "$KEYCHAIN" \
   --entitlements "$ENTITLEMENTS" \
   --sign "$APPLE_SIGNING_IDENTITY" \
-  "$STAGING/EasyRedmineTool.app"
+  "$STAGING/${APP_NAME}.app"
 
-codesign --verify --deep --strict --verbose=2 "$STAGING/EasyRedmineTool.app"
-codesign -dv --verbose=2 "$STAGING/EasyRedmineTool.app" 2>&1 || true
+codesign --verify --deep --strict --verbose=2 "$STAGING/${APP_NAME}.app"
+codesign -dv --verbose=2 "$STAGING/${APP_NAME}.app" 2>&1 || true
 
 rm -f "$NOTARY_ZIP"
-ditto -c -k --keepParent "$STAGING/EasyRedmineTool.app" "$NOTARY_ZIP"
+ditto -c -k --keepParent "$STAGING/${APP_NAME}.app" "$NOTARY_ZIP"
 xcrun notarytool submit "$NOTARY_ZIP" \
   --key "$API_KEY_PATH" \
   --key-id "$APPLE_API_KEY_ID" \
   --issuer "$APPLE_API_ISSUER_ID" \
   --wait
 
-xcrun stapler staple "$STAGING/EasyRedmineTool.app"
-xcrun stapler validate "$STAGING/EasyRedmineTool.app"
+xcrun stapler staple "$STAGING/${APP_NAME}.app"
+xcrun stapler validate "$STAGING/${APP_NAME}.app"
 
-mv "$STAGING/EasyRedmineTool.app" "$APP_BUNDLE"
+mv "$STAGING/${APP_NAME}.app" "$APP_BUNDLE"
 echo "Signed, notarized, and stapled: $APP_BUNDLE"

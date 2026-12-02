@@ -20,7 +20,7 @@ public sealed partial class UpdateCheckService(HttpClient httpClient, ILogger<Up
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, AppInfo.GitHubReleasesLatestApiUrl);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            request.Headers.UserAgent.Add(new ProductInfoHeaderValue(AppInfo.AppName, AppVersion.Current));
+            request.Headers.UserAgent.Add(new ProductInfoHeaderValue(AppInfo.UserAgentProduct, AppVersion.Current));
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)

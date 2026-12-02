@@ -60,14 +60,14 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}"
-          $archive = "EasyRedmineTool-$version-win-x64.zip"
+          $archive = "TimeTrackerForRedmine-$version-win-x64.zip"
           Compress-Archive -Path "publish/win-x64/*" -DestinationPath $archive
           echo "ARCHIVE_NAME=$archive" >> $env:GITHUB_ENV
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: EasyRedmineTool-${{ github.ref_name }}-win-x64
+          name: TimeTrackerForRedmine-${{ github.ref_name }}-win-x64
           path: ${{ env.ARCHIVE_NAME }}
           retention-days: 90
 
@@ -153,16 +153,16 @@ jobs:
         run: |
           set -euo pipefail
           version="${{ github.ref_name }}"
-          archive="EasyRedmineTool-${version}-osx-universal.zip"
+          archive="TimeTrackerForRedmine-${version}-osx-universal.zip"
           cp docs/macos-starten.txt publish/osx-universal/macos-starten.txt
-          (cd publish/osx-universal && zip -ry "../../${archive}" EasyRedmineTool.app macos-starten.txt)
+          (cd publish/osx-universal && zip -ry "../../${archive}" "Time Tracker for Redmine.app" macos-starten.txt)
           echo "ARCHIVE_NAME=${archive}" >> "$GITHUB_ENV"
           ls -lh "${archive}"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: EasyRedmineTool-${{ github.ref_name }}-osx-universal
+          name: TimeTrackerForRedmine-${{ github.ref_name }}-osx-universal
           path: ${{ env.ARCHIVE_NAME }}
           retention-days: 90
 
@@ -197,14 +197,14 @@ jobs:
       - name: Create tar.gz archive
         run: |
           version="${{ github.ref_name }}"
-          archive="EasyRedmineTool-${version}-${{ matrix.rid }}.tar.gz"
+          archive="TimeTrackerForRedmine-${version}-${{ matrix.rid }}.tar.gz"
           tar -czf "${archive}" -C "publish/${{ matrix.rid }}" .
           echo "ARCHIVE_NAME=${archive}" >> "$GITHUB_ENV"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: EasyRedmineTool-${{ github.ref_name }}-${{ matrix.rid }}
+          name: TimeTrackerForRedmine-${{ github.ref_name }}-${{ matrix.rid }}
           path: ${{ env.ARCHIVE_NAME }}
           retention-days: 90
 
@@ -216,14 +216,14 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: EasyRedmineTool-*
+          pattern: TimeTrackerForRedmine-*
           merge-multiple: true
           path: release-assets
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          name: EasyRedmineTool ${{ github.ref_name }}
+          name: Time Tracker for Redmine ${{ github.ref_name }}
           files: release-assets/*
           generate_release_notes: true
           draft: false

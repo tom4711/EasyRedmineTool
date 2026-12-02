@@ -10,8 +10,8 @@
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="32,28,32,24" Spacing="20" MaxWidth="640" HorizontalAlignment="Left">
       <StackPanel Spacing="4">
-        <TextBlock Classes="page-title" Text="Über EasyRedmineTool" />
-        <TextBlock Classes="page-subtitle" Text="Zeiten in Redmine und Easy Redmine buchen, ohne Browser-Tab-Chaos." />
+        <TextBlock Classes="page-title" Text="Über Time Tracker for Redmine" />
+        <TextBlock Classes="page-subtitle" Text="Zeiten in Redmine buchen, ohne Browser-Tab-Chaos." />
       </StackPanel>
 
       <Border Classes="card" Padding="20">

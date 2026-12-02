@@ -1,4 +1,4 @@
-# EasyRedmineTool
+# Time Tracker for Redmine
 
 [![CI](https://github.com/tom4711/EasyRedmineTool/actions/workflows/ci.yml/badge.svg)](https://github.com/tom4711/EasyRedmineTool/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
@@ -6,7 +6,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Plattform-macOS%20%7C%20Windows%20%7C%20Linux-blue)](https://avaloniaui.net/)
 
-Desktop-Anwendung für **Redmine** und **Easy Redmine**: offene Tickets verwalten, Zeiteinträge schnell buchen und Arbeitszeiten auswerten — ohne Browser-Tab-Chaos.
+Desktop-Anwendung (macOS, Windows, Linux) und iPhone-App für **Redmine**: offene Tickets verwalten, Zeiteinträge schnell buchen und Arbeitszeiten auswerten — ohne Browser-Tab-Chaos. Funktioniert auch mit Easy-Redmine-Servern.
+
+> Früher hieß das Projekt *EasyRedmineTool*. Das Repository behält vorerst diesen Namen, ebenso die Einstellungsordner (siehe [Konfiguration](#konfiguration)), damit bestehende Installationen ihre Daten behalten.
 
 > **Hinweis:** API-Schlüssel und Einstellungen werden ausschließlich lokal im Benutzerverzeichnis gespeichert. Niemals Zugangsdaten in Code oder Git committen.
 
@@ -79,7 +81,7 @@ Beim ersten Start öffnet sich die **Einstellungen**-Ansicht. Dort Basis-URL und
 
 ## Konfiguration
 
-Alle Einstellungen liegen **nur im Benutzerverzeichnis** — nicht neben der Anwendung und nicht im Repository:
+Alle Einstellungen liegen **nur im Benutzerverzeichnis** — nicht neben der Anwendung und nicht im Repository. Der Ordnername `EasyRedmineTool` stammt noch vom alten Projektnamen und bleibt bewusst so, damit Einstellungen und API-Schlüssel beim Update erhalten bleiben:
 
 | Plattform | Pfad |
 |-----------|------|
@@ -188,10 +190,10 @@ Der [Release-Workflow](.github/workflows/release.yml) führt Tests aus und verö
 
 | Plattform | Artefakt |
 |-----------|----------|
-| **Windows** | `EasyRedmineTool-v*-win-x64.zip` |
-| **macOS (Universal)** | `EasyRedmineTool-v*-osx-universal.zip` |
-| **Linux x64** | `EasyRedmineTool-v*-linux-x64.tar.gz` |
-| **Linux ARM64** | `EasyRedmineTool-v*-linux-arm64.tar.gz` |
+| **Windows** | `TimeTrackerForRedmine-v*-win-x64.zip` |
+| **macOS (Universal)** | `TimeTrackerForRedmine-v*-osx-universal.zip` |
+| **Linux x64** | `TimeTrackerForRedmine-v*-linux-x64.tar.gz` |
+| **Linux ARM64** | `TimeTrackerForRedmine-v*-linux-arm64.tar.gz` |
 
 Vorab-Versionen (`v1.0.0-beta.1`) werden als Pre-Release markiert.
 
@@ -201,11 +203,11 @@ ZIP entpacken und `EasyRedmineTool.Desktop.exe` starten.
 
 ### macOS
 
-ZIP entpacken und `EasyRedmineTool.app` per Doppelklick starten (signiert, notarisiert und stapled).
+ZIP entpacken und `Time Tracker for Redmine.app` per Doppelklick starten (signiert, notarisiert und stapled).
 
 ```bash
-unzip EasyRedmineTool-v*-osx-universal.zip -d EasyRedmineTool
-open EasyRedmineTool/EasyRedmineTool.app
+unzip TimeTrackerForRedmine-v*-osx-universal.zip -d TimeTrackerForRedmine
+open "TimeTrackerForRedmine/Time Tracker for Redmine.app"
 ```
 
 Universal Binary: läuft auf Apple Silicon und Intel. Details zur Signierung: [docs/MACOS_SIGNING.md](docs/MACOS_SIGNING.md).
@@ -213,9 +215,10 @@ Universal Binary: läuft auf Apple Silicon und Intel. Details zur Signierung: [d
 ### Linux
 
 ```bash
-tar -xzf EasyRedmineTool-v*-linux-x64.tar.gz -C EasyRedmineTool
-chmod +x EasyRedmineTool/EasyRedmineTool.Desktop
-./EasyRedmineTool/EasyRedmineTool.Desktop
+mkdir -p TimeTrackerForRedmine
+tar -xzf TimeTrackerForRedmine-v*-linux-x64.tar.gz -C TimeTrackerForRedmine
+chmod +x TimeTrackerForRedmine/EasyRedmineTool.Desktop
+./TimeTrackerForRedmine/EasyRedmineTool.Desktop
 ```
 
 ---
@@ -230,3 +233,5 @@ chmod +x EasyRedmineTool/EasyRedmineTool.Desktop
 ## Lizenz
 
 [MIT License](LICENSE) — Copyright © 2026 Thomas Menzl
+
+Redmine ist eine Marke von Jean-Philippe Lang. Easy Redmine ist eine Marke der Easy Software Ltd. Dieses Projekt ist mit keinem der beiden verbunden.

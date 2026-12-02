@@ -28,7 +28,7 @@
               <materialIcons:MaterialIcon Kind="ClockOutline" Width="18" Height="18" Foreground="White" />
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-              <TextBlock Text="EasyRedmineTool" FontWeight="Bold" FontSize="14" />
+              <TextBlock Text="Time Tracker for Redmine" FontWeight="Bold" FontSize="14" TextWrapping="Wrap" />
               <TextBlock Classes="caption" FontSize="11" Text="{Binding ConnectionLabel}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
           </Grid>
