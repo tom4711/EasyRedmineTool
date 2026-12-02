@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:EasyRedmineTool.Core.ViewModels"
     xmlns:core="using:EasyRedmineTool.Core"
+    xmlns:loc="using:EasyRedmineTool.Core.Localization"
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     x:Class="EasyRedmineTool.Desktop.Views.AboutView"
     x:DataType="vm:AboutViewModel">
@@ -10,29 +11,33 @@
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="32,28,32,24" Spacing="20" MaxWidth="640" HorizontalAlignment="Left">
       <StackPanel Spacing="4">
-        <TextBlock Classes="page-title" Text="Über Time Tracker for Redmine" />
-        <TextBlock Classes="page-subtitle" Text="Zeiten in Redmine buchen, ohne Browser-Tab-Chaos." />
+        <TextBlock Classes="page-title" Text="{Binding [about.title], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+        <TextBlock Classes="page-subtitle" Text="{Binding [about.subtitle], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
       </StackPanel>
 
       <Border Classes="card" Padding="20">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
           <StackPanel Grid.Column="0" Spacing="4">
-            <TextBlock Classes="caption" FontWeight="Medium" Text="Version" />
+            <TextBlock Classes="caption" FontWeight="Medium" Text="{Binding [about.version], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBlock Text="{Binding Version}" FontSize="16" FontWeight="SemiBold" />
             <TextBlock Classes="caption" Text="{Binding GitHubUrl}" TextWrapping="Wrap" />
           </StackPanel>
           <Button Grid.Column="1"
                   Classes="secondary"
                   VerticalAlignment="Center"
-                  Command="{Binding OpenGitHubCommand}"
-                  Content="{materialIcons:MaterialIconTextExt Kind=Github, Text=GitHub öffnen}" />
+                  Command="{Binding OpenGitHubCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <materialIcons:MaterialIcon Kind="Github" />
+              <TextBlock VerticalAlignment="Center" Text="{Binding [about.openGitHub], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+            </StackPanel>
+          </Button>
         </Grid>
       </Border>
 
       <Border Classes="card">
         <StackPanel>
           <Border Classes="card-header">
-            <TextBlock Classes="card-title" Text="Verwendete Bibliotheken" />
+            <TextBlock Classes="card-title" Text="{Binding [about.libraries], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
           </Border>
           <ItemsControl ItemsSource="{Binding Libraries}">
             <ItemsControl.ItemTemplate>

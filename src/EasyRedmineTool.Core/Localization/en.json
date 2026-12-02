@@ -7,5 +7,10 @@
   "startup.persist.retry": "Try again",
   "startup.persist.quit": "Quit anyway",
   "settings.language": "Language",
-  "week.label": "W {0}"
+  "week.label": "W {0}",
+  "about.title": "About Time Tracker for Redmine",
+  "about.subtitle": "Book time in Redmine without the browser-tab chaos.",
+  "about.version": "Version",
+  "about.openGitHub": "Open GitHub",
+  "about.libraries": "Libraries used"
 }
