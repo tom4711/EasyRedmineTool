@@ -3,6 +3,7 @@ namespace EasyRedmineTool.Tests;
 using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services;
@@ -80,7 +81,7 @@ public class TimeEntriesViewModelTests
         viewModel.PrepareForIssue(999);
 
         Assert.Null(viewModel.FocusedIssueId);
-        Assert.Contains("nicht in der lokalen Ticketliste", viewModel.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(UiText.Instance.Get(TextKeys.BookingNotInLocalList, 999), viewModel.StatusMessage);
     }
 
     [Fact]
@@ -132,14 +133,14 @@ public class TimeEntriesViewModelTests
         viewModel.FavoriteFilterText = "beta";
 
         Assert.Empty(viewModel.FilteredFavoriteRows);
-        Assert.Equal("0 von 1 Favoriten", viewModel.ListScopeSummary);
+        Assert.Equal(UiText.Instance.Get(TextKeys.BookingScopeFavoritesFiltered, 0, 1), viewModel.ListScopeSummary);
 
         viewModel.ShowAllTicketsViewCommand.Execute(null);
         viewModel.FavoriteFilterText = "beta";
 
         Assert.Single(viewModel.FilteredFavoriteRows);
         Assert.Equal(200, viewModel.FilteredFavoriteRows[0].Ticket.Id);
-        Assert.Equal("1 von 2 Tickets", viewModel.ListScopeSummary);
+        Assert.Equal(UiText.Instance.Get(TextKeys.TicketsScopeFiltered, 1, 2), viewModel.ListScopeSummary);
     }
 
     [Fact]
@@ -243,9 +244,63 @@ public class TimeEntriesViewModelTests
         pending.SetResult(new TimeEntryOperationResult { Success = true });
         await request;
         Assert.Same(row, Assert.Single(viewModel.FavoriteRows));
-        Assert.Contains("20.10.2026", row.RowStatusMessage, StringComparison.Ordinal);
+        Assert.Equal(UiText.Instance.Get(TextKeys.BookingBooked, UiFormats.Hours(1), UiFormats.Date(submittedDate)), row.RowStatusMessage);
         Assert.Equal(RedmineDates.FormatSpentOn(submittedDate), Assert.Single(context.TimeEntryService.CreatedRequests).SpentOn);
         Assert.False(row.IsSubmitting);
+    }
+
+    [Fact]
+    public async Task Booking_and_today_copy_follows_the_active_language()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/", ApiKey = "secret", FavoriteTicketIds = [42],
+            CachedTickets = [new IssueDto { Id = 42, Subject = "Task" }]
+        });
+        context.TimeEntryService.Entries =
+        [
+            new TimeEntryDto { Id = 10, Issue_Id = 42, Spent_On = RedmineDates.FormatSpentOn(DateTime.Today), Hours = 1.5, Activity_Id = 7 }
+        ];
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        try
+        {
+            UiLanguages.Use("de");
+            viewModel.ReloadFavorites();
+            await viewModel.ReloadTodayBookedHoursAsync();
+            var row = Assert.Single(viewModel.FavoriteRows);
+            var entry = Assert.Single(viewModel.TodayTimeEntries);
+            var date = new DateTime(2026, 3, 4);
+            row.SpentOn = date;
+            row.Hours = "1,5";
+            var hoursEdit = entry.Hours;
+
+            Assert.Equal("1,5 h", viewModel.TodayBookedHoursDisplay);
+            Assert.Equal("1 Eintrag", viewModel.TodayEntriesSummary);
+            Assert.Equal("1,5 h", entry.HoursDisplay);
+            Assert.Equal("Aktivität #7", entry.ActivityName);
+            Assert.Equal("Mittwoch, 04.03.2026", row.SelectedDateLabel);
+            Assert.Equal("Mi, 04.03.", row.SpentOnShortLabel);
+            Assert.Equal("1,5 h buchen", row.BookActionLabel);
+
+            UiLanguages.Use("en");
+
+            Assert.Equal("1.5 h", viewModel.TodayBookedHoursDisplay);
+            Assert.Equal("1 entry", viewModel.TodayEntriesSummary);
+            Assert.Equal("1.5 h", entry.HoursDisplay);
+            Assert.Equal("Activity #7", entry.ActivityName);
+            Assert.Equal("Wednesday, 4 Mar 2026", row.SelectedDateLabel);
+            Assert.Equal("Wed, 4 Mar", row.SpentOnShortLabel);
+            Assert.Equal("Book 1.5 h", row.BookActionLabel);
+            Assert.Equal(hoursEdit, entry.Hours);
+
+            row.SpentOn = null;
+            Assert.Equal("No date", row.SelectedDateLabel);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+        }
     }
 
     private sealed class TestContext : IDisposable

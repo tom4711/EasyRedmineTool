@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -113,11 +114,10 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         }
     }
 
-    public string HoursDisplay =>
-        $"{_entry.Hours.ToString("0.##", CultureInfo.GetCultureInfo("de-DE"))} h";
+    public string HoursDisplay => UiFormats.Hours(_entry.Hours);
 
     public string ActivityName =>
-        _entry.Activity?.Name ?? $"Aktivität #{_entry.Activity_Id}";
+        _entry.Activity?.Name ?? UiText.Instance.Get(TextKeys.BookingActivityFallback, _entry.Activity_Id);
 
     public string CommentsDisplay =>
         string.IsNullOrWhiteSpace(_entry.Comments) ? "—" : _entry.Comments;
@@ -178,27 +178,27 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
 
         if (!TimeEntryHours.TryParsePositive(Hours, out var parsedHours))
         {
-            _parent.SetStatusMessage($"Eintrag #{EntryId}: Bitte gültige Stunden eingeben.");
+            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryHoursInvalid, EntryId));
             return;
         }
 
         if (SelectedActivity is null)
         {
-            _parent.SetStatusMessage($"Eintrag #{EntryId}: Bitte eine Aktivität auswählen.");
+            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryActivityMissing, EntryId));
             return;
         }
 
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            _parent.SetStatusMessage($"Eintrag #{EntryId}: {customFieldError}");
+            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryError, EntryId, customFieldError));
             return;
         }
 
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            _parent.SetStatusMessage("API-Key fehlt. Bitte zuerst Einstellungen speichern.");
+            _parent.SetStatusMessage(UiText.Instance[TextKeys.BookingApiKeyMissing]);
             return;
         }
 
@@ -209,7 +209,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         try
         {
             IsBusy = true;
-            _parent.SetStatusMessage($"Eintrag #{EntryId} wird aktualisiert …");
+            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryUpdating, EntryId));
 
             var result = await _timeEntryService.UpdateTimeEntryAsync(
                 settings.BaseUrl,
@@ -246,7 +246,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
                 }
                 catch (Exception)
                 {
-                    WarningMessage = "Die Änderung ist gespeichert; lokale Vorgaben konnten nicht gespeichert werden.";
+                    WarningMessage = UiText.Instance[TextKeys.BookingEntryDefaultsWarning];
                     if (IsCurrentConnection) _parent.SetWarningMessage(WarningMessage);
                 }
                 if (IsCurrentConnection) await RefreshAfterCommitAsync();
@@ -270,14 +270,14 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            _parent.SetStatusMessage("API-Key fehlt. Bitte zuerst Einstellungen speichern.");
+            _parent.SetStatusMessage(UiText.Instance[TextKeys.BookingApiKeyMissing]);
             return;
         }
 
         try
         {
             IsBusy = true;
-            _parent.SetStatusMessage($"Eintrag #{EntryId} wird gelöscht …");
+            _parent.SetStatusMessage(UiText.Instance.Get(TextKeys.BookingEntryDeleting, EntryId));
 
             var result = await _timeEntryService.DeleteTimeEntryAsync(
                 settings.BaseUrl,
@@ -311,7 +311,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         if (IsCurrentConnection)
         {
             _parent.SetStatusMessage(commitMessage);
-            WarningMessage = "Die Änderung ist gespeichert; die Tagesübersicht konnte nicht aktualisiert werden.";
+            WarningMessage = UiText.Instance[TextKeys.BookingEntryOverviewWarning];
             _parent.SetWarningMessage(WarningMessage);
         }
     }
@@ -321,7 +321,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         try { await LoadEditFormCoreAsync(editSession); }
         catch (Exception)
         {
-            if (IsCurrentEditSession(editSession)) WarningMessage = "Die Formulardaten konnten nicht geladen werden.";
+            if (IsCurrentEditSession(editSession)) WarningMessage = UiText.Instance[TextKeys.BookingEntryFormLoadFailed];
         }
     }
 
