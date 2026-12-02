@@ -9,7 +9,7 @@ public static class AppInfo
 
     /// <summary>Product token for the HTTP User-Agent header; tokens must not contain spaces.</summary>
     public const string UserAgentProduct = "TimeTrackerForRedmine";
-    public const string GitHubUrl = "https://github.com/tom4711/EasyRedmineTool";
+    public const string GitHubUrl = "https://github.com/tom4711/TimeTrackerForRedmine";
 
     public static string Version =>
         GetAppAssembly()
@@ -20,7 +20,7 @@ public static class AppInfo
     public static string DisplayVersion => GetDisplayVersion();
 
     public const string GitHubReleasesLatestApiUrl =
-        "https://api.github.com/repos/tom4711/EasyRedmineTool/releases/latest";
+        "https://api.github.com/repos/tom4711/TimeTrackerForRedmine/releases/latest";
 
     public static string WindowTitle => $"{AppName} v{GetDisplayVersion()}";
 
