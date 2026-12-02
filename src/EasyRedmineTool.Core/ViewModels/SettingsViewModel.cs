@@ -3,6 +3,7 @@ namespace EasyRedmineTool.Core.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
 using EasyRedmineTool.Core.Models;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -62,6 +63,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     public bool HasConnectionState => ConnectionState.HasValue;
 
+    /// <summary>True while the saved connection is the built-in demo.</summary>
+    public bool IsDemoActive => DemoMode.IsDemo(_savedBaseUrl);
+
     public bool IsConnectionOk => ConnectionState == true;
 
     public bool IsConnectionFailed => ConnectionState == false;
@@ -77,6 +81,9 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         $"Entspricht {WorkTargets.FormatHours(WorkTargets.DailyTargetHours((double)(WeeklyTargetHours ?? 0)))} pro Arbeitstag (Mo–Fr).";
 
     public event EventHandler? SettingsSaved;
+
+    /// <summary>Raised after the built-in demo was connected, so the shell can show its tickets.</summary>
+    public event EventHandler? DemoStarted;
 
     /// <summary>Raised after the weekly target or the default activity was changed and stored.</summary>
     public event EventHandler? WorkPreferencesChanged;
@@ -287,6 +294,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             await _appSettingsService.FlushAsync();
             _savedBaseUrl = savedUrl;
             _savedApiKey = savedKey;
+            OnPropertyChanged(nameof(IsDemoActive));
             HasUnsavedChanges = BaseUrl != savedUrl || ApiKey != savedKey;
             SaveStatusMessage = HasUnsavedChanges ? "Ungespeicherte Änderungen." : "Einstellungen gespeichert.";
         }
@@ -295,6 +303,18 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             SaveStatusMessage = "Einstellungen konnten nicht gespeichert werden. Die Änderungen gelten nur für diese Sitzung.";
             HasUnsavedChanges = true;
         }
+    }
+
+    /// <summary>Connects to the built-in demo with sample data, so the app can be tried without a Redmine server.</summary>
+    [RelayCommand]
+    private async Task UseDemoAsync()
+    {
+        BaseUrl = DemoMode.BaseUrl;
+        ApiKey = DemoMode.ApiKey;
+        await SaveSettingsAsync();
+        await TestConnectionAsync();
+        _ = LoadDefaultActivityOptionsAsync();
+        DemoStarted?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]
