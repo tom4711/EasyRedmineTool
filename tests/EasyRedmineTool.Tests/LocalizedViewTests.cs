@@ -1,14 +1,50 @@
 namespace EasyRedmineTool.Tests;
 
 using System.Buffers;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using EasyRedmineTool.Core.Localization;
 
 public sealed class LocalizedViewTests
 {
     private static readonly string[] AllowedLiterals = ["Time Tracker for Redmine", "https://redmine.example.com/"];
 
     private static readonly SearchValues<char> UmlautChars = SearchValues.Create("äöüÄÖÜß");
+
+    private static readonly HashSet<string> KnownCatalogKeys = typeof(TextKeys)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+        .Select(field => (string)field.GetRawConstantValue()!)
+        .ToHashSet(StringComparer.Ordinal);
+
+    private static readonly Regex CatalogKeyPattern = new(
+        @"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex StandardNumericFormatPattern = new(
+        @"^[A-Za-z][0-9]{0,2}$",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex CustomNumericFormatPattern = new(
+        @"^[0#.,%‰;+\-()]+$",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex DateFormatPattern = new(
+        @"^(?:(?<![A-Za-z])(?:d{1,4}|M{1,4}|y{1,5}|H{1,2}|h{1,2}|m{1,2}|s{1,2}|f{1,7}|F{1,7}|t{1,2}|z{1,3}|K|g{1,2})(?![A-Za-z])|[ ,.\-/:])+$",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex MultiCharDateToken = new(
+        @"(?<![A-Za-z])(?:d{2,4}|M{2,4}|y{2,5}|H{2}|h{2}|m{2}|s{2}|f{2,7}|F{2,7}|t{2}|z{2,3}|g{2})(?![A-Za-z])",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex CompositePlaceholderPattern = new(
+        @"\{(?:\d+(?:,[+-]?\d+)?(?::(?<fmt>[^}]*))?)\}",
+        RegexOptions.CultureInvariant);
+
+    private static readonly Regex InterpolatedPlaceholderPattern = new(
+        @"\{\}(?::(?<fmt>[A-Za-z][0-9]{0,2}|[0#.,%‰;+\-()]+))?",
+        RegexOptions.CultureInvariant);
 
     private static readonly Regex UiAttribute = new(
         """(?<![\w.])(?<name>Text|PlaceholderText|Header|ToolTip\.Tip|AutomationProperties\.Name|Content)\s*=\s*(?:"(?<value>[^"]*)"|'(?<value>[^']*)')""",
@@ -47,8 +83,40 @@ public sealed class LocalizedViewTests
         AssertCatalogued("src/EasyRedmineTool.Mobile/Views/MainView.axaml");
 
     [Fact]
-    public void Mobile_shell_view_model_has_no_hardcoded_ui_strings() =>
-        AssertCatalogued("src/EasyRedmineTool.Mobile/ViewModels/MobileShellViewModel.cs");
+    public void Mobile_shell_view_model_has_no_hardcoded_ui_strings()
+    {
+        const string path = "src/EasyRedmineTool.Mobile/ViewModels/MobileShellViewModel.cs";
+        AssertCatalogued(path);
+        AssertNoHardcodedSentences(path);
+    }
+
+    [Fact]
+    public void Sentence_without_umlauts_fails_mobile_shell_sentence_guard() =>
+        WithTempCsFile(
+            "class Sample {\n    string Title = \"Zeit buchen\";\n    string Progress(string a, string b) => $\"{a} von {b}\";\n}\n",
+            relativePath =>
+            {
+                var ex = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => AssertNoHardcodedSentences(relativePath));
+                Assert.Contains("Zeit buchen", ex.Message);
+                Assert.Contains("{} von {}", ex.Message);
+            });
+
+    [Fact]
+    public void Empty_strings_format_patterns_catalog_keys_and_urls_pass_sentence_guard() =>
+        WithTempCsFile(
+            """
+            class Sample
+            {
+                string Empty = "";
+                string Numeric = "0.##";
+                string DateDe = "dddd, dd.MM.yyyy";
+                string DateEn = "d MMM yyyy";
+                string Composite = "{0:F2} {1:0.##}";
+                string Key = "shell.progress.label";
+                string Url = "https://redmine.example.com/";
+            }
+            """,
+            AssertNoHardcodedSentences);
 
     [Fact]
     public void Verbatim_multiline_string_with_umlaut_on_second_line_fails() =>
@@ -134,6 +202,87 @@ public sealed class LocalizedViewTests
 
         Assert.True(offenders.Count == 0,
             $"Hardcoded UI strings in {relativePath}:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    private static void AssertNoHardcodedSentences(string relativePath)
+    {
+        var path = Path.Combine(FindRepoRoot(), relativePath.Replace('/', Path.DirectorySeparatorChar));
+        Assert.True(File.Exists(path), $"File not found: {relativePath}");
+        var text = File.ReadAllText(path);
+        var offenders = ScanCsStringLiterals(text)
+            .Where(IsHardcodedSentence)
+            .Select(literal => $"\"{literal}\"")
+            .ToList();
+
+        Assert.True(offenders.Count == 0,
+            $"Hardcoded UI sentences in {relativePath}:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    private static bool IsHardcodedSentence(string literal)
+    {
+        if (string.IsNullOrEmpty(literal))
+            return false;
+
+        if (KnownCatalogKeys.Contains(literal) || CatalogKeyPattern.IsMatch(literal))
+            return false;
+
+        if (IsUrl(literal))
+            return false;
+
+        if (IsFormatPattern(literal))
+            return false;
+
+        var stripped = StripFormatPlaceholders(literal);
+        return stripped.Contains(' ') && stripped.Any(char.IsLetter);
+    }
+
+    private static bool IsUrl(string literal) =>
+        (literal.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+         literal.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) &&
+        Uri.TryCreate(literal, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    private static bool IsFormatPattern(string literal)
+    {
+        if (IsSingleFormatSpecifier(literal))
+            return true;
+
+        if (literal.StartsWith("{}:", StringComparison.Ordinal) && IsSingleFormatSpecifier(literal[3..]))
+            return true;
+
+        if ((literal.Contains('{') || literal.Contains('}')) && !StripFormatPlaceholders(literal).Any(char.IsLetter))
+            return true;
+
+        return false;
+    }
+
+    private static bool IsSingleFormatSpecifier(string spec)
+    {
+        if (string.IsNullOrEmpty(spec))
+            return false;
+
+        if (StandardNumericFormatPattern.IsMatch(spec) || CustomNumericFormatPattern.IsMatch(spec))
+            return true;
+
+        if (DateFormatPattern.IsMatch(spec) && spec.Any(char.IsLetter) && (!spec.Contains(' ') || MultiCharDateToken.IsMatch(spec)))
+            return true;
+
+        return false;
+    }
+
+    private static string StripFormatPlaceholders(string literal)
+    {
+        var withoutComposite = CompositePlaceholderPattern.Replace(
+            literal,
+            match =>
+            {
+                var fmt = match.Groups["fmt"];
+                return !fmt.Success || fmt.Length == 0 || IsSingleFormatSpecifier(fmt.Value)
+                    ? string.Empty
+                    : match.Value;
+            });
+
+        return InterpolatedPlaceholderPattern.Replace(withoutComposite, string.Empty);
     }
 
     private static List<string> ScanCsStringLiterals(string text)

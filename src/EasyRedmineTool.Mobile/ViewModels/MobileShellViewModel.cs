@@ -89,7 +89,10 @@ public partial class MobileShellViewModel : ViewModelBase, IDisposable
     };
 
     public string TodayProgressLabel =>
-        UiText.Instance.Get(TextKeys.ShellProgressLabel, TimeEntries.TodayBookedHoursDisplay, WorkTargets.FormatHours(DailyTargetHours));
+        UiText.Instance.Get(
+            TextKeys.ShellProgressLabel,
+            WorkTargets.FormatHours(TimeEntries.TodayBookedHours),
+            WorkTargets.FormatHours(DailyTargetHours));
 
     public double TodayProgressValue => Math.Min(TimeEntries.TodayBookedHours, DailyTargetHours);
 
@@ -219,7 +222,6 @@ public partial class MobileShellViewModel : ViewModelBase, IDisposable
     private void OnTimeEntriesPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(TimeEntriesViewModel.TodayBookedHours)
-            or nameof(TimeEntriesViewModel.TodayBookedHoursDisplay)
             or nameof(TimeEntriesViewModel.TodayEntriesSummary))
         {
             NotifyTodayProgress();

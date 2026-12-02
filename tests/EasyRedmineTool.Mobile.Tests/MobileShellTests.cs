@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using EasyRedmineTool.Core;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Mobile.ViewModels;
 using EasyRedmineTool.Mobile.Views;
@@ -55,6 +56,46 @@ public sealed class MobileShellTests
 
             shell.CloseDetailCommand.Execute(null);
             Assert.False(shell.IsDetailOpen);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Today_progress_label_follows_the_active_language_immediately()
+    {
+        UiLanguages.Use("de");
+        var (shell, timeEntries, _) = ShellFactory.Create();
+        timeEntries.Today.Add(new TimeEntryDto
+        {
+            Id = 1, Issue_Id = 4802, Hours = 0.5, Spent_On = RedmineDates.TodayKey(),
+            Activity = new() { Id = 9, Name = "Entwicklung" }
+        });
+
+        using (shell)
+        {
+            var view = new MainView { DataContext = shell };
+            var window = new Window { Width = 393, Height = 852, Content = view };
+            window.Show();
+            try
+            {
+                await shell.TimeEntries.ReloadTodayBookedHoursAsync();
+                await SettleAsync(window);
+                Assert.Equal("0,5 h von 8 h", shell.TodayProgressLabel);
+                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "0,5 h von 8 h");
+
+                UiLanguages.Use("en");
+                await SettleAsync(window);
+                Assert.Equal("0.5 h of 8 h", shell.TodayProgressLabel);
+                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "0.5 h of 8 h");
+
+                UiLanguages.Use("de");
+                await SettleAsync(window);
+                Assert.Equal("0,5 h von 8 h", shell.TodayProgressLabel);
+            }
+            finally
+            {
+                UiLanguages.Use("de");
+                window.Close();
+            }
         }
     }
 
