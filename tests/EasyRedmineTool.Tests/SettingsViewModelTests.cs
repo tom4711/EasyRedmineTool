@@ -1,5 +1,6 @@
 namespace EasyRedmineTool.Tests;
 
+using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
 using EasyRedmineTool.Core.Models;
 using EasyRedmineTool.Core.Services;
@@ -78,6 +79,92 @@ public class SettingsViewModelTests
 
         Assert.Contains("unverschlüsselt", viewModel.ApiKeyStorageWarning, StringComparison.Ordinal);
         Assert.Equal(context.SettingsService.SettingsFilePath, viewModel.ApiKeyStoragePath);
+    }
+
+    [Fact]
+    public async Task UseDemo_with_a_saved_connection_parks_it_and_opens_tickets_only_after_a_successful_test()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings { BaseUrl = "https://redmine.example/", ApiKey = "saved-key" });
+        await context.SettingsService.FlushAsync();
+        var viewModel = new SettingsViewModel(context.ConnectionTestService, context.SettingsService);
+        var started = 0;
+        viewModel.DemoStarted += (_, _) => started++;
+
+        await viewModel.UseDemoCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, started);
+        Assert.True(viewModel.IsDemoActive);
+        Assert.True(viewModel.CanRestorePreviousConnection);
+        Assert.Equal("saved-key", context.SettingsService.Load().SuspendedApiKey);
+        Assert.Equal(DemoMode.BaseUrl, context.SettingsService.Load().BaseUrl);
+    }
+
+    [Fact]
+    public async Task UseDemo_does_not_open_tickets_when_the_connection_test_fails()
+    {
+        using var context = TestContext.Create();
+        context.ConnectionTestService.NextResult = new ConnectionTestResult { Success = false, Message = "Verbindung fehlgeschlagen." };
+        context.ConnectionTestService.LatestResult = context.ConnectionTestService.NextResult;
+        var viewModel = new SettingsViewModel(context.ConnectionTestService, context.SettingsService);
+        var started = 0;
+        viewModel.DemoStarted += (_, _) => started++;
+
+        await viewModel.UseDemoCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, started);
+        Assert.True(viewModel.IsConnectionFailed);
+    }
+
+    [Fact]
+    public async Task UseDemo_does_not_open_tickets_when_saving_fails()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "ert-demo-save-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var settings = new AppSettingsService(
+                Path.Combine(directory, "settings.json"),
+                NullLogger<AppSettingsService>.Instance,
+                new ThrowingSecretStore());
+            await settings.InitializeAsync();
+            var viewModel = new SettingsViewModel(new FakeConnectionTestService(), settings);
+            var started = 0;
+            viewModel.DemoStarted += (_, _) => started++;
+
+            await viewModel.UseDemoCommand.ExecuteAsync(null);
+
+            Assert.Equal(0, started);
+            Assert.False(viewModel.IsDemoActive);
+            Assert.Contains("nicht gespeichert", viewModel.SaveStatusMessage, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task RestorePreviousConnection_writes_the_parked_server_back()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "saved-key",
+            FavoriteTicketIds = [4]
+        });
+        await context.SettingsService.FlushAsync();
+        var viewModel = new SettingsViewModel(context.ConnectionTestService, context.SettingsService);
+        await viewModel.UseDemoCommand.ExecuteAsync(null);
+
+        await viewModel.RestorePreviousConnectionCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.IsDemoActive);
+        Assert.False(viewModel.CanRestorePreviousConnection);
+        Assert.Equal("https://redmine.example/", viewModel.BaseUrl);
+        Assert.Equal("saved-key", viewModel.ApiKey);
+        Assert.Equal([4], context.SettingsService.Load().FavoriteTicketIds);
     }
 
     [Fact]
@@ -217,5 +304,12 @@ public class SettingsViewModelTests
             cancellationToken.ThrowIfCancellationRequested();
             return _callCount == 1 ? NextResult : LatestResult;
         }
+    }
+
+    private sealed class ThrowingSecretStore : ISecretStore
+    {
+        public string? Get(string key) => throw new InvalidOperationException("locked");
+        public void Set(string key, string value) => throw new InvalidOperationException("locked");
+        public void Remove(string key) => throw new InvalidOperationException("locked");
     }
 }

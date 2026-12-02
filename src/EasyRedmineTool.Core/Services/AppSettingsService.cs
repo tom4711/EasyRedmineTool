@@ -1,5 +1,6 @@
 namespace EasyRedmineTool.Core.Services;
 
+using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -12,6 +13,7 @@ using System.Text.Json.Serialization.Metadata;
 public sealed partial class AppSettingsService : IAppSettingsService
 {
     private const string ApiKeySecretPrefix = "RedmineApiKey.";
+    private const string SuspendedApiKeySecret = "RedmineApiKey.suspended";
     private readonly object _sync = new();
     private readonly string _settingsFilePath;
     private readonly ILogger<AppSettingsService> _logger;
@@ -96,13 +98,41 @@ public sealed partial class AppSettingsService : IAppSettingsService
 
     private void Publish(AppSettings updated, bool allowInitialSeed = false)
     {
-        if (!(allowInitialSeed && _pristine) && Identity(_snapshot) != Identity(updated))
+        var previous = _snapshot;
+        var identityChanged = !(allowInitialSeed && _pristine) && Identity(previous) != Identity(updated);
+        var enteringDemo = identityChanged && IsSwitchToDemo(previous, updated);
+        var restoringSuspended = identityChanged && IsRestoringSuspended(previous, updated);
+        if (enteringDemo)
+        {
+            // Park the real connection before the identity change wipes it. The key itself is copied
+            // into the secret store on write; CleanupSecrets only removes the previous identity entry.
+            updated.SuspendedBaseUrl = previous.BaseUrl;
+            updated.SuspendedApiKey = previous.ApiKey;
+            updated.SuspendedFavoriteTicketIds = [.. previous.FavoriteTicketIds];
+            updated.SuspendedLastLoadedTicketIds = [.. previous.LastLoadedTicketIds];
+            updated.SuspendedTimeEntryCustomFieldDefaults = CloneCustomFieldDefaults(previous.TimeEntryCustomFieldDefaults);
+        }
+
+        if (identityChanged)
         {
             updated.CachedTickets = [];
             updated.FavoriteTicketIds = [];
             updated.LastLoadedTicketIds = [];
             updated.TimeEntryCustomFieldDefaults = [];
         }
+
+        if (restoringSuspended)
+        {
+            updated.FavoriteTicketIds = [.. previous.SuspendedFavoriteTicketIds];
+            updated.LastLoadedTicketIds = [.. previous.SuspendedLastLoadedTicketIds];
+            updated.TimeEntryCustomFieldDefaults = CloneCustomFieldDefaults(previous.SuspendedTimeEntryCustomFieldDefaults);
+            ClearSuspended(updated);
+        }
+        else if (identityChanged && DemoMode.IsDemo(previous.BaseUrl) && !DemoMode.IsDemo(updated.BaseUrl))
+        {
+            ClearSuspended(updated);
+        }
+
         _snapshot = updated;
         _pristine = false;
         _pendingChanges = true;
@@ -131,7 +161,8 @@ public sealed partial class AppSettingsService : IAppSettingsService
             if (wrapper.SchemaVersion is < 1 or > 3) throw new JsonException("Unsupported settings version.");
             var settings = wrapper.AppSettings ?? throw new JsonException("Missing settings.");
             if (settings.CachedTickets?.Any(ticket => ticket is null) == true ||
-                settings.TimeEntryCustomFieldDefaults?.Any(field => field is null) == true)
+                settings.TimeEntryCustomFieldDefaults?.Any(field => field is null) == true ||
+                settings.SuspendedTimeEntryCustomFieldDefaults?.Any(field => field is null) == true)
                 throw new JsonException("Invalid settings collection.");
             var secret = HydrateApiKey(wrapper);
             var loaded = Normalize(settings);
@@ -245,6 +276,10 @@ public sealed partial class AppSettingsService : IAppSettingsService
                 if (_secretStore is not null)
                 {
                     // Store the key before the document references it; the old entry stays until the swap succeeded.
+                    // The parked demo key uses a fixed account so CleanupSecrets cannot drop it with the old identity.
+                    if (!string.IsNullOrEmpty(snapshot.SuspendedApiKey)) InvokeSecretStore(store => store.Set(SuspendedApiKeySecret, snapshot.SuspendedApiKey));
+                    else InvokeSecretStore(store => store.Remove(SuspendedApiKeySecret));
+                    smallSettings.SuspendedApiKey = string.Empty;
                     if (!string.IsNullOrEmpty(snapshot.ApiKey)) InvokeSecretStore(store => store.Set(ApiKeySecretPrefix + identity, snapshot.ApiKey));
                     smallSettings.ApiKey = string.Empty;
                 }
@@ -374,6 +409,7 @@ public sealed partial class AppSettingsService : IAppSettingsService
     {
         if (_secretStore is null || wrapper.AppSettings is not { } settings) return SecretState.NotUsed;
         _committedSecretIdentity = wrapper.ConnectionIdentity;
+        HydrateSuspendedApiKey(settings);
         if (!string.IsNullOrEmpty(settings.ApiKey)) return SecretState.FromPlaintext;
         if (wrapper.ConnectionIdentity is not { } identity) return SecretState.NotUsed;
         var stored = InvokeSecretStore(store => store.Get(ApiKeySecretPrefix + identity));
@@ -385,6 +421,33 @@ public sealed partial class AppSettingsService : IAppSettingsService
 
         // A document without a key is consistent if it was written for an empty key.
         return identity == ConnectionIdentity.Get(settings.BaseUrl, string.Empty) ? SecretState.NotUsed : SecretState.Missing;
+    }
+
+    private void HydrateSuspendedApiKey(AppSettings settings)
+    {
+        if (!string.IsNullOrEmpty(settings.SuspendedApiKey)) return;
+        var stored = InvokeSecretStore(store => store.Get(SuspendedApiKeySecret));
+        if (!string.IsNullOrEmpty(stored)) settings.SuspendedApiKey = stored;
+    }
+
+    private static bool IsSwitchToDemo(AppSettings previous, AppSettings updated) =>
+        DemoMode.IsDemo(updated.BaseUrl)
+        && !DemoMode.IsDemo(previous.BaseUrl)
+        && (!string.IsNullOrWhiteSpace(previous.BaseUrl) || !string.IsNullOrEmpty(previous.ApiKey));
+
+    private static bool IsRestoringSuspended(AppSettings previous, AppSettings updated) =>
+        DemoMode.IsDemo(previous.BaseUrl)
+        && !DemoMode.IsDemo(updated.BaseUrl)
+        && (!string.IsNullOrWhiteSpace(previous.SuspendedBaseUrl) || !string.IsNullOrEmpty(previous.SuspendedApiKey))
+        && Identity(updated) == ConnectionIdentity.Get(previous.SuspendedBaseUrl, previous.SuspendedApiKey);
+
+    private static void ClearSuspended(AppSettings settings)
+    {
+        settings.SuspendedBaseUrl = string.Empty;
+        settings.SuspendedApiKey = string.Empty;
+        settings.SuspendedFavoriteTicketIds = [];
+        settings.SuspendedLastLoadedTicketIds = [];
+        settings.SuspendedTimeEntryCustomFieldDefaults = [];
     }
 
     private void CleanupSecrets(string identity, bool keyIsEmpty)
@@ -470,6 +533,11 @@ public sealed partial class AppSettingsService : IAppSettingsService
     {
         BaseUrl = settings.BaseUrl?.Trim() ?? string.Empty,
         ApiKey = settings.ApiKey ?? string.Empty,
+        SuspendedBaseUrl = settings.SuspendedBaseUrl?.Trim() ?? string.Empty,
+        SuspendedApiKey = settings.SuspendedApiKey ?? string.Empty,
+        SuspendedFavoriteTicketIds = [.. settings.SuspendedFavoriteTicketIds ?? []],
+        SuspendedLastLoadedTicketIds = [.. settings.SuspendedLastLoadedTicketIds ?? []],
+        SuspendedTimeEntryCustomFieldDefaults = CloneCustomFieldDefaults(settings.SuspendedTimeEntryCustomFieldDefaults),
         IsDarkMode = settings.IsDarkMode,
         CachedTickets = (settings.CachedTickets ?? []).Select(CloneTicket).ToList(),
         FavoriteTicketIds = [.. settings.FavoriteTicketIds ?? []],
@@ -480,7 +548,7 @@ public sealed partial class AppSettingsService : IAppSettingsService
         TicketLoadStatusName = settings.TicketLoadStatusName,
         TicketLoadIncludeTimeEntryTickets = settings.TicketLoadIncludeTimeEntryTickets,
         TicketLoadTimeEntryLookbackMonths = TicketLoadFilterDefaults.NormalizeTimeEntryLookbackMonths(settings.TicketLoadTimeEntryLookbackMonths),
-        TimeEntryCustomFieldDefaults = (settings.TimeEntryCustomFieldDefaults ?? []).Select(f => new TimeEntryCustomFieldDefault { Id = f.Id, Name = f.Name, Value = f.Value }).ToList(),
+        TimeEntryCustomFieldDefaults = CloneCustomFieldDefaults(settings.TimeEntryCustomFieldDefaults),
         WeeklyTargetHours = WorkTargets.NormalizeWeeklyTargetHours(settings.WeeklyTargetHours),
         DefaultActivityName = string.IsNullOrWhiteSpace(settings.DefaultActivityName) ? null : settings.DefaultActivityName.Trim()
     };
@@ -492,6 +560,9 @@ public sealed partial class AppSettingsService : IAppSettingsService
         Priority = CloneEntity(issue.Priority), Tracker = CloneEntity(issue.Tracker), Assigned_To = CloneEntity(issue.Assigned_To),
         Due_Date = issue.Due_Date, LastTimeEntryOn = issue.LastTimeEntryOn
     };
+    private static List<TimeEntryCustomFieldDefault> CloneCustomFieldDefaults(List<TimeEntryCustomFieldDefault>? fields) =>
+        (fields ?? []).Select(f => new TimeEntryCustomFieldDefault { Id = f.Id, Name = f.Name, Value = f.Value }).ToList();
+
     private static NamedEntityDto? CloneEntity(NamedEntityDto? entity) => entity is null ? null : new() { Id = entity.Id, Name = entity.Name };
     private static bool EntityEqual(NamedEntityDto? left, NamedEntityDto? right) => left?.Id == right?.Id && left?.Name == right?.Name;
     private static bool TicketsEqual(List<IssueDto> left, List<IssueDto> right) => left.Count == right.Count && left.Zip(right).All(pair =>

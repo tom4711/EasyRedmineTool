@@ -85,7 +85,8 @@ Für eine öffentliche App-Store-Veröffentlichung verlangt Apple zur Prüfung e
 eingebauten **Demo-Modus**: In den Einstellungen tippt man auf „Demo starten“ (oder trägt als Adresse `demo` bzw.
 `https://demo.invalid` und als API-Schlüssel `demo` ein). Die App zeigt dann Beispiel-Tickets und Zeiteinträge, und
 Buchungen funktionieren wie gewohnt. Nichts davon geht an einen Server; Buchungen bleiben bis zum Schließen der App
-erhalten. Umgesetzt in `DemoRedmineApiClient` (Core), den `DemoAwareRedmineApiClient` für die Demo-Adresse statt des
+erhalten. War schon eine Verbindung gespeichert, bleibt sie auf dem Gerät und lässt sich mit
+„Vorherige Verbindung wiederherstellen“ zurückholen. Umgesetzt in `DemoRedmineApiClient` (Core), den `DemoAwareRedmineApiClient` für die Demo-Adresse statt des
 echten Clients verwendet.
 
 Vorschlag für die App-Review-Informationen in App Store Connect (Anmeldung erforderlich: aus; Notizen):
