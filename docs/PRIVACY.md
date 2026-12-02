@@ -30,4 +30,4 @@ Redmine-Server ist dessen Betreiber verantwortlich.
 ## Kontakt
 
 Thomas Menzl – Fragen und Hinweise bitte über
-[GitHub Issues](https://github.com/tom4711/EasyRedmineTool/issues).
+[GitHub Issues](https://github.com/tom4711/TimeTrackerForRedmine/issues).

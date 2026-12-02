@@ -1,6 +1,6 @@
 # Time Tracker for Redmine
 
-[![CI](https://github.com/tom4711/EasyRedmineTool/actions/workflows/ci.yml/badge.svg)](https://github.com/tom4711/EasyRedmineTool/actions/workflows/ci.yml)
+[![CI](https://github.com/tom4711/TimeTrackerForRedmine/actions/workflows/ci.yml/badge.svg)](https://github.com/tom4711/TimeTrackerForRedmine/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.0.4-7C3AED?logo=avalonia&logoColor=white)](https://avaloniaui.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -8,7 +8,7 @@
 
 Desktop-Anwendung (macOS, Windows, Linux) und iPhone-App für **Redmine**: offene Tickets verwalten, Zeiteinträge schnell buchen und Arbeitszeiten auswerten — ohne Browser-Tab-Chaos. Funktioniert auch mit Easy-Redmine-Servern.
 
-> Früher hieß das Projekt *EasyRedmineTool*. Das Repository behält vorerst diesen Namen, ebenso die Einstellungsordner (siehe [Konfiguration](#konfiguration)), damit bestehende Installationen ihre Daten behalten.
+> Früher hieß das Projekt *EasyRedmineTool*. Alte GitHub-Links leiten automatisch hierher weiter. Projekt- und Einstellungsordner behalten den alten Namen (siehe [Konfiguration](#konfiguration)), damit bestehende Installationen ihre Daten behalten.
 
 > **Hinweis:** API-Schlüssel und Einstellungen werden ausschließlich lokal im Benutzerverzeichnis gespeichert. Niemals Zugangsdaten in Code oder Git committen.
 
@@ -65,8 +65,8 @@ Schlanke iOS-App zum Buchen von Favoriten unterwegs, mit API-Schlüssel im Schl�
 ## Schnellstart (Entwicklung)
 
 ```bash
-git clone https://github.com/tom4711/EasyRedmineTool.git
-cd EasyRedmineTool
+git clone https://github.com/tom4711/TimeTrackerForRedmine.git
+cd TimeTrackerForRedmine
 git checkout develop
 
 dotnet restore EasyRedmineTool.slnx
@@ -225,7 +225,7 @@ chmod +x TimeTrackerForRedmine/EasyRedmineTool.Desktop
 
 ## Support
 
-Fragen, Fehler und Wünsche bitte als [GitHub-Issue](https://github.com/tom4711/EasyRedmineTool/issues) melden. Das gilt für die Desktop-App und die iPhone-App. Bitte gib dabei die App-Version, das Betriebssystem und die Schritte an, die zum Fehler führen. API-Schlüssel oder andere Zugangsdaten bitte nie in ein Issue schreiben.
+Fragen, Fehler und Wünsche bitte als [GitHub-Issue](https://github.com/tom4711/TimeTrackerForRedmine/issues) melden. Das gilt für die Desktop-App und die iPhone-App. Bitte gib dabei die App-Version, das Betriebssystem und die Schritte an, die zum Fehler führen. API-Schlüssel oder andere Zugangsdaten bitte nie in ein Issue schreiben.
 
 ---
 
