@@ -52,6 +52,7 @@ public static class UiLanguages
         Current = ForId(languageId);
         CultureInfo.CurrentCulture = Current.Culture;
         CultureInfo.CurrentUICulture = Current.Culture;
+        UiText.Instance.Notify();
     }
 
     internal static UiLanguage ForId(string? languageId) =>

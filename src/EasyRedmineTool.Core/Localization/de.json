@@ -1,0 +1,11 @@
+{
+  "startup.loading": "Einstellungen werden geladen …",
+  "startup.initFailed.desktop": "Die Anwendung konnte nicht initialisiert werden. Bitte prüfen Sie den Zugriff auf die lokalen Einstellungen.",
+  "startup.initFailed.mobile": "Die App konnte nicht gestartet werden. Bitte prüfen Sie den freien Speicher und starten Sie die App neu.",
+  "startup.persist.title": "Einstellungen nicht gespeichert",
+  "startup.persist.body": "Die letzten Einstellungen konnten nicht gespeichert werden. Sie können es erneut versuchen oder die Anwendung jetzt beenden.",
+  "startup.persist.retry": "Erneut versuchen",
+  "startup.persist.quit": "Trotzdem beenden",
+  "settings.language": "Sprache",
+  "week.label": "KW {0}"
+}

@@ -1,0 +1,11 @@
+{
+  "startup.loading": "Loading settings…",
+  "startup.initFailed.desktop": "The application could not be initialized. Check access to the local settings.",
+  "startup.initFailed.mobile": "The app could not start. Check the available storage and start the app again.",
+  "startup.persist.title": "Settings not saved",
+  "startup.persist.body": "The latest settings could not be saved. You can try again or quit the application now.",
+  "startup.persist.retry": "Try again",
+  "startup.persist.quit": "Quit anyway",
+  "settings.language": "Language",
+  "week.label": "W {0}"
+}
