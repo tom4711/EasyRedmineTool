@@ -201,8 +201,10 @@ public sealed class MobileShellTests
     private static void AssertOnlyVisible<TView>(MainView view) where TView : Control
     {
         Control[] pages = [.. view.GetVisualDescendants().OfType<UserControl>().Where(c => c is BookView or TodayView or TicketsView or SettingsView)];
-        Assert.Equal(4, pages.Length);
-        Assert.All(pages, page => Assert.Equal(page is TView, page.IsVisible));
+        // Only the selected page is in the visual tree, so no other page can be drawn on top of it.
+        var page = Assert.Single(pages);
+        Assert.IsType<TView>(page);
+        Assert.True(page.IsEffectivelyVisible);
     }
 
     private static void AssertVisible<TView>(MainView view) where TView : Control =>

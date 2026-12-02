@@ -61,6 +61,10 @@ xcrun devicectl device process launch --device <Geräte-ID> com.tom4711.easyredm
 Das Wildcard-Profil „iOS Team Provisioning Profile: *“, das Xcode für das eigene Team anlegt, reicht für Entwicklungsbuilds;
 eine eigene App-ID ist dafür nicht nötig.
 
+Stürzt die App direkt nach dem Start ab und meldet die Konsole „Failed to load AOT module … cannot be found or it is out
+of date“, liegen im Ausgabeordner noch AOT-Dateien eines älteren Builds. Dann `src/EasyRedmineTool.iOS/bin/Debug/net10.0-ios/ios-arm64`
+und `src/EasyRedmineTool.iOS/obj/Debug/net10.0-ios/ios-arm64` löschen und neu bauen.
+
 ## TestFlight
 
 1. In App Store Connect eine App mit derselben Bundle-ID anlegen.

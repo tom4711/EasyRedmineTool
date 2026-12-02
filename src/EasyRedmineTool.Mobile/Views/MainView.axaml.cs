@@ -7,9 +7,20 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
+using EasyRedmineTool.Mobile.ViewModels;
+
+using System.ComponentModel;
+
 public partial class MainView : UserControl
 {
     private IInsetsManager? _insets;
+    private MobileShellViewModel? _shell;
+
+    // One instance per page, created on first use and kept so that scroll position and input survive tab switches.
+    private BookView? _bookView;
+    private TodayView? _todayView;
+    private TicketsView? _ticketsView;
+    private SettingsView? _settingsView;
 
     public MainView()
     {
@@ -29,6 +40,43 @@ public partial class MainView : UserControl
     private void DismissKeyboard()
     {
         if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox) Focus();
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        if (_shell is not null) _shell.PropertyChanged -= OnShellPropertyChanged;
+        _shell = DataContext as MobileShellViewModel;
+        if (_shell is not null) _shell.PropertyChanged += OnShellPropertyChanged;
+        ShowSelectedPage();
+        base.OnDataContextChanged(e);
+    }
+
+    private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MobileShellViewModel.SelectedTab) or null) ShowSelectedPage();
+    }
+
+    private void ShowSelectedPage()
+    {
+        if (_shell is null)
+        {
+            Pages.Content = null;
+            return;
+        }
+
+        Control page = _shell.SelectedTab switch
+        {
+            MobileTab.Book => _bookView ??= new BookView(),
+            MobileTab.Today => _todayView ??= new TodayView(),
+            MobileTab.Tickets => _ticketsView ??= new TicketsView(),
+            _ => _settingsView ??= new SettingsView()
+        };
+        if (ReferenceEquals(Pages.Content, page)) return;
+
+        // A text field on the page being left would otherwise keep focus (and the keyboard) while detached.
+        DismissKeyboard();
+        Pages.Content = page;
+        Console.WriteLine($"[EasyRedmineTool] Tab: {_shell.SelectedTab} -> {page.GetType().Name}");
     }
 
     public void ShowStartupError(string message) => StartupMessage.Text = message;

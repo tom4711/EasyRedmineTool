@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:EasyRedmineTool.Mobile.ViewModels"
-             xmlns:views="using:EasyRedmineTool.Mobile.Views"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="EasyRedmineTool.Mobile.Views.MainView"
              x:DataType="vm:MobileShellViewModel"
@@ -45,12 +44,10 @@
       </Border>
 
       <!-- Pages -->
-      <Panel Grid.Row="2" x:Name="Pages">
-        <views:BookView IsVisible="{Binding IsBookTab}" />
-        <views:TodayView IsVisible="{Binding IsTodayTab}" />
-        <views:TicketsView IsVisible="{Binding IsTicketsTab}" />
-        <views:SettingsView IsVisible="{Binding IsSettingsTab}" />
-      </Panel>
+      <!-- Holds only the selected page (set in MainView.axaml.cs): pages that are not shown are not in the
+           visual tree at all, so nothing of a previous page can stay on screen or keep text focus. -->
+      <ContentControl Grid.Row="2" x:Name="Pages"
+                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
 
       <!-- Bottom tab bar -->
       <Border Grid.Row="3" Classes="tab-bar" x:Name="TabBar">
