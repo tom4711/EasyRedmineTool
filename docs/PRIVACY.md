@@ -1,8 +1,8 @@
-# Datenschutzerklärung – EasyRedmineTool (iOS, macOS, Windows, Linux)
+# Datenschutzerklärung – Time Tracker for Redmine (iOS, macOS, Windows, Linux)
 
 Stand: 2. Dezember 2026
 
-EasyRedmineTool ist ein Werkzeug, mit dem du Zeiten in **deinem eigenen** Redmine- bzw. Easy-Redmine-Server buchst.
+Time Tracker for Redmine ist ein Werkzeug, mit dem du Zeiten in **deinem eigenen** Redmine- bzw. Easy-Redmine-Server buchst.
 
 ## Welche Daten verarbeitet die App?
 
