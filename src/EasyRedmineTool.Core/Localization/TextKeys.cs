@@ -53,4 +53,15 @@ public static class TextKeys
     public const string ConnectionError = "connection.error";
     public const string PersistenceLoadFailed = "persistence.loadFailed";
     public const string PersistenceSaveFailed = "persistence.saveFailed";
+    public const string SettingsConnectionShort = "settings.connectionShort";
+    public const string SettingsAddress = "settings.address";
+    public const string SettingsApiKeyHintMobile = "settings.apiKeyHint.mobile";
+    public const string SettingsDemo = "settings.demo";
+    public const string SettingsDemoIdle = "settings.demo.idle";
+    public const string SettingsDemoActiveRestorable = "settings.demo.activeRestorable";
+    public const string SettingsDemoActiveOnly = "settings.demo.activeOnly";
+    public const string SettingsDemoStart = "settings.demo.start";
+    public const string SettingsDemoRestore = "settings.demo.restore";
+    public const string SettingsWorkTime = "settings.workTime";
+    public const string SettingsWeeklyTargetHours = "settings.weeklyTargetHours";
 }

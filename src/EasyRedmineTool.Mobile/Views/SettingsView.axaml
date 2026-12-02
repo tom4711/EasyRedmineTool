@@ -3,6 +3,7 @@
              xmlns:vm="using:EasyRedmineTool.Mobile.ViewModels"
              xmlns:core="using:EasyRedmineTool.Core.ViewModels"
              xmlns:loc="using:EasyRedmineTool.Core.Localization"
+             xmlns:conv="using:EasyRedmineTool.Mobile.Converters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="EasyRedmineTool.Mobile.Views.SettingsView"
              x:DataType="vm:MobileShellViewModel">
@@ -26,16 +27,16 @@
         <Border Classes="card" Padding="16">
           <StackPanel Spacing="12">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="card-title" Text="Verbindung" VerticalAlignment="Center" />
+              <TextBlock Classes="card-title" Text="{Binding [settings.connectionShort], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
               <TextBlock Grid.Column="1" Classes="caption" FontWeight="SemiBold"
                          Text="{Binding ConnectionStateLabel}" IsVisible="{Binding HasConnectionState}" />
             </Grid>
             <StackPanel Spacing="6">
-              <TextBlock Classes="form-label" Text="Redmine-Adresse" />
+              <TextBlock Classes="form-label" Text="{Binding [settings.address], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <TextBox Text="{Binding BaseUrl}" PlaceholderText="https://redmine.example.com/" TextInputOptions.ContentType="Url" />
             </StackPanel>
             <StackPanel Spacing="6">
-              <TextBlock Classes="form-label" Text="API-Schlüssel" />
+              <TextBlock Classes="form-label" Text="{Binding [settings.apiKey], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <TextBox Text="{Binding ApiKey}" PasswordChar="{Binding ApiKeyPasswordChar}" TextInputOptions.ContentType="Password">
                 <TextBox.InnerRightContent>
                   <Button Classes="ghost icon-button"
@@ -48,15 +49,15 @@
                   </Button>
                 </TextBox.InnerRightContent>
               </TextBox>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Text="Zu finden in Redmine unter „Mein Konto“ → „API-Zugriffsschlüssel“." />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding [settings.apiKeyHint.mobile], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             </StackPanel>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
               <Button Grid.Column="0" Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                      Content="Verbindung testen"
+                      Content="{Binding [settings.testConnection], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                       IsEnabled="{Binding !IsBusy}"
                       Command="{Binding TestConnectionCommand}" />
               <Button Grid.Column="1" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                      Content="Speichern"
+                      Content="{Binding [settings.save], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                       Command="{Binding SaveSettingsCommand}" />
             </Grid>
             <TextBlock Classes="caption" Text="{Binding SaveStatusMessage}" TextWrapping="Wrap"
@@ -72,20 +73,20 @@
 
         <Border Classes="card" Padding="16">
           <StackPanel Spacing="12">
-            <TextBlock Classes="card-title" Text="Demo" />
+            <TextBlock Classes="card-title" Text="{Binding [settings.demo], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding !IsDemoActive}"
-                       Text="Noch kein Redmine zur Hand? Die Demo zeigt die App mit Beispiel-Tickets und Zeiteinträgen. Eine gespeicherte Verbindung bleibt auf diesem Gerät und lässt sich danach wiederherstellen." />
+                       Text="{Binding [settings.demo.idle], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding CanRestorePreviousConnection}"
-                       Text="Die Demo ist aktiv. Buchungen bleiben bis zum Schließen der App erhalten und werden an keinen Server gesendet. Die vorherige Verbindung liegt noch auf diesem Gerät." />
+                       Text="{Binding [settings.demo.activeRestorable], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding IsDemoWithoutPreviousConnection}"
-                       Text="Die Demo ist aktiv. Buchungen bleiben bis zum Schließen der App erhalten und werden an keinen Server gesendet. Für Ihr eigenes Redmine tragen Sie oben Adresse und API-Schlüssel ein und speichern." />
+                       Text="{Binding [settings.demo.activeOnly], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <Button Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                    Content="Demo starten"
+                    Content="{Binding [settings.demo.start], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                     IsVisible="{Binding !IsDemoActive}"
                     IsEnabled="{Binding !IsBusy}"
                     Command="{Binding UseDemoCommand}" />
             <Button Classes="secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                    Content="Vorherige Verbindung wiederherstellen"
+                    Content="{Binding [settings.demo.restore], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                     IsVisible="{Binding CanRestorePreviousConnection}"
                     IsEnabled="{Binding !IsBusy}"
                     Command="{Binding RestorePreviousConnectionCommand}" />
@@ -94,17 +95,23 @@
 
         <Border Classes="card" Padding="16">
           <StackPanel Spacing="12">
-            <TextBlock Classes="card-title" Text="Arbeitszeit" />
+            <TextBlock Classes="card-title" Text="{Binding [settings.workTime], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <StackPanel Spacing="6">
-              <TextBlock Classes="form-label" Text="Wochenziel (Stunden)" />
+              <TextBlock Classes="form-label" Text="{Binding [settings.weeklyTargetHours], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <NumericUpDown Value="{Binding WeeklyTargetHours}" Minimum="1" Maximum="80" Increment="1" FormatString="0.##" />
               <TextBlock Classes="caption" Text="{Binding DailyTargetHint}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Spacing="6">
-              <TextBlock Classes="form-label" Text="Standard-Aktivität" />
+              <TextBlock Classes="form-label" Text="{Binding [settings.defaultActivity], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding DefaultActivityOptions}"
-                        SelectedItem="{Binding SelectedDefaultActivity}" />
+                        SelectedItem="{Binding SelectedDefaultActivity}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding ., Converter={x:Static conv:ActivityOptionLabelConverter.Instance}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
             </StackPanel>
           </StackPanel>
         </Border>

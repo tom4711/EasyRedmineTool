@@ -27,6 +27,10 @@ public sealed class LocalizedViewTests
         AssertCatalogued("src/EasyRedmineTool.Desktop/Views/SettingsView.axaml");
 
     [Fact]
+    public void Settings_mobile_view_has_no_hardcoded_ui_strings() =>
+        AssertCatalogued("src/EasyRedmineTool.Mobile/Views/SettingsView.axaml");
+
+    [Fact]
     public void Settings_view_model_has_no_hardcoded_ui_strings() =>
         AssertCatalogued("src/EasyRedmineTool.Core/ViewModels/SettingsViewModel.cs");
 

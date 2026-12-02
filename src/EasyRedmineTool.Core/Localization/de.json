@@ -49,5 +49,16 @@
   "connection.success": "Verbindung erfolgreich.",
   "connection.error": "Fehler: {0}",
   "persistence.loadFailed": "Einstellungen konnten nicht geladen werden. Die Originaldateien bleiben erhalten; Speichern ist bis zur Wiederherstellung gesperrt.",
-  "persistence.saveFailed": "Einstellungen konnten nicht gespeichert werden. Änderungen sind nur in dieser Sitzung verfügbar."
+  "persistence.saveFailed": "Einstellungen konnten nicht gespeichert werden. Änderungen sind nur in dieser Sitzung verfügbar.",
+  "settings.connectionShort": "Verbindung",
+  "settings.address": "Redmine-Adresse",
+  "settings.apiKeyHint.mobile": "Zu finden in Redmine unter „Mein Konto“ → „API-Zugriffsschlüssel“.",
+  "settings.demo": "Demo",
+  "settings.demo.idle": "Noch kein Redmine zur Hand? Die Demo zeigt die App mit Beispiel-Tickets und Zeiteinträgen. Eine gespeicherte Verbindung bleibt auf diesem Gerät und lässt sich danach wiederherstellen.",
+  "settings.demo.activeRestorable": "Die Demo ist aktiv. Buchungen bleiben bis zum Schließen der App erhalten und werden an keinen Server gesendet. Die vorherige Verbindung liegt noch auf diesem Gerät.",
+  "settings.demo.activeOnly": "Die Demo ist aktiv. Buchungen bleiben bis zum Schließen der App erhalten und werden an keinen Server gesendet. Für Ihr eigenes Redmine tragen Sie oben Adresse und API-Schlüssel ein und speichern.",
+  "settings.demo.start": "Demo starten",
+  "settings.demo.restore": "Vorherige Verbindung wiederherstellen",
+  "settings.workTime": "Arbeitszeit",
+  "settings.weeklyTargetHours": "Wochenziel (Stunden)"
 }

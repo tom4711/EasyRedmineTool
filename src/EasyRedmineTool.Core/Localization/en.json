@@ -49,5 +49,16 @@
   "connection.success": "Connection successful.",
   "connection.error": "Error: {0}",
   "persistence.loadFailed": "Settings could not be loaded. The original files are unchanged; saving stays blocked until they are restored.",
-  "persistence.saveFailed": "Settings could not be saved. Changes are available only in this session."
+  "persistence.saveFailed": "Settings could not be saved. Changes are available only in this session.",
+  "settings.connectionShort": "Connection",
+  "settings.address": "Redmine address",
+  "settings.apiKeyHint.mobile": "Find it in Redmine under “My account” → “API access key”.",
+  "settings.demo": "Demo",
+  "settings.demo.idle": "No Redmine server to hand? The demo shows the app with sample tickets and time entries. A saved connection stays on this device and can be restored afterwards.",
+  "settings.demo.activeRestorable": "The demo is on. Bookings stay on this device until you close the app and are not sent to a server. The previous connection is still on this device.",
+  "settings.demo.activeOnly": "The demo is on. Bookings stay on this device until you close the app and are not sent to a server. To use your own Redmine, enter the address and API key above and save.",
+  "settings.demo.start": "Start demo",
+  "settings.demo.restore": "Restore previous connection",
+  "settings.workTime": "Working time",
+  "settings.weeklyTargetHours": "Weekly target (hours)"
 }
