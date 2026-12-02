@@ -11,9 +11,9 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>EasyRedmineTool</string>
+	<string>Time Tracker</string>
 	<key>CFBundleDisplayName</key>
-	<string>EasyRedmineTool</string>
+	<string>Time Tracker for Redmine</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>

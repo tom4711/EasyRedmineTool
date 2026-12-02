@@ -12,6 +12,7 @@ using Security;
 /// </summary>
 internal sealed class KeychainSecretStore : ISecretStore
 {
+    // Keychain service name, kept at the pre-rebrand name so stored API keys survive the update.
     private const string Service = "EasyRedmineTool";
 
     public string? Get(string key)

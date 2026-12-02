@@ -12,7 +12,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
 
-    <ApplicationTitle>EasyRedmine</ApplicationTitle>
+    <ApplicationTitle>Time Tracker</ApplicationTitle>
     <!-- Change to the bundle ID registered in your Apple Developer account. -->
     <ApplicationId>com.tom4711.easyredminetool</ApplicationId>
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
