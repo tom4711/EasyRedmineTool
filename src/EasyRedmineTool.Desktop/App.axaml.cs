@@ -7,6 +7,7 @@ using Avalonia.Markup.Xaml;
 
 using Avalonia.Platform;
 
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Services.Interfaces;
 using EasyRedmineTool.Desktop.DependencyInjection;
 using EasyRedmineTool.Desktop.Platform;
@@ -16,6 +17,7 @@ using EasyRedmineTool.Desktop.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -39,10 +41,11 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            UiLanguages.Apply(UiLanguages.Resolve(CultureInfo.CurrentUICulture, null), persist: false, settings: null);
             var settings = Services.GetRequiredService<IAppSettingsService>();
             var window = new MainWindow();
             var content = window.Content;
-            window.Content = new TextBlock { Text = "Einstellungen werden geladen …", Margin = new Thickness(24) };
+            window.Content = new TextBlock { Text = UiText.Instance[TextKeys.StartupLoading], Margin = new Thickness(24) };
             desktop.MainWindow = window;
             _ = InitializeDesktopAsync(window, content, settings);
             desktop.ShutdownRequested += (_, e) =>
@@ -67,6 +70,9 @@ public partial class App : Application
         {
             await settings.InitializeAsync();
             if (_shutdownRequested) return;
+            var saved = settings.Load().UiLanguage;
+            var resolved = UiLanguages.Resolve(CultureInfo.CurrentUICulture, saved);
+            UiLanguages.Apply(resolved, persist: !string.Equals(saved, resolved, StringComparison.Ordinal), settings);
             window.DataContext = Services!.GetRequiredService<MainWindowViewModel>();
             window.Content = content;
         }
@@ -74,7 +80,7 @@ public partial class App : Application
         {
             window.Content = new TextBlock
             {
-                Text = "Die Anwendung konnte nicht initialisiert werden. Bitte prüfen Sie den Zugriff auf die lokalen Einstellungen.",
+                Text = UiText.Instance[TextKeys.StartupInitFailedDesktop],
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(24)
             };
         }
@@ -120,7 +126,7 @@ public partial class App : Application
 
         var dialog = new Window
         {
-            Title = "Einstellungen nicht gespeichert",
+            Title = UiText.Instance[TextKeys.StartupPersistTitle],
             Width = 440,
             SizeToContent = SizeToContent.Height,
             CanResize = false,
@@ -132,9 +138,9 @@ public partial class App : Application
             Spacing = 8,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
         };
-        var retry = new Button { Content = "Erneut versuchen" };
+        var retry = new Button { Content = UiText.Instance[TextKeys.StartupRetry] };
         retry.Click += (_, _) => dialog.Close(true);
-        var exit = new Button { Content = "Trotzdem beenden" };
+        var exit = new Button { Content = UiText.Instance[TextKeys.StartupQuitAnyway] };
         exit.Click += (_, _) => dialog.Close(false);
         buttons.Children.Add(retry);
         buttons.Children.Add(exit);
@@ -146,7 +152,7 @@ public partial class App : Application
             {
                 new TextBlock
                 {
-                    Text = "Die letzten Einstellungen konnten nicht gespeichert werden. Sie können es erneut versuchen oder die Anwendung jetzt beenden.",
+                    Text = UiText.Instance[TextKeys.StartupPersistBody],
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap
                 },
                 buttons
