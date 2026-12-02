@@ -1,6 +1,7 @@
 namespace EasyRedmineTool.Tests;
 
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -36,7 +37,7 @@ public class TicketListViewModelTests
         Assert.Equal(2, viewModel.Tickets.Count);
         Assert.Single(viewModel.FilteredTickets);
         Assert.Equal(20, viewModel.FilteredTickets[0].Ticket.Id);
-        Assert.Equal("1 von 2 Tickets", viewModel.ListScopeSummary);
+        Assert.Equal(UiText.Instance.Get(TextKeys.TicketsScopeFiltered, 1, 2), viewModel.ListScopeSummary);
 
         viewModel.TicketFilterText = "10";
 
@@ -54,7 +55,7 @@ public class TicketListViewModelTests
 
         Assert.Equal(2, viewModel.FilteredTickets.Count);
         Assert.Contains(viewModel.FilteredTickets, ticket => ticket.Ticket.Id == 20 && ticket.IsFavorite);
-        Assert.Equal("2 Tickets", viewModel.ListScopeSummary);
+        Assert.Equal(UiText.Instance.Get(TextKeys.TicketsScopeMany, 2), viewModel.ListScopeSummary);
     }
 
     [Fact]
@@ -74,7 +75,7 @@ public class TicketListViewModelTests
         viewModel.TicketFilterText = "missing";
 
         Assert.Empty(viewModel.FilteredTickets);
-        Assert.Equal("0 von 1 Tickets", viewModel.ListScopeSummary);
+        Assert.Equal(UiText.Instance.Get(TextKeys.TicketsScopeFiltered, 0, 1), viewModel.ListScopeSummary);
 
         viewModel.TicketFilterText = "30";
 
@@ -104,7 +105,7 @@ public class TicketListViewModelTests
 
         Assert.Empty(viewModel.Tickets);
         Assert.Empty(viewModel.FilteredTickets);
-        Assert.Equal("Keine Tickets geladen", viewModel.ListScopeSummary);
+        Assert.Equal(UiText.Instance[TextKeys.TicketsScopeNone], viewModel.ListScopeSummary);
         Assert.Contains("API down", viewModel.StatusMessage, StringComparison.Ordinal);
     }
 
@@ -129,7 +130,12 @@ public class TicketListViewModelTests
 
         Assert.Single(viewModel.Tickets);
         Assert.Equal(10, viewModel.Tickets[0].Ticket.Id);
-        Assert.Contains("1 Ticket(s) geladen", viewModel.StatusMessage, StringComparison.Ordinal);
+        var filterSummary = UiText.Instance.Get(
+            TextKeys.TicketsFilterSummary,
+            $"{UiText.Instance[TextKeys.TicketsFilterAssigneeMe]}, {UiText.Instance[TextKeys.TicketsFilterStatusOpen]}");
+        Assert.Equal(
+            UiText.Instance.Get(TextKeys.TicketsStatusLoadedFilterOne, 1, filterSummary),
+            viewModel.StatusMessage);
         Assert.False(viewModel.IsBusy);
     }
 
@@ -154,7 +160,7 @@ public class TicketListViewModelTests
         Assert.Single(viewModel.Tickets);
         Assert.Equal(42, viewModel.Tickets[0].Ticket.Id);
         Assert.Equal(string.Empty, viewModel.TicketIdToAdd);
-        Assert.Contains("#42 wurde hinzugefügt", viewModel.StatusMessage, StringComparison.Ordinal);
+        Assert.Equal(UiText.Instance.Get(TextKeys.TicketsStatusAdded, 42), viewModel.StatusMessage);
     }
 
     [Fact]
@@ -352,7 +358,7 @@ public class TicketListViewModelTests
 
         viewModel.ShowBookedTicketsCommand.Execute(null);
         Assert.Equal([2], viewModel.FilteredTickets.Select(t => t.Ticket.Id));
-        Assert.Equal("1 von 3 Tickets", viewModel.ListScopeSummary);
+        Assert.Equal(UiText.Instance.Get(TextKeys.TicketsScopeFiltered, 1, 3), viewModel.ListScopeSummary);
 
         viewModel.ToggleFavoriteForTicketCommand.Execute(viewModel.FilteredTickets[0]);
         Assert.Equal(2, viewModel.FavoriteTicketCount);
@@ -380,6 +386,52 @@ public class TicketListViewModelTests
         viewModel.BookTicketCommand.Execute(viewModel.FilteredTickets[0]);
 
         Assert.Equal(77, requested);
+    }
+
+    [Fact]
+    public async Task Status_summary_and_filter_labels_follow_the_ui_language()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret"
+        });
+        context.TicketService.NextLoadResult = new TicketListLoadResult
+        {
+            Tickets = [new IssueDto { Id = 10, Subject = "Loaded Ticket", LastTimeEntryOn = new DateTime(2026, 3, 4) }],
+            OpenTicketCount = 1,
+            TimeEntryTicketCount = 0
+        };
+
+        var viewModel = new TicketListViewModel(context.TicketService, context.SettingsService);
+        try
+        {
+            UiLanguages.Use("de");
+            await viewModel.LoadTicketsCommand.ExecuteAsync(null);
+            Assert.Contains("1 Ticket(s) geladen", viewModel.StatusMessage, StringComparison.Ordinal);
+            Assert.Equal("1 Ticket", viewModel.ListScopeSummary);
+            Assert.Equal("Mir zugewiesen", viewModel.AssigneeFilterOptions[0].Label);
+            Assert.Equal("Alle offenen", viewModel.StatusFilterOptions[1].Label);
+            Assert.Equal("04.03.2026", viewModel.Tickets[0].LastBookedShort);
+
+            var labelChanges = 0;
+            viewModel.AssigneeFilterOptions[0].PropertyChanged += (_, _) => labelChanges++;
+
+            UiLanguages.Use("en");
+
+            Assert.Contains("1 ticket loaded", viewModel.StatusMessage, StringComparison.Ordinal);
+            Assert.Equal("1 ticket", viewModel.ListScopeSummary);
+            Assert.Equal("Assigned to me", viewModel.AssigneeFilterOptions[0].Label);
+            Assert.Equal("All open", viewModel.StatusFilterOptions[1].Label);
+            Assert.Equal("4 Mar 2026", viewModel.Tickets[0].LastBookedShort);
+            Assert.Equal("Last booked: 4 Mar 2026", viewModel.Tickets[0].LastTimeEntryLabel);
+            Assert.True(labelChanges > 0);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+        }
     }
 
     private sealed class TestContext : IDisposable
