@@ -223,6 +223,12 @@ chmod +x TimeTrackerForRedmine/EasyRedmineTool.Desktop
 
 ---
 
+## Support
+
+Fragen, Fehler und Wünsche bitte als [GitHub-Issue](https://github.com/tom4711/EasyRedmineTool/issues) melden. Das gilt für die Desktop-App und die iPhone-App. Bitte gib dabei die App-Version, das Betriebssystem und die Schritte an, die zum Fehler führen. API-Schlüssel oder andere Zugangsdaten bitte nie in ein Issue schreiben.
+
+---
+
 ## Weitere Dokumentation
 
 - [Redmine Time-Entries API (Referenz)](docs/API-TimeEntries.md)
