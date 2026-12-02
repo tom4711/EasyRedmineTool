@@ -226,5 +226,6 @@
   "booking.entry.defaultsWarning": "Die Änderung ist gespeichert; lokale Vorgaben konnten nicht gespeichert werden.",
   "booking.entry.overviewWarning": "Die Änderung ist gespeichert; die Tagesübersicht konnte nicht aktualisiert werden.",
   "booking.entry.formLoadFailed": "Die Formulardaten konnten nicht geladen werden.",
-  "booking.hoursUnit": "h"
+  "booking.hoursUnit": "h",
+  "booking.hoursExample": "z. B. {0}"
 }

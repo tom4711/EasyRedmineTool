@@ -100,6 +100,40 @@ public sealed class MobileShellTests
     }
 
     [AvaloniaFact]
+    public async Task Hours_placeholder_on_booking_page_follows_the_active_language()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var uiCulture = System.Globalization.CultureInfo.CurrentUICulture;
+        UiLanguages.Use("de");
+        var (shell, _, _) = ShellFactory.Create();
+        using (shell)
+        {
+            var view = new MainView { DataContext = shell };
+            var window = new Window { Width = 393, Height = 852, Content = view };
+            window.Show();
+            try
+            {
+                shell.OpenRowCommand.Execute(shell.TimeEntries.FilteredFavoriteRows[0]);
+                await SettleAsync(window);
+                var hoursBox = view.GetVisualDescendants().OfType<TextBox>()
+                    .Single(box => box.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(box) == UiText.Instance[TextKeys.BookingHours]);
+                Assert.Equal("z. B. 1,5", hoursBox.PlaceholderText);
+
+                UiLanguages.Use("en");
+                await SettleAsync(window);
+                Assert.Equal("e.g. 1.5", hoursBox.PlaceholderText);
+            }
+            finally
+            {
+                UiLanguages.Use("de");
+                System.Globalization.CultureInfo.CurrentCulture = culture;
+                System.Globalization.CultureInfo.CurrentUICulture = uiCulture;
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Without_favorites_the_ticket_list_opens_and_booking_a_ticket_pushes_the_form()
     {
         var (shell, _, settings) = ShellFactory.Create(withFavorites: false);

@@ -226,5 +226,6 @@
   "booking.entry.defaultsWarning": "The change was saved, but local defaults could not be saved.",
   "booking.entry.overviewWarning": "The change was saved, but today’s overview could not be refreshed.",
   "booking.entry.formLoadFailed": "The form data could not be loaded.",
-  "booking.hoursUnit": "h"
+  "booking.hoursUnit": "h",
+  "booking.hoursExample": "e.g. {0}"
 }

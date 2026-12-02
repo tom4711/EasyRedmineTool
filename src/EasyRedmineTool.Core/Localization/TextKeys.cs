@@ -230,4 +230,5 @@ public static class TextKeys
     public const string BookingEntryOverviewWarning = "booking.entry.overviewWarning";
     public const string BookingEntryFormLoadFailed = "booking.entry.formLoadFailed";
     public const string BookingHoursUnit = "booking.hoursUnit";
+    public const string BookingHoursExample = "booking.hoursExample";
 }

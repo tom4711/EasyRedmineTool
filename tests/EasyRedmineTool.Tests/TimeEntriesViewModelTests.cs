@@ -330,6 +330,7 @@ public class TimeEntriesViewModelTests
             Assert.Equal(UiText.Instance[TextKeys.BookingFormLoadFailed], row.WarningMessage);
             Assert.Equal(["0,25", "0,5", "1", "2", "4", "8"], row.QuickHours);
             Assert.Equal("1,5", row.HoursPlaceholder);
+            Assert.Equal("z. B. 1,5", row.HoursExamplePlaceholder);
 
             UiLanguages.Use("en");
 
@@ -337,6 +338,7 @@ public class TimeEntriesViewModelTests
             Assert.Equal("The form data could not be loaded. Please reopen the card.", row.WarningMessage);
             Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], row.QuickHours);
             Assert.Equal("1.5", row.HoursPlaceholder);
+            Assert.Equal("e.g. 1.5", row.HoursExamplePlaceholder);
             Assert.Equal("1,5", row.Hours); // an open numeric edit field is not rewritten
 
             // A warning created in German is still removed by key after the switch.

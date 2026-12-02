@@ -205,6 +205,9 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
     /// <summary>Example value for the hours field placeholder (1,5 in German, 1.5 in English).</summary>
     public string HoursPlaceholder => UiFormats.HoursInput(1.5);
 
+    /// <summary>Prefixed example for the hours field placeholder (z. B. 1,5 in German, e.g. 1.5 in English).</summary>
+    public string HoursExamplePlaceholder => UiText.Instance.Get(TextKeys.BookingHoursExample, HoursPlaceholder);
+
     [RelayCommand]
     private void SetHours(string? value)
     {

@@ -114,7 +114,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBox Text="{Binding Hours}"
-                     PlaceholderText="{Binding HoursPlaceholder, StringFormat='z. B. {0}'}"
+                     PlaceholderText="{Binding HoursExamplePlaceholder}"
                      TextInputOptions.ContentType="Number"
                      AutomationProperties.Name="Stunden">
               <TextBox.InnerRightContent>
