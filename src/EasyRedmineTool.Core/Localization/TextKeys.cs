@@ -85,4 +85,9 @@ public static class TextKeys
     public const string ShellUpdateOpenRelease = "shell.update.openRelease";
     public const string ShellUpdateOpenFailed = "shell.update.openFailed";
     public const string ShellUpdateDismiss = "shell.update.dismiss";
+    public const string ShellLoading = "shell.loading";
+    public const string ShellBack = "shell.back";
+    public const string ShellTabBook = "shell.tab.book";
+    public const string ShellTabToday = "shell.tab.today";
+    public const string ShellProgressLabel = "shell.progress.label";
 }

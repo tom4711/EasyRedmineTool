@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Services.Interfaces;
 using EasyRedmineTool.Core.ViewModels;
 
@@ -79,16 +80,16 @@ public partial class MobileShellViewModel : ViewModelBase, IDisposable
     public bool IsListPageVisible => !IsDetailOpen;
     public bool HasPersistenceWarning => !string.IsNullOrWhiteSpace(PersistenceWarning);
 
-    public string PageTitle => IsDetailOpen ? "Zeit buchen" : SelectedTab switch
+    public string PageTitle => IsDetailOpen ? UiText.Instance[TextKeys.ShellNavBookTime] : SelectedTab switch
     {
-        MobileTab.Book => "Buchen",
-        MobileTab.Today => "Heute",
-        MobileTab.Tickets => "Tickets",
-        _ => "Einstellungen"
+        MobileTab.Book => UiText.Instance[TextKeys.ShellTabBook],
+        MobileTab.Today => UiText.Instance[TextKeys.ShellTabToday],
+        MobileTab.Tickets => UiText.Instance[TextKeys.ShellNavTickets],
+        _ => UiText.Instance[TextKeys.ShellNavSettings]
     };
 
     public string TodayProgressLabel =>
-        $"{TimeEntries.TodayBookedHoursDisplay} von {WorkTargets.FormatHours(DailyTargetHours)}";
+        UiText.Instance.Get(TextKeys.ShellProgressLabel, TimeEntries.TodayBookedHoursDisplay, WorkTargets.FormatHours(DailyTargetHours));
 
     public double TodayProgressValue => Math.Min(TimeEntries.TodayBookedHours, DailyTargetHours);
 
@@ -97,9 +98,10 @@ public partial class MobileShellViewModel : ViewModelBase, IDisposable
         get
         {
             var remaining = DailyTargetHours - TimeEntries.TodayBookedHours;
+            var entries = TimeEntries.TodayEntriesSummary;
             return remaining > 0
-                ? $"{TimeEntries.TodayEntriesSummary} · noch {WorkTargets.FormatHours(Math.Round(remaining, 2))} offen"
-                : $"{TimeEntries.TodayEntriesSummary} · Tagesziel erreicht";
+                ? UiText.Instance.Get(TextKeys.ShellProgressRemaining, entries, WorkTargets.FormatHours(Math.Round(remaining, 2)))
+                : UiText.Instance.Get(TextKeys.ShellProgressReached, entries);
         }
     }
 

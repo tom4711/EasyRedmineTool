@@ -81,5 +81,10 @@
   "shell.update.availableVersion": "Version {0} is available.",
   "shell.update.openRelease": "Open release",
   "shell.update.openFailed": "Could not open the release in the browser.",
-  "shell.update.dismiss": "Dismiss notice"
+  "shell.update.dismiss": "Dismiss notice",
+  "shell.loading": "Loading …",
+  "shell.back": "Back",
+  "shell.tab.book": "Book",
+  "shell.tab.today": "Today",
+  "shell.progress.label": "{0} of {1}"
 }

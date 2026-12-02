@@ -43,6 +43,14 @@ public sealed class LocalizedViewTests
         AssertCatalogued("src/EasyRedmineTool.Desktop/ViewModels/MainWindowViewModel.cs");
 
     [Fact]
+    public void Mobile_main_view_has_no_hardcoded_ui_strings() =>
+        AssertCatalogued("src/EasyRedmineTool.Mobile/Views/MainView.axaml");
+
+    [Fact]
+    public void Mobile_shell_view_model_has_no_hardcoded_ui_strings() =>
+        AssertCatalogued("src/EasyRedmineTool.Mobile/ViewModels/MobileShellViewModel.cs");
+
+    [Fact]
     public void Verbatim_multiline_string_with_umlaut_on_second_line_fails() =>
         WithTempCsFile(
             "class Sample {\n    string Value = @\"first line\nsecond line ä\";\n}\n",

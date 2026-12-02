@@ -81,5 +81,10 @@
   "shell.update.availableVersion": "Version {0} ist verfügbar.",
   "shell.update.openRelease": "Release öffnen",
   "shell.update.openFailed": "Release konnte nicht im Browser geöffnet werden.",
-  "shell.update.dismiss": "Hinweis ausblenden"
+  "shell.update.dismiss": "Hinweis ausblenden",
+  "shell.loading": "Wird geladen …",
+  "shell.back": "Zurück",
+  "shell.tab.book": "Buchen",
+  "shell.tab.today": "Heute",
+  "shell.progress.label": "{0} von {1}"
 }
