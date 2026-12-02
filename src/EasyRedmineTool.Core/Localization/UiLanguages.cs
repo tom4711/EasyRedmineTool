@@ -47,6 +47,13 @@ public static class UiLanguages
         return German.Id;
     }
 
+    public static void Use(string? languageId)
+    {
+        Current = ForId(languageId);
+        CultureInfo.CurrentCulture = Current.Culture;
+        CultureInfo.CurrentUICulture = Current.Culture;
+    }
+
     internal static UiLanguage ForId(string? languageId) =>
         languageId == English.Id ? English : German;
 }

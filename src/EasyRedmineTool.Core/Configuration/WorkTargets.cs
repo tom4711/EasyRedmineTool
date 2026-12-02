@@ -1,6 +1,6 @@
 namespace EasyRedmineTool.Core.Configuration;
 
-using System.Globalization;
+using EasyRedmineTool.Core.Localization;
 
 /// <summary>Weekly and daily working-time targets used by the progress displays.</summary>
 public static class WorkTargets
@@ -18,5 +18,5 @@ public static class WorkTargets
         Math.Round(NormalizeWeeklyTargetHours(weeklyTargetHours) / WorkDaysPerWeek, 2);
 
     public static string FormatHours(double hours) =>
-        $"{hours.ToString("0.##", CultureInfo.GetCultureInfo("de-DE"))} h";
+        UiFormats.Hours(hours);
 }
