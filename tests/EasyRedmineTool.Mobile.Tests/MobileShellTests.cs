@@ -1,6 +1,7 @@
 namespace EasyRedmineTool.Mobile.Tests;
 
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -110,8 +111,7 @@ public sealed class MobileShellTests
         using (shell)
         {
             var view = new MainView { DataContext = shell };
-            // iPhone 15 logical size in points.
-            var window = new Window { Width = 393, Height = 852, Content = view };
+            var window = CreatePhoneWindow(view);
             window.Show();
             try
             {
@@ -209,6 +209,22 @@ public sealed class MobileShellTests
 
     private static void AssertVisible<TView>(MainView view) where TView : Control =>
         Assert.Single(view.GetVisualDescendants().OfType<TView>(), control => control.IsEffectivelyVisible);
+
+    /// <summary>
+    /// iPhone 15 logical size in points. With MOBILE_SCREENSHOT_APPSTORE=1 the window instead has the App Store's
+    /// 6.9" screenshot size (1320 x 2868 px): an iPhone Pro Max screen of 440 x 956 points rendered at 3x.
+    /// </summary>
+    private static Window CreatePhoneWindow(MainView view)
+    {
+        if (Environment.GetEnvironmentVariable("MOBILE_SCREENSHOT_APPSTORE") != "1")
+            return new Window { Width = 393, Height = 852, Content = view };
+
+        const double scale = 3;
+        view.Width = 440;
+        view.Height = 956;
+        var scaled = new LayoutTransformControl { LayoutTransform = new ScaleTransform(scale, scale), Child = view };
+        return new Window { Width = 440 * scale, Height = 956 * scale, Content = scaled };
+    }
 
     /// <summary>Set MOBILE_SCREENSHOT_DIR to save the rendered phone screens (used for PR previews).</summary>
     private static void Capture(Window window, string name)
