@@ -17,7 +17,11 @@ public sealed class UiText : INotifyPropertyChanged
 
     private static readonly Dictionary<string, string> Empty = [];
 
+    private const int CompactionInterval = 64;
+
+    private readonly Lock _gate = new();
     private readonly List<WeakReference<ILocalizedRefresh>> _targets = [];
+    private ILogger _logger = NullLogger.Instance;
 
     private IReadOnlyDictionary<string, string> _german = Empty;
     private IReadOnlyDictionary<string, string> _english = Empty;
@@ -33,7 +37,20 @@ public sealed class UiText : INotifyPropertyChanged
     public static void Track(ILocalizedRefresh target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        Instance._targets.Add(new WeakReference<ILocalizedRefresh>(target));
+        Instance.TrackCore(target);
+    }
+
+    private void TrackCore(ILocalizedRefresh target)
+    {
+        lock (_gate)
+        {
+            _targets.Add(new WeakReference<ILocalizedRefresh>(target));
+
+            if (_targets.Count % CompactionInterval == 0)
+            {
+                _targets.RemoveAll(static reference => !reference.TryGetTarget(out _));
+            }
+        }
     }
 
     public string Get(string key, params object[] args)
@@ -51,21 +68,42 @@ public sealed class UiText : INotifyPropertyChanged
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
 
-        for (var i = _targets.Count - 1; i >= 0; i--)
+        List<ILocalizedRefresh> live;
+        lock (_gate)
         {
-            if (_targets[i].TryGetTarget(out var target))
+            live = new List<ILocalizedRefresh>(_targets.Count);
+            foreach (var reference in _targets)
             {
-                target.RefreshLocalized();
+                if (reference.TryGetTarget(out var target))
+                {
+                    live.Add(target);
+                }
             }
-            else
+        }
+
+        // Callbacks run outside the lock so a refresh may Track or Notify without deadlocking.
+        for (var i = live.Count - 1; i >= 0; i--)
+        {
+            try
             {
-                _targets.RemoveAt(i);
+                live[i].RefreshLocalized();
             }
+            catch (Exception ex)
+            {
+                // Isolate one failing target; log the exception type only (message may contain user data).
+                _logger.LogWarning("UI refresh failed for a view model ({ErrorType}).", ex.GetType().Name);
+            }
+        }
+
+        lock (_gate)
+        {
+            _targets.RemoveAll(static reference => !reference.TryGetTarget(out _));
         }
     }
 
     internal void ReloadEmbedded(ILogger logger)
     {
+        _logger = logger;
         _german = LoadEmbedded(UiLanguages.German.Id, logger);
         _english = LoadEmbedded(UiLanguages.English.Id, logger);
         Notify();
@@ -80,6 +118,7 @@ public sealed class UiText : INotifyPropertyChanged
 
     internal void LoadRawForTests(string germanJson, string englishJson, ILogger logger)
     {
+        _logger = logger;
         _german = Parse(UiLanguages.German.Id, germanJson, logger);
         _english = Parse(UiLanguages.English.Id, englishJson, logger);
         Notify();
