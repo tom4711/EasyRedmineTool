@@ -94,14 +94,14 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ needs.prepare.outputs.version_label }}"
-          $archive = "EasyRedmineTool-$version-win-x64.zip"
+          $archive = "TimeTrackerForRedmine-$version-win-x64.zip"
           Compress-Archive -Path "publish/win-x64/*" -DestinationPath $archive
           echo "ARCHIVE_NAME=$archive" >> $env:GITHUB_ENV
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: EasyRedmineTool-${{ needs.prepare.outputs.version_label }}-win-x64
+          name: TimeTrackerForRedmine-${{ needs.prepare.outputs.version_label }}-win-x64
           path: ${{ env.ARCHIVE_NAME }}
           retention-days: 30
 
@@ -138,7 +138,7 @@ jobs:
       - name: Create ZIP archive
         run: |
           version="${{ needs.prepare.outputs.version_label }}"
-          archive="EasyRedmineTool-${version}-${{ matrix.rid }}.zip"
+          archive="TimeTrackerForRedmine-${version}-${{ matrix.rid }}.zip"
           cd "publish/${{ matrix.rid }}"
           zip -r "../../${archive}" .
           echo "ARCHIVE_NAME=${archive}" >> "$GITHUB_ENV"
@@ -146,7 +146,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: EasyRedmineTool-${{ needs.prepare.outputs.version_label }}-${{ matrix.rid }}
+          name: TimeTrackerForRedmine-${{ needs.prepare.outputs.version_label }}-${{ matrix.rid }}
           path: ${{ env.ARCHIVE_NAME }}
           retention-days: 30
 
@@ -183,14 +183,14 @@ jobs:
       - name: Create tar.gz archive
         run: |
           version="${{ needs.prepare.outputs.version_label }}"
-          archive="EasyRedmineTool-${version}-${{ matrix.rid }}.tar.gz"
+          archive="TimeTrackerForRedmine-${version}-${{ matrix.rid }}.tar.gz"
           tar -czf "${archive}" -C "publish/${{ matrix.rid }}" .
           echo "ARCHIVE_NAME=${archive}" >> "$GITHUB_ENV"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: EasyRedmineTool-${{ needs.prepare.outputs.version_label }}-${{ matrix.rid }}
+          name: TimeTrackerForRedmine-${{ needs.prepare.outputs.version_label }}-${{ matrix.rid }}
           path: ${{ env.ARCHIVE_NAME }}
           retention-days: 30
 
@@ -203,7 +203,7 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: EasyRedmineTool-${{ needs.prepare.outputs.version_label }}-*
+          pattern: TimeTrackerForRedmine-${{ needs.prepare.outputs.version_label }}-*
           merge-multiple: true
           path: release-assets
 
@@ -211,7 +211,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.version_label }}
-          name: EasyRedmineTool ${{ needs.prepare.outputs.version_label }}
+          name: Time Tracker for Redmine ${{ needs.prepare.outputs.version_label }}
           body: |
             Manual prerelease build for testing.
 
