@@ -171,6 +171,42 @@ public sealed class LocalizedViewTests
     }
 
     [Fact]
+    public void Weekly_summary_view_has_no_hardcoded_ui_strings() =>
+        AssertCatalogued("src/EasyRedmineTool.Desktop/Views/WeeklySummaryView.axaml");
+
+    [Fact]
+    public void Weekly_summary_view_model_has_no_hardcoded_ui_strings()
+    {
+        const string path = "src/EasyRedmineTool.Core/ViewModels/WeeklySummaryViewModel.cs";
+        AssertCatalogued(path);
+        AssertNoHardcodedSentences(path);
+    }
+
+    [Fact]
+    public void Weekly_chart_models_have_no_hardcoded_ui_strings()
+    {
+        const string path = "src/EasyRedmineTool.Core/ViewModels/WeeklyChartModels.cs";
+        AssertCatalogued(path);
+        AssertNoHardcodedSentences(path);
+    }
+
+    [Fact]
+    public void Weekly_hours_row_view_model_has_no_hardcoded_ui_strings()
+    {
+        const string path = "src/EasyRedmineTool.Core/ViewModels/WeeklyHoursRowViewModel.cs";
+        AssertCatalogued(path);
+        AssertNoHardcodedSentences(path);
+    }
+
+    [Fact]
+    public void Weekly_ticket_hours_dto_has_no_hardcoded_ui_strings()
+    {
+        const string path = "src/EasyRedmineTool.Core/Models/TimeEntries/WeeklyTicketHoursDto.cs";
+        AssertCatalogued(path);
+        AssertNoHardcodedSentences(path);
+    }
+
+    [Fact]
     public void Sentence_without_umlauts_fails_mobile_shell_sentence_guard() =>
         WithTempCsFile(
             "class Sample {\n    string Title = \"Zeit buchen\";\n    string Progress(string a, string b) => $\"{a} von {b}\";\n}\n",

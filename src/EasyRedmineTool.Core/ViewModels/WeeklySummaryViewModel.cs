@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Services.Interfaces;
 
 using System.Collections.ObjectModel;
@@ -15,14 +16,22 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
     private readonly ITimeEntryService _timeEntryService;
     private CancellationTokenSource? _reloadCts;
 
-    [ObservableProperty]
-    private string currentQuarterLabel = string.Empty;
+    private LocalizedMessage _status;
+    private Func<string> _weeklyTargetLabel = Empty;
+    private Func<string> _totalHoursDisplay = Dash;
+    private Func<string> _totalHoursCaption = Empty;
+    private Func<string> _averageWeekDisplay = Dash;
+    private Func<string> _averageWeekCaption = Empty;
+    private Func<string> _currentWeekTitle = static () => UiText.Instance[TextKeys.SummaryKpiThisWeek];
+    private Func<string> _currentWeekDisplay = Dash;
+    private Func<string> _currentWeekCaption = Empty;
+    private Func<string> _weeksBelowTargetDisplay = Dash;
+    private Func<string> _weeksBelowTargetCaption = Empty;
+    private Func<string> _detailCaption = Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QuarterName), nameof(QuarterRangeLabel), nameof(CurrentQuarterLabel))]
     private DateTime selectedQuarterStart = GetStartOfQuarter(DateTime.Today);
-
-    [ObservableProperty]
-    private string statusMessage = string.Empty;
 
     [ObservableProperty]
     private bool isBusy;
@@ -49,48 +58,49 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private double targetLineOffset;
 
-    [ObservableProperty]
-    private string quarterName = string.Empty;
+    /// <summary>Status line, kept as state so it is rendered in the active language each time it is read.</summary>
+    public string StatusMessage => _status.Render();
 
-    [ObservableProperty]
-    private string quarterRangeLabel = string.Empty;
+    public string CurrentQuarterLabel => GetSelectedQuarterRange(SelectedQuarterStart).Label;
 
-    [ObservableProperty]
-    private string totalHoursDisplay = "–";
+    public string QuarterName => GetQuarterName(GetStartOfQuarter(SelectedQuarterStart));
 
-    [ObservableProperty]
-    private string totalHoursCaption = string.Empty;
+    public string QuarterRangeLabel
+    {
+        get
+        {
+            var (from, to, _) = GetSelectedQuarterRange(SelectedQuarterStart);
+            return $"{UiFormats.ShortDate(from)} – {UiFormats.Date(to)}";
+        }
+    }
 
-    [ObservableProperty]
-    private string averageWeekDisplay = "–";
+    public string WeeklyTargetLabel => _weeklyTargetLabel();
 
-    [ObservableProperty]
-    private string averageWeekCaption = string.Empty;
+    public string TotalHoursDisplay => _totalHoursDisplay();
 
-    [ObservableProperty]
-    private string currentWeekTitle = "Diese Woche";
+    public string TotalHoursCaption => _totalHoursCaption();
 
-    [ObservableProperty]
-    private string currentWeekDisplay = "–";
+    public string AverageWeekDisplay => _averageWeekDisplay();
 
-    [ObservableProperty]
-    private string currentWeekCaption = string.Empty;
+    public string AverageWeekCaption => _averageWeekCaption();
 
-    [ObservableProperty]
-    private string weeksBelowTargetDisplay = "–";
+    public string CurrentWeekTitle => _currentWeekTitle();
 
-    [ObservableProperty]
-    private string weeksBelowTargetCaption = string.Empty;
+    public string CurrentWeekDisplay => _currentWeekDisplay();
 
-    [ObservableProperty]
-    private string detailCaption = string.Empty;
+    public string CurrentWeekCaption => _currentWeekCaption();
 
-    [ObservableProperty]
-    private string weeklyTargetLabel = string.Empty;
+    public string WeeksBelowTargetDisplay => _weeksBelowTargetDisplay();
+
+    public string WeeksBelowTargetCaption => _weeksBelowTargetCaption();
+
+    public string DetailCaption => _detailCaption();
 
     public bool HasSelectedChartWeek => SelectedChartWeek is not null;
 
-    public string DetailTitle => SelectedChartWeek is null ? "Tickets im Quartal" : $"Tickets in KW {SelectedChartWeek.Week}";
+    public string DetailTitle => SelectedChartWeek is null
+        ? UiText.Instance[TextKeys.SummaryDetailQuarter]
+        : UiText.Instance.Get(TextKeys.SummaryDetailWeek, WeekText(SelectedChartWeek.Week)());
 
     public bool HasDetailTickets => DetailTickets.Count > 0;
 
@@ -98,7 +108,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
     public bool IsCurrentQuarter => SelectedQuarterStart == GetStartOfQuarter(DateTime.Today);
 
-    public string LoadActionLabel => HasLoadedData ? "Aktualisieren" : "Daten laden";
+    public string LoadActionLabel => UiText.Instance[HasLoadedData ? TextKeys.SummaryRefresh : TextKeys.SummaryLoad];
 
     public WeeklySummaryViewModel(IAppSettingsService appSettingsService, ITimeEntryService timeEntryService)
     {
@@ -112,13 +122,12 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
     public void PrepareView()
     {
-        UpdateQuarterLabel();
         if (!HasLoadedData) RebuildChart([]);
         OnPropertyChanged(nameof(IsCurrentQuarter));
 
         if (!HasLoadedData)
         {
-            StatusMessage = $"{CurrentQuarterLabel}: Klicke auf „Daten laden“, um die Auswertung abzurufen.";
+            SetStatus(NotLoadedStatus());
         }
     }
 
@@ -132,10 +141,9 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
         }
 
         OnPropertyChanged(nameof(IsCurrentQuarter));
-        UpdateQuarterLabel();
         CancelReload();
         ClearLoadedData();
-        StatusMessage = $"{CurrentQuarterLabel}: Klicke auf „Daten laden“, um die Auswertung abzurufen.";
+        SetStatus(NotLoadedStatus());
     }
 
     [RelayCommand]
@@ -148,7 +156,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            StatusMessage = $"{GetQuarterName(SelectedQuarterStart)}: API-Key fehlt. Bitte zuerst Einstellungen speichern.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SummaryStatusApiKeyMissing, GetQuarterName(SelectedQuarterStart)));
             ClearLoadedData();
             CompleteReload(reloadCts);
             return;
@@ -157,7 +165,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
         try
         {
             IsBusy = true;
-            StatusMessage = "Auswertung wird geladen …";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SummaryStatusLoading));
 
             var requestedIdentity = CurrentIdentity();
             var requestedQuarter = SelectedQuarterStart;
@@ -177,7 +185,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
             if (!result.Success)
             {
-                StatusMessage = $"{GetQuarterName(requestedQuarter)}: {result.Message}";
+                SetStatus(LocalizedMessage.FromKey(TextKeys.SummaryStatusFailed, GetQuarterName(requestedQuarter), result.Message));
                 ClearLoadedData();
                 return;
             }
@@ -199,9 +207,9 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
             HasLoadedData = true;
             RebuildChart(grouped);
             OnPropertyChanged(nameof(LoadActionLabel));
-            StatusMessage = grouped.Count == 0
-                ? $"Keine Zeiteinträge im {GetQuarterName(requestedQuarter)}."
-                : string.Empty;
+            SetStatus(grouped.Count == 0
+                ? LocalizedMessage.FromKey(TextKeys.SummaryStatusNoEntries, GetQuarterName(requestedQuarter))
+                : LocalizedMessage.None);
         }
         catch (OperationCanceledException)
         {
@@ -241,7 +249,14 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void SelectCurrentQuarter() => SelectedQuarterStart = GetStartOfQuarter(DateTime.Today);
 
-    private void UpdateQuarterLabel() => CurrentQuarterLabel = GetSelectedQuarterRange(SelectedQuarterStart).Label;
+    private LocalizedMessage NotLoadedStatus() =>
+        LocalizedMessage.FromKey(TextKeys.SummaryStatusNotLoaded, CurrentQuarterLabel);
+
+    private void SetStatus(LocalizedMessage message)
+    {
+        _status = message;
+        OnPropertyChanged(nameof(StatusMessage));
+    }
 
     private static (DateTime From, DateTime To, string Label) GetSelectedQuarterRange(DateTime quarterStart)
     {
@@ -252,7 +267,31 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
     }
 
     private static string GetQuarterName(DateTime quarterStart) =>
-        $"Q{((quarterStart.Month - 1) / 3) + 1} {quarterStart.Year}";
+        UiText.Instance.Get(TextKeys.SummaryQuarterName, ((quarterStart.Month - 1) / 3) + 1, quarterStart.Year);
+
+    private static Func<string> Empty { get; } = static () => string.Empty;
+
+    private static Func<string> Dash { get; } = static () => "–";
+
+    private static Func<string> WeekText(int week) =>
+        () => UiText.Instance.Get(TextKeys.WeekLabel, week);
+
+    private static Func<string> HoursText(double hours) =>
+        () => UiFormats.Hours(hours);
+
+    private static Func<string> CountText(int count) =>
+        () => count.ToString(UiLanguages.Current.Culture);
+
+    /// <summary>A catalog line rendered on read; <see cref="double"/> arguments become hours and nested texts are rendered lazily.</summary>
+    private static Func<string> Message(string key, params object[] args) =>
+        () => UiText.Instance.Get(key, args.Select(RenderArgument).ToArray());
+
+    private static object RenderArgument(object argument) => argument switch
+    {
+        double hours => UiFormats.Hours(hours),
+        Func<string> text => text(),
+        _ => argument
+    };
 
     private static DateTime GetStartOfQuarter(DateTime date) =>
         new(date.Year, (((date.Month - 1) / 3) * 3) + 1, 1);
@@ -305,7 +344,6 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
     private void RebuildChart(IReadOnlyList<WeeklyHoursRowViewModel> grouped)
     {
-        var culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
         var weeklyTarget = WorkTargets.NormalizeWeeklyTargetHours(_appSettingsService.Load().WeeklyTargetHours);
         var dailyTarget = WorkTargets.DailyTargetHours(weeklyTarget);
         var (from, to, _) = GetSelectedQuarterRange(SelectedQuarterStart);
@@ -313,9 +351,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
         var currentMonday = MondayOf(today);
         var byWeek = grouped.ToDictionary(row => (row.Year, row.Week));
 
-        QuarterName = GetQuarterName(from);
-        QuarterRangeLabel = $"{from:dd.MM.} – {to:dd.MM.yyyy}";
-        WeeklyTargetLabel = $"Wochenziel {WorkTargets.FormatHours(weeklyTarget)}";
+        _weeklyTargetLabel = Message(TextKeys.SummaryWeeklyTarget, weeklyTarget);
 
         var weeks = new List<(int Year, int Week, DateTime Monday, double Hours, WeeklyHoursRowViewModel? Row)>();
         for (var monday = MondayOf(from); monday <= to; monday = monday.AddDays(7))
@@ -353,47 +389,49 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
         if (!HasLoadedData)
         {
-            TotalHoursDisplay = AverageWeekDisplay = CurrentWeekDisplay = WeeksBelowTargetDisplay = "–";
-            TotalHoursCaption = "Noch nicht geladen";
-            AverageWeekCaption = CurrentWeekCaption = WeeksBelowTargetCaption = string.Empty;
+            _totalHoursDisplay = _averageWeekDisplay = _currentWeekDisplay = _weeksBelowTargetDisplay = Dash;
+            _totalHoursCaption = Message(TextKeys.SummaryCaptionNotLoaded);
+            _averageWeekCaption = _currentWeekCaption = _weeksBelowTargetCaption = Empty;
+            _currentWeekTitle = Message(TextKeys.SummaryKpiThisWeek);
         }
         else
         {
-            TotalHoursDisplay = WorkTargets.FormatHours(total);
-            TotalHoursCaption = targetSoFar > 0
-                ? $"von {WorkTargets.FormatHours(targetSoFar)} Soll bis heute ({Math.Round(total / targetSoFar * 100):0} %)"
-                : "Quartal hat noch nicht begonnen";
+            _totalHoursDisplay = HoursText(total);
+            _totalHoursCaption = targetSoFar > 0
+                ? Message(TextKeys.SummaryCaptionOfTarget, targetSoFar, (int)Math.Round(total / targetSoFar * 100))
+                : Message(TextKeys.SummaryCaptionNotStarted);
 
-            AverageWeekDisplay = completed.Count == 0 ? "–" : WorkTargets.FormatHours(Math.Round(completed.Average(w => w.Hours), 1));
-            AverageWeekCaption = completed.Count switch
+            _averageWeekDisplay = completed.Count == 0 ? Dash : HoursText(Math.Round(completed.Average(w => w.Hours), 1));
+            _averageWeekCaption = completed.Count switch
             {
-                0 => "Noch keine abgeschlossene Woche",
-                1 => "1 abgeschlossene Woche",
-                _ => $"{completed.Count} abgeschlossene Wochen"
+                0 => Message(TextKeys.SummaryCaptionNoCompletedWeek),
+                1 => Message(TextKeys.SummaryCaptionCompletedWeeksOne),
+                _ => Message(TextKeys.SummaryCaptionCompletedWeeks, completed.Count)
             };
 
             var current = weeks.FirstOrDefault(w => w.Monday == currentMonday);
             if (current.Row is not null || (current.Monday == currentMonday && current.Monday != default))
             {
-                CurrentWeekTitle = $"Diese Woche (KW {current.Week})";
-                CurrentWeekDisplay = WorkTargets.FormatHours(current.Hours);
+                _currentWeekTitle = Message(TextKeys.SummaryKpiThisWeekNumbered, WeekText(current.Week));
+                _currentWeekDisplay = HoursText(current.Hours);
                 var remaining = weeklyTarget - current.Hours;
-                CurrentWeekCaption = remaining > 0
-                    ? $"noch {WorkTargets.FormatHours(remaining)} bis zum Ziel"
-                    : $"Ziel erreicht (+{WorkTargets.FormatHours(-remaining)})";
+                _currentWeekCaption = remaining > 0
+                    ? Message(TextKeys.SummaryCaptionRemaining, remaining)
+                    : Message(TextKeys.SummaryCaptionTargetReached, -remaining);
             }
             else
             {
-                CurrentWeekTitle = "Diese Woche";
-                CurrentWeekDisplay = "–";
-                CurrentWeekCaption = "Liegt nicht in diesem Quartal";
+                _currentWeekTitle = Message(TextKeys.SummaryKpiThisWeek);
+                _currentWeekDisplay = Dash;
+                _currentWeekCaption = Message(TextKeys.SummaryCaptionNotInQuarter);
             }
 
             var below = completed.Where(w => w.Hours < weeklyTarget).ToList();
-            WeeksBelowTargetDisplay = below.Count.ToString(culture);
-            WeeksBelowTargetCaption = below.Count == 0
-                ? "Alle abgeschlossenen Wochen im Ziel"
-                : string.Join(", ", below.Take(3).Select(w => $"KW {w.Week} · {WorkTargets.FormatHours(w.Hours)}"));
+            _weeksBelowTargetDisplay = CountText(below.Count);
+            var shown = below.Take(3).Select(w => Message(TextKeys.SummaryCaptionWeekHours, WeekText(w.Week), w.Hours)).ToList();
+            _weeksBelowTargetCaption = below.Count == 0
+                ? Message(TextKeys.SummaryCaptionAllOnTarget)
+                : () => string.Join(", ", shown.Select(text => text()));
         }
 
         if (previousSelection is not null)
@@ -402,6 +440,21 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
         }
 
         RebuildDetailTickets();
+        NotifyFiguresChanged();
+    }
+
+    private void NotifyFiguresChanged()
+    {
+        OnPropertyChanged(nameof(WeeklyTargetLabel));
+        OnPropertyChanged(nameof(TotalHoursDisplay));
+        OnPropertyChanged(nameof(TotalHoursCaption));
+        OnPropertyChanged(nameof(AverageWeekDisplay));
+        OnPropertyChanged(nameof(AverageWeekCaption));
+        OnPropertyChanged(nameof(CurrentWeekTitle));
+        OnPropertyChanged(nameof(CurrentWeekDisplay));
+        OnPropertyChanged(nameof(CurrentWeekCaption));
+        OnPropertyChanged(nameof(WeeksBelowTargetDisplay));
+        OnPropertyChanged(nameof(WeeksBelowTargetCaption));
     }
 
     private void RebuildDetailTickets()
@@ -430,7 +483,8 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
             });
         }
 
-        DetailCaption = total > 0 ? $"Anteil an {WorkTargets.FormatHours(total)}" : string.Empty;
+        _detailCaption = total > 0 ? Message(TextKeys.SummaryDetailShare, total) : Empty;
+        OnPropertyChanged(nameof(DetailCaption));
         OnPropertyChanged(nameof(HasDetailTickets));
     }
 

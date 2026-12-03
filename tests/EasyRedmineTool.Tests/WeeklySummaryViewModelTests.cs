@@ -2,6 +2,7 @@ namespace EasyRedmineTool.Tests;
 
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services;
@@ -9,6 +10,8 @@ using EasyRedmineTool.Core.Services.Interfaces;
 using EasyRedmineTool.Core.ViewModels;
 
 using Microsoft.Extensions.Logging.Abstractions;
+
+using System.Globalization;
 
 public class WeeklySummaryViewModelTests
 {
@@ -167,6 +170,124 @@ public class WeeklySummaryViewModelTests
         viewModel.SelectChartWeekCommand.Execute(current);
         Assert.Null(viewModel.SelectedChartWeek);
         Assert.False(current.IsSelected);
+    }
+
+    [Fact]
+    public async Task Summary_copy_and_hours_follow_the_active_language()
+    {
+        using var context = TestContext.Create();
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("de");
+            context.SettingsService.Save(new AppSettings
+            {
+                BaseUrl = "https://redmine.example/",
+                ApiKey = "secret",
+                WeeklyTargetHours = 37.5
+            });
+            context.TimeEntryService.NextEntries =
+            [
+                new TimeEntryDto { Issue_Id = 1, Spent_On = RedmineDates.FormatSpentOn(DateTime.Today), Hours = 3.5 },
+                new TimeEntryDto { Issue_Id = 2, Spent_On = RedmineDates.FormatSpentOn(DateTime.Today), Hours = 1 }
+            ];
+            var viewModel = new WeeklySummaryViewModel(context.SettingsService, context.TimeEntryService);
+            var quarterLabel = viewModel.CurrentQuarterLabel;
+            var quarterNumber = ((DateTime.Today.Month - 1) / 3) + 1;
+            var week = ISOWeek.GetWeekOfYear(DateTime.Today);
+            var year = ISOWeek.GetYear(DateTime.Today);
+            var quarterStart = new DateTime(DateTime.Today.Year, ((quarterNumber - 1) * 3) + 1, 1);
+            var quarterEnd = quarterStart.AddMonths(3).AddDays(-1);
+            var german = CultureInfo.GetCultureInfo("de-DE");
+            var english = CultureInfo.GetCultureInfo("en-GB");
+
+            Assert.Equal($"{quarterLabel}: Klicke auf „Daten laden“, um die Auswertung abzurufen.", viewModel.StatusMessage);
+            Assert.Equal("Daten laden", viewModel.LoadActionLabel);
+
+            await viewModel.ReloadWeeklySummaryAsync();
+            var current = Assert.Single(viewModel.ChartWeeks, bar => bar.IsCurrentWeek);
+            var ticket = viewModel.DetailTickets[0];
+            var barRefreshed = false;
+            var ticketRefreshed = false;
+            current.PropertyChanged += (_, args) => barRefreshed |= string.IsNullOrEmpty(args.PropertyName);
+            ticket.PropertyChanged += (_, args) => ticketRefreshed |= string.IsNullOrEmpty(args.PropertyName);
+            viewModel.SelectChartWeekCommand.Execute(current);
+
+            Assert.Equal(string.Empty, viewModel.StatusMessage);
+            Assert.Equal("Aktualisieren", viewModel.LoadActionLabel);
+            Assert.Equal($"Q{quarterNumber} {DateTime.Today.Year}", viewModel.QuarterName);
+            Assert.Equal($"{quarterStart.ToString("dd.MM.", german)} – {quarterEnd.ToString("dd.MM.yyyy", german)}", viewModel.QuarterRangeLabel);
+            Assert.Equal("Wochenziel 37,5 h", viewModel.WeeklyTargetLabel);
+            Assert.Equal("4,5 h", viewModel.TotalHoursDisplay);
+            Assert.Equal($"Diese Woche (KW {week})", viewModel.CurrentWeekTitle);
+            Assert.Equal("4,5 h", viewModel.CurrentWeekDisplay);
+            Assert.Equal("noch 33 h bis zum Ziel", viewModel.CurrentWeekCaption);
+            Assert.Equal($"KW {week}", current.Label);
+            Assert.Equal($"KW {week} / {year}: 4,5 h", current.ToolTip);
+            Assert.Equal($"Tickets in KW {week}", viewModel.DetailTitle);
+            Assert.Equal("Anteil an 4,5 h", viewModel.DetailCaption);
+            Assert.Equal("3,5 h", ticket.HoursDisplay);
+            Assert.Equal($"KW {week} / {year}", viewModel.WeeklyHours.Single().Label);
+            Assert.Equal("3,5 h", viewModel.WeeklyHours.Single().Tickets[0].HoursDisplay);
+
+            UiLanguages.Use("en");
+
+            Assert.True(barRefreshed);
+            Assert.True(ticketRefreshed);
+            Assert.Equal("Refresh", viewModel.LoadActionLabel);
+            Assert.Equal($"Q{quarterNumber} {DateTime.Today.Year}", viewModel.QuarterName);
+            Assert.Equal("Weekly target 37.5 h", viewModel.WeeklyTargetLabel);
+            Assert.Equal("4.5 h", viewModel.TotalHoursDisplay);
+            Assert.Equal($"This week (W {week})", viewModel.CurrentWeekTitle);
+            Assert.Equal("4.5 h", viewModel.CurrentWeekDisplay);
+            Assert.Equal("33 h to go to the target", viewModel.CurrentWeekCaption);
+            Assert.Equal($"W {week}", current.Label);
+            Assert.Equal($"W {week} / {year}: 4.5 h", current.ToolTip);
+            Assert.Equal($"Tickets in W {week}", viewModel.DetailTitle);
+            Assert.Equal("Share of 4.5 h", viewModel.DetailCaption);
+            Assert.Equal("3.5 h", ticket.HoursDisplay);
+            Assert.Equal($"W {week} / {year}", viewModel.WeeklyHours.Single().Label);
+            Assert.Equal("3.5 h", viewModel.WeeklyHours.Single().Tickets[0].HoursDisplay);
+            Assert.Equal($"{quarterStart.ToString("d MMM", english)} – {quarterEnd.ToString("d MMM yyyy", english)}", viewModel.QuarterRangeLabel);
+
+            viewModel.SelectChartWeekCommand.Execute(null);
+            Assert.Equal("Tickets this quarter", viewModel.DetailTitle);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
+    public void Summary_status_text_and_counts_of_one_use_singular_wording()
+    {
+        using var context = TestContext.Create();
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("de");
+            var viewModel = new WeeklySummaryViewModel(context.SettingsService, context.TimeEntryService);
+            Assert.Contains("„Daten laden“", viewModel.StatusMessage, StringComparison.Ordinal);
+            Assert.Equal("1 abgeschlossene Woche", UiText.Instance[TextKeys.SummaryCaptionCompletedWeeksOne]);
+            Assert.Equal("3 abgeschlossene Wochen", UiText.Instance.Get(TextKeys.SummaryCaptionCompletedWeeks, 3));
+
+            UiLanguages.Use("en");
+
+            Assert.Contains("“Load data”", viewModel.StatusMessage, StringComparison.Ordinal);
+            Assert.Equal("1 completed week", UiText.Instance[TextKeys.SummaryCaptionCompletedWeeksOne]);
+            Assert.Equal("3 completed weeks", UiText.Instance.Get(TextKeys.SummaryCaptionCompletedWeeks, 3));
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
     }
 
     private sealed class TestContext : IDisposable

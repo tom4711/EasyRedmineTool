@@ -1,9 +1,15 @@
 namespace EasyRedmineTool.Core.Models.TimeEntries;
 
-using System.Globalization;
+using EasyRedmineTool.Core.Localization;
 
-public class WeeklyTicketHoursDto
+using System.ComponentModel;
+
+public class WeeklyTicketHoursDto : INotifyPropertyChanged, ILocalizedRefresh
 {
+    public WeeklyTicketHoursDto() => UiText.Track(this);
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public int IssueId { get; init; }
 
     public string Subject { get; init; } = string.Empty;
@@ -12,8 +18,8 @@ public class WeeklyTicketHoursDto
 
     public string Label => $"#{IssueId}  {Subject}";
 
-    public string HoursDisplay => FormatHours(Hours);
+    public string HoursDisplay => UiFormats.Hours(Hours);
 
-    internal static string FormatHours(double hours) =>
-        $"{hours.ToString("0.##", CultureInfo.GetCultureInfo("de-DE"))} h";
+    public void RefreshLocalized() =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 }
