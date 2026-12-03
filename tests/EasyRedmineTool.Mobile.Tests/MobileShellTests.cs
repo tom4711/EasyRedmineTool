@@ -119,9 +119,26 @@ public sealed class MobileShellTests
                     .Single(box => box.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(box) == UiText.Instance[TextKeys.BookingHours]);
                 Assert.Equal("z. B. 1,5", hoursBox.PlaceholderText);
 
+                var deChips = view.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.IsEffectivelyVisible && button.Classes.Contains("chip"))
+                    .ToList();
+                Assert.Equal(["0,25 h", "0,5 h", "1 h", "2 h", "4 h", "8 h"], deChips.Select(button => button.Content?.ToString()));
+                Assert.Equal(["0,25", "0,5", "1", "2", "4", "8"], deChips.Select(button => button.CommandParameter?.ToString()));
+
                 UiLanguages.Use("en");
                 await SettleAsync(window);
                 Assert.Equal("e.g. 1.5", hoursBox.PlaceholderText);
+
+                var enChips = view.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.IsEffectivelyVisible && button.Classes.Contains("chip"))
+                    .ToList();
+                Assert.Equal(["0.25 h", "0.5 h", "1 h", "2 h", "4 h", "8 h"], enChips.Select(button => button.Content?.ToString()));
+                Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], enChips.Select(button => button.CommandParameter?.ToString()));
+
+                enChips[0].Command!.Execute(enChips[0].CommandParameter);
+                await SettleAsync(window);
+                Assert.Equal("0.25", shell.TimeEntries.SelectedRow!.Hours);
+                Assert.Contains("active", enChips[0].Classes);
             }
             finally
             {

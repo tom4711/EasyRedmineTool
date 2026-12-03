@@ -5,11 +5,13 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
 using EasyRedmineTool.Core.ViewModels;
 using EasyRedmineTool.Desktop.Views;
+using System.Globalization;
 
 public sealed class TimeEntriesViewVirtualizationTests
 {
@@ -88,6 +90,59 @@ public sealed class TimeEntriesViewVirtualizationTests
             Assert.Equal(1, service.MaxConcurrentActivities);
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task Quick_hour_chips_follow_the_active_language_and_pass_unitless_numbers()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        UiLanguages.Use("de");
+        var settings = new MemorySettings(new AppSettings
+        {
+            BaseUrl = "https://fake.example/", ApiKey = "fake-key",
+            CachedTickets = [new IssueDto { Id = 1, Subject = "Ticket 1" }]
+        });
+        var service = new FormService();
+        service.ReleaseActivities();
+        using var vm = new TimeEntriesViewModel(settings, service) { ShowFavoritesOnly = false };
+        vm.ReloadFavorites();
+
+        var view = new TimeEntriesView { DataContext = vm };
+        var window = new Window { Width = 1100, Height = 900, Content = view };
+        try
+        {
+            window.Show();
+            await SettleAsync(window);
+            var detail = view.FindControl<Border>("BookingDetail")!;
+
+            var deChips = detail.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("chip"))
+                .ToList();
+            Assert.Equal(["0,25 h", "0,5 h", "1 h", "2 h", "4 h", "8 h"], deChips.Select(button => button.Content?.ToString()));
+            Assert.Equal(["0,25", "0,5", "1", "2", "4", "8"], deChips.Select(button => button.CommandParameter?.ToString()));
+
+            UiLanguages.Use("en");
+            await SettleAsync(window);
+
+            var enChips = detail.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("chip"))
+                .ToList();
+            Assert.Equal(["0.25 h", "0.5 h", "1 h", "2 h", "4 h", "8 h"], enChips.Select(button => button.Content?.ToString()));
+            Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], enChips.Select(button => button.CommandParameter?.ToString()));
+
+            enChips[0].Command!.Execute(enChips[0].CommandParameter);
+            await SettleAsync(window);
+            Assert.Equal("0.25", vm.SelectedRow!.Hours);
+            Assert.Contains("active", enChips[0].Classes);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+            window.Close();
+        }
     }
 
     private static async Task SettleUntilAsync(Window window, Func<bool> condition)

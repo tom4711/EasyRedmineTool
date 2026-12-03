@@ -164,14 +164,14 @@
                       <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="x:String">
+                      <DataTemplate x:DataType="vm:QuickHourChip">
                         <Button Classes="chip"
-                                Content="{Binding StringFormat={}{0} h}"
+                                Content="{Binding Label}"
                                 Command="{Binding #BookingDetail.((vm:FavoriteTimeEntryRowViewModel)DataContext).SetHoursCommand}"
-                                CommandParameter="{Binding}">
+                                CommandParameter="{Binding Value}">
                           <Classes.active>
                             <MultiBinding Converter="{x:Static conv:ValuesEqualConverter.Instance}">
-                              <Binding />
+                              <Binding Path="Value" />
                               <Binding Path="#BookingDetail.((vm:FavoriteTimeEntryRowViewModel)DataContext).Hours" />
                             </MultiBinding>
                           </Classes.active>

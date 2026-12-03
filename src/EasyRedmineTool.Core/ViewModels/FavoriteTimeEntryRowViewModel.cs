@@ -199,8 +199,9 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
 
     private static readonly double[] QuickHourValues = [0.25, 0.5, 1, 2, 4, 8];
 
-    /// <summary>Quick-pick durations offered as chips; the text follows the active language (0,25 in German, 0.25 in English).</summary>
-    public IReadOnlyList<string> QuickHours => QuickHourValues.Select(UiFormats.HoursInput).ToList();
+    /// <summary>Quick-pick durations offered as chips; <see cref="QuickHourChip.Label"/> uses <see cref="UiFormats.Hours"/> while <see cref="QuickHourChip.Value"/> stays unitless for the hours field.</summary>
+    public IReadOnlyList<QuickHourChip> QuickHours =>
+        QuickHourValues.Select(hours => new QuickHourChip(UiFormats.HoursInput(hours), UiFormats.Hours(hours))).ToList();
 
     /// <summary>Example value for the hours field placeholder (1,5 in German, 1.5 in English).</summary>
     public string HoursPlaceholder => UiFormats.HoursInput(1.5);
@@ -448,3 +449,6 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
         }
     }
 }
+
+/// <summary>A quick-pick duration chip: <see cref="Value"/> is the unitless hours input and <see cref="Label"/> is the formatted display with unit.</summary>
+public sealed record QuickHourChip(string Value, string Label);

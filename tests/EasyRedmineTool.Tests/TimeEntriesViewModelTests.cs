@@ -328,7 +328,8 @@ public class TimeEntriesViewModelTests
 
             Assert.Equal("#999 ist nicht in der lokalen Ticketliste.", viewModel.StatusMessage);
             Assert.Equal(UiText.Instance[TextKeys.BookingFormLoadFailed], row.WarningMessage);
-            Assert.Equal(["0,25", "0,5", "1", "2", "4", "8"], row.QuickHours);
+            Assert.Equal(["0,25 h", "0,5 h", "1 h", "2 h", "4 h", "8 h"], row.QuickHours.Select(chip => chip.Label));
+            Assert.Equal(["0,25", "0,5", "1", "2", "4", "8"], row.QuickHours.Select(chip => chip.Value));
             Assert.Equal("1,5", row.HoursPlaceholder);
             Assert.Equal("z. B. 1,5", row.HoursExamplePlaceholder);
 
@@ -336,10 +337,14 @@ public class TimeEntriesViewModelTests
 
             Assert.Equal("#999 is not in the local ticket list.", viewModel.StatusMessage);
             Assert.Equal("The form data could not be loaded. Please reopen the card.", row.WarningMessage);
-            Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], row.QuickHours);
+            Assert.Equal(["0.25 h", "0.5 h", "1 h", "2 h", "4 h", "8 h"], row.QuickHours.Select(chip => chip.Label));
+            Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], row.QuickHours.Select(chip => chip.Value));
             Assert.Equal("1.5", row.HoursPlaceholder);
             Assert.Equal("e.g. 1.5", row.HoursExamplePlaceholder);
             Assert.Equal("1,5", row.Hours); // an open numeric edit field is not rewritten
+
+            row.SetHoursCommand.Execute(row.QuickHours[0].Value);
+            Assert.Equal("0.25", row.Hours);
 
             // A warning created in German is still removed by key after the switch.
             await row.EnsureFormLoadedAsync();

@@ -54,6 +54,10 @@ public sealed class LocalizedViewTests
         @"(?<![\w.])Text\s*=\s*\p{L}",
         RegexOptions.CultureInvariant);
 
+    private static readonly Regex MarkupExtensionStringFormat = new(
+        @"(?<![\w.])StringFormat\s*=\s*",
+        RegexOptions.CultureInvariant);
+
     [Fact]
     public void About_view_has_no_hardcoded_ui_strings() =>
         AssertCatalogued("src/EasyRedmineTool.Desktop/Views/AboutView.axaml");
@@ -192,6 +196,42 @@ public sealed class LocalizedViewTests
             "// Kommentar mit ä und \"ü\" sowie @\"ö\"\n/* Blockkommentar\n   mit Ä Ö Ü ß und \"ä\"\n*/\nclass Sample {\n    string Value = \"English only\";\n}\n",
             AssertCatalogued);
 
+    [Fact]
+    public void Markup_extension_string_format_with_letters_fails_while_symbol_prefix_passes() =>
+        WithTempAxamlFile(
+            """
+            <UserControl>
+              <TextBlock Text="{Binding Id, StringFormat=#\{0\}}" />
+              <Button Content="{Binding StringFormat={}{0} h}" />
+            </UserControl>
+            """,
+            relativePath =>
+            {
+                var ex = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => AssertCatalogued(relativePath));
+                Assert.Contains("StringFormat={}{0} h", ex.Message);
+                Assert.DoesNotContain("#\\{0\\}", ex.Message);
+            });
+
+    private static void WithTempAxamlFile(string contents, Action<string> test)
+    {
+        var repoRoot = FindRepoRoot();
+        var dir = Path.Combine(repoRoot, ".artifacts");
+        Directory.CreateDirectory(dir);
+        var fileName = $"localized-view-test-{Guid.NewGuid():N}.axaml";
+        var fullPath = Path.Combine(dir, fileName);
+        File.WriteAllText(fullPath, contents);
+        try
+        {
+            test($".artifacts/{fileName}");
+        }
+        finally
+        {
+            File.Delete(fullPath);
+            if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                Directory.Delete(dir);
+        }
+    }
+
     private static void WithTempCsFile(string contents, Action<string> test)
     {
         var repoRoot = FindRepoRoot();
@@ -228,6 +268,8 @@ public sealed class LocalizedViewTests
                 {
                     if (MarkupExtensionText.IsMatch(value))
                         offenders.Add($"{match.Groups["name"].Value}=\"{value}\" (literal Text= in markup extension)");
+                    if (HasLiteralStringFormat(value))
+                        offenders.Add($"{match.Groups["name"].Value}=\"{value}\" (literal StringFormat= in markup extension)");
                     continue;
                 }
 
@@ -331,6 +373,70 @@ public sealed class LocalizedViewTests
             });
 
         return InterpolatedPlaceholderPattern.Replace(withoutComposite, string.Empty);
+    }
+
+    private static bool HasLiteralStringFormat(string markupExtension)
+    {
+        foreach (Match match in MarkupExtensionStringFormat.Matches(markupExtension))
+        {
+            var i = match.Index + match.Length;
+            while (i < markupExtension.Length && char.IsWhiteSpace(markupExtension[i]))
+                i++;
+
+            var sb = new StringBuilder();
+            if (i < markupExtension.Length && markupExtension[i] == '\'')
+            {
+                i++;
+                while (i < markupExtension.Length && markupExtension[i] != '\'')
+                {
+                    if (markupExtension[i] == '\\' && i + 1 < markupExtension.Length)
+                    {
+                        sb.Append(markupExtension[i + 1]);
+                        i += 2;
+                        continue;
+                    }
+
+                    sb.Append(markupExtension[i++]);
+                }
+            }
+            else
+            {
+                var braceDepth = 0;
+                while (i < markupExtension.Length)
+                {
+                    var c = markupExtension[i];
+                    if (c == '\\' && i + 1 < markupExtension.Length)
+                    {
+                        sb.Append(markupExtension[i + 1]);
+                        i += 2;
+                        continue;
+                    }
+
+                    if (c == '{') { braceDepth++; sb.Append(c); i++; continue; }
+                    if (c == '}')
+                    {
+                        if (braceDepth == 0) break;
+                        braceDepth--;
+                        sb.Append(c);
+                        i++;
+                        continue;
+                    }
+
+                    if (c == ',' && braceDepth == 0) break;
+                    sb.Append(c);
+                    i++;
+                }
+            }
+
+            var fmt = sb.ToString().Trim();
+            if (fmt.StartsWith("{}", StringComparison.Ordinal))
+                fmt = fmt[2..];
+
+            if (!IsFormatPattern(fmt) && StripFormatPlaceholders(fmt).Any(char.IsLetter))
+                return true;
+        }
+
+        return false;
     }
 
     private static List<string> ScanCsStringLiterals(string text)
