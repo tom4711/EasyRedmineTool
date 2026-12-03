@@ -348,4 +348,13 @@ public static class TextKeys
     public const string SummaryStatusLoading = "summary.status.loading";
     public const string SummaryStatusFailed = "summary.status.failed";
     public const string SummaryStatusNoEntries = "summary.status.noEntries";
+    public const string MobileBookAllTickets = "mobile.book.allTickets";
+    public const string MobileSearchPlaceholder = "mobile.search.placeholder";
+    public const string MobileTodayEmpty = "mobile.today.empty";
+    public const string MobileTicketsFilterHeader = "mobile.tickets.filterHeader";
+    public const string MobileTicketsAssignee = "mobile.tickets.assignee";
+    public const string MobileTicketsOnlyBooked = "mobile.tickets.onlyBooked";
+    public const string MobileTicketsLookbackLabel = "mobile.tickets.lookbackLabel";
+    public const string MobileTicketsNumberPlaceholder = "mobile.tickets.numberPlaceholder";
+    public const string MobileTicketsViewBooked = "mobile.tickets.view.booked";
 }

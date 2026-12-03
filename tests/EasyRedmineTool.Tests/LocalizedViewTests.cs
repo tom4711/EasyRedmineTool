@@ -95,6 +95,18 @@ public sealed class LocalizedViewTests
     }
 
     [Fact]
+    public void Mobile_book_view_has_no_hardcoded_ui_strings() =>
+        AssertCatalogued("src/EasyRedmineTool.Mobile/Views/BookView.axaml");
+
+    [Fact]
+    public void Mobile_today_view_has_no_hardcoded_ui_strings() =>
+        AssertCatalogued("src/EasyRedmineTool.Mobile/Views/TodayView.axaml");
+
+    [Fact]
+    public void Mobile_tickets_view_has_no_hardcoded_ui_strings() =>
+        AssertCatalogued("src/EasyRedmineTool.Mobile/Views/TicketsView.axaml");
+
+    [Fact]
     public void Ticket_list_view_has_no_hardcoded_ui_strings() =>
         AssertCatalogued("src/EasyRedmineTool.Desktop/Views/TicketListView.axaml");
 

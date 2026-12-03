@@ -344,5 +344,14 @@
   "summary.status.apiKeyMissing": "{0}: API key missing. Please save the settings first.",
   "summary.status.loading": "Loading summary …",
   "summary.status.failed": "{0}: {1}",
-  "summary.status.noEntries": "No time entries in {0}."
+  "summary.status.noEntries": "No time entries in {0}.",
+  "mobile.book.allTickets": "All tickets",
+  "mobile.search.placeholder": "Search: no., subject, project",
+  "mobile.today.empty": "No time entries for today yet. Choose a ticket in the “Book” tab.",
+  "mobile.tickets.filterHeader": "Load filters and add by number",
+  "mobile.tickets.assignee": "Assignee",
+  "mobile.tickets.onlyBooked": "Only tickets with my own bookings",
+  "mobile.tickets.lookbackLabel": "Booking period",
+  "mobile.tickets.numberPlaceholder": "Ticket number",
+  "mobile.tickets.view.booked": "Booked"
 }

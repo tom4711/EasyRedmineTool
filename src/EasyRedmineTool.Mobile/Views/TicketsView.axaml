@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:EasyRedmineTool.Mobile.ViewModels"
              xmlns:core="using:EasyRedmineTool.Core.ViewModels"
+             xmlns:loc="using:EasyRedmineTool.Core.Localization"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="EasyRedmineTool.Mobile.Views.TicketsView"
              x:DataType="vm:MobileShellViewModel">
@@ -10,7 +11,7 @@
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <TextBox Grid.Column="0"
                  Text="{Binding Tickets.TicketFilterText}"
-                 PlaceholderText="Suchen: Nr., Betreff, Projekt">
+                 PlaceholderText="{Binding [mobile.search.placeholder], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}">
           <TextBox.InnerLeftContent>
             <mi:MaterialIcon Kind="Magnify" Width="18" Height="18" Margin="10,0,0,0" Foreground="{DynamicResource AppMutedTextBrush}" />
           </TextBox.InnerLeftContent>
@@ -20,7 +21,7 @@
                 Command="{Binding Tickets.LoadTicketsCommand}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <mi:MaterialIcon Kind="CloudDownloadOutline" Width="18" Height="18" />
-            <TextBlock Text="Laden" />
+            <TextBlock Text="{Binding [tickets.load], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
           </StackPanel>
         </Button>
       </Grid>
@@ -28,20 +29,29 @@
       <Border Classes="filter-segment-group">
         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="2">
           <Button Grid.Column="0" Classes="filter-segment" HorizontalAlignment="Stretch" Classes.active="{Binding Tickets.IsViewAll}" Command="{Binding Tickets.ShowAllTicketsCommand}">
-            <TextBlock Text="{Binding Tickets.AllTicketCount, StringFormat=Alle {0}}" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Text="{Binding [tickets.view.all], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+              <TextBlock Text="{Binding Tickets.AllTicketCount}" />
+            </StackPanel>
           </Button>
           <Button Grid.Column="1" Classes="filter-segment" HorizontalAlignment="Stretch" Classes.active="{Binding Tickets.IsViewFavorites}" Command="{Binding Tickets.ShowFavoriteTicketsCommand}">
-            <TextBlock Text="{Binding Tickets.FavoriteTicketCount, StringFormat=Favoriten {0}}" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Text="{Binding [tickets.view.favorites], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+              <TextBlock Text="{Binding Tickets.FavoriteTicketCount}" />
+            </StackPanel>
           </Button>
           <Button Grid.Column="2" Classes="filter-segment" HorizontalAlignment="Stretch" Classes.active="{Binding Tickets.IsViewBooked}" Command="{Binding Tickets.ShowBookedTicketsCommand}">
-            <TextBlock Text="{Binding Tickets.BookedTicketCount, StringFormat=Gebucht {0}}" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Text="{Binding [mobile.tickets.view.booked], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+              <TextBlock Text="{Binding Tickets.BookedTicketCount}" />
+            </StackPanel>
           </Button>
         </Grid>
       </Border>
 
-      <Expander Header="Ladefilter und Ticket per Nummer" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+      <Expander Header="{Binding [mobile.tickets.filterHeader], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
         <StackPanel Spacing="10" Margin="0,8,0,0">
-          <TextBlock Classes="caption" Text="Zuständig" />
+          <TextBlock Classes="caption" Text="{Binding [mobile.tickets.assignee], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
           <ComboBox HorizontalAlignment="Stretch"
                     IsEnabled="{Binding Tickets.AreTicketFiltersEnabled}"
                     ItemsSource="{Binding Tickets.AssigneeFilterOptions}"
@@ -50,7 +60,7 @@
               <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <TextBlock Classes="caption" Text="Status" />
+          <TextBlock Classes="caption" Text="{Binding [tickets.column.status], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
           <ComboBox HorizontalAlignment="Stretch"
                     IsEnabled="{Binding Tickets.AreTicketFiltersEnabled}"
                     ItemsSource="{Binding Tickets.StatusFilterOptions}"
@@ -59,29 +69,29 @@
               <DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <CheckBox Content="Nur Tickets mit eigenen Buchungen" IsChecked="{Binding Tickets.OnlyTimeEntryTickets}" />
+          <CheckBox Content="{Binding [mobile.tickets.onlyBooked], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" IsChecked="{Binding Tickets.OnlyTimeEntryTickets}" />
           <StackPanel Spacing="6" IsVisible="{Binding Tickets.OnlyTimeEntryTickets}">
-            <TextBlock Classes="caption" Text="Zeitraum der Buchungen" />
+            <TextBlock Classes="caption" Text="{Binding [mobile.tickets.lookbackLabel], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <Border Classes="filter-segment-group">
               <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="2">
-                <Button Grid.Column="0" Classes="filter-segment" HorizontalAlignment="Stretch" Content="3 Mon."
+                <Button Grid.Column="0" Classes="filter-segment" HorizontalAlignment="Stretch" Content="{Binding [tickets.lookback3], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                         Classes.active="{Binding Tickets.IsTimeEntryLookback3Months}"
                         Command="{Binding Tickets.SelectTimeEntryLookback3MonthsCommand}" />
-                <Button Grid.Column="1" Classes="filter-segment" HorizontalAlignment="Stretch" Content="6 Mon."
+                <Button Grid.Column="1" Classes="filter-segment" HorizontalAlignment="Stretch" Content="{Binding [tickets.lookback6], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                         Classes.active="{Binding Tickets.IsTimeEntryLookback6Months}"
                         Command="{Binding Tickets.SelectTimeEntryLookback6MonthsCommand}" />
-                <Button Grid.Column="2" Classes="filter-segment" HorizontalAlignment="Stretch" Content="9 Mon."
+                <Button Grid.Column="2" Classes="filter-segment" HorizontalAlignment="Stretch" Content="{Binding [tickets.lookback9], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                         Classes.active="{Binding Tickets.IsTimeEntryLookback9Months}"
                         Command="{Binding Tickets.SelectTimeEntryLookback9MonthsCommand}" />
-                <Button Grid.Column="3" Classes="filter-segment" HorizontalAlignment="Stretch" Content="12 Mon."
+                <Button Grid.Column="3" Classes="filter-segment" HorizontalAlignment="Stretch" Content="{Binding [tickets.lookback12], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                         Classes.active="{Binding Tickets.IsTimeEntryLookback12Months}"
                         Command="{Binding Tickets.SelectTimeEntryLookback12MonthsCommand}" />
               </Grid>
             </Border>
           </StackPanel>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox Grid.Column="0" Text="{Binding Tickets.TicketIdToAdd}" PlaceholderText="Ticketnummer" TextInputOptions.ContentType="Digits" />
-            <Button Grid.Column="1" Classes="secondary" Content="Hinzufügen"
+            <TextBox Grid.Column="0" Text="{Binding Tickets.TicketIdToAdd}" PlaceholderText="{Binding [mobile.tickets.numberPlaceholder], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" TextInputOptions.ContentType="Digits" />
+            <Button Grid.Column="1" Classes="secondary" Content="{Binding [tickets.add], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                     IsEnabled="{Binding !Tickets.IsBusy}"
                     Command="{Binding Tickets.AddTicketByIdCommand}" />
           </Grid>
@@ -124,7 +134,7 @@
                   <TextBlock Text="{Binding Ticket.Subject}" FontWeight="Medium" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                   <TextBlock Classes="caption" Text="{Binding SecondaryLine}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-                <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center" Content="Buchen"
+                <Button Grid.Column="2" Classes="secondary" VerticalAlignment="Center" Content="{Binding [tickets.book], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                         Command="{Binding $parent[UserControl].((vm:MobileShellViewModel)DataContext).Tickets.BookTicketCommand}"
                         CommandParameter="{Binding}" />
               </Grid>
