@@ -101,12 +101,12 @@ public sealed class LocalizedViewTests
         var german = ReadEmbeddedCatalog("de");
         var english = ReadEmbeddedCatalog("en");
 
-        var missingGerman = KnownCatalogKeys.Where(key => !german.ContainsKey(key)).Order().ToList();
-        var missingEnglish = KnownCatalogKeys.Where(key => !english.ContainsKey(key)).Order().ToList();
+        var missingGerman = KnownCatalogKeys.Where(key => !HasTranslation(german, key)).Order().ToList();
+        var missingEnglish = KnownCatalogKeys.Where(key => !HasTranslation(english, key)).Order().ToList();
 
         Assert.True(KnownCatalogKeys.Count > 0, "TextKeys declares no constants.");
-        Assert.True(missingGerman.Count == 0, $"Keys missing in de.json: {string.Join(", ", missingGerman)}");
-        Assert.True(missingEnglish.Count == 0, $"Keys missing in en.json: {string.Join(", ", missingEnglish)}");
+        Assert.True(missingGerman.Count == 0, $"Keys missing or empty in de.json: {string.Join(", ", missingGerman)}");
+        Assert.True(missingEnglish.Count == 0, $"Keys missing or empty in en.json: {string.Join(", ", missingEnglish)}");
     }
 
     [Fact]
@@ -124,10 +124,10 @@ public sealed class LocalizedViewTests
             {
                 keysSeen++;
                 var key = match.Groups["key"].Value.Trim();
-                if (!german.ContainsKey(key))
-                    offenders.Add($"{relativePath}: [{key}] missing in de.json");
-                if (!english.ContainsKey(key))
-                    offenders.Add($"{relativePath}: [{key}] missing in en.json");
+                if (!HasTranslation(german, key))
+                    offenders.Add($"{relativePath}: [{key}] missing or empty in de.json");
+                if (!HasTranslation(english, key))
+                    offenders.Add($"{relativePath}: [{key}] missing or empty in en.json");
             }
         }
 
@@ -152,6 +152,9 @@ public sealed class LocalizedViewTests
         foreach (var relativePath in LocalizedSourceFiles)
             AssertCatalogued(relativePath);
     }
+
+    private static bool HasTranslation(Dictionary<string, string> catalog, string key) =>
+        catalog.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value);
 
     private static Dictionary<string, string> ReadEmbeddedCatalog(string languageId)
     {
