@@ -3,13 +3,12 @@ namespace EasyRedmineTool.Core.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 
 using System.ComponentModel;
-using System.Globalization;
 
 /// <summary>One day in the calendar-style preview of a series booking.</summary>
-public sealed partial class SeriesCalendarCellViewModel : ObservableObject
+public sealed partial class SeriesCalendarCellViewModel : ObservableObject, ILocalizedRefresh
 {
     public SeriesCalendarCellViewModel(DateTime date, SeriesBookingPreviewRowViewModel? row)
     {
@@ -19,13 +18,15 @@ public sealed partial class SeriesCalendarCellViewModel : ObservableObject
         {
             row.PropertyChanged += OnRowPropertyChanged;
         }
+
+        UiText.Track(this);
     }
 
     public DateTime Date { get; }
 
     public SeriesBookingPreviewRowViewModel? Row { get; }
 
-    public string DayLabel => Date.ToString("dd.MM.", CultureInfo.GetCultureInfo("de-DE"));
+    public string DayLabel => UiFormats.ShortDate(Date);
 
     public bool IsEmpty => Row is null;
 
@@ -41,20 +42,30 @@ public sealed partial class SeriesCalendarCellViewModel : ObservableObject
     public string StateText => Row switch
     {
         null => string.Empty,
-        { HasConflict: true, IsSelected: true } => "+ " + WorkTargets.FormatHours(Row.Hours) + " doppelt",
-        { HasConflict: true } => "gebucht",
-        { IsSelected: true } => "+ " + WorkTargets.FormatHours(Row.Hours),
-        _ => "ausgelassen"
+        { HasConflict: true, IsSelected: true } => UiText.Instance.Get(TextKeys.SeriesCellDouble, UiFormats.Hours(Row.Hours)),
+        { HasConflict: true } => UiText.Instance[TextKeys.SeriesCellBooked],
+        { IsSelected: true } => "+ " + UiFormats.Hours(Row.Hours),
+        _ => UiText.Instance[TextKeys.SeriesCellSkipped]
     };
 
-    public string ToolTip => Row switch
+    public string ToolTip
     {
-        null => $"{Date:dd.MM.yyyy}: nicht Teil der Serie",
-        { HasConflict: true, IsSelected: true } => $"{Date:dd.MM.yyyy}: wird zusätzlich zur bestehenden Buchung gebucht. Klicken zum Auslassen.",
-        { HasConflict: true } => $"{Date:dd.MM.yyyy}: an diesem Tag ist schon auf das Ticket gebucht. Klicken, um trotzdem zu buchen.",
-        { IsSelected: true } => $"{Date:dd.MM.yyyy}: wird gebucht. Klicken zum Auslassen.",
-        _ => $"{Date:dd.MM.yyyy}: ausgelassen. Klicken zum Buchen."
-    };
+        get
+        {
+            var key = Row switch
+            {
+                null => TextKeys.SeriesCellTipNotInSeries,
+                { HasConflict: true, IsSelected: true } => TextKeys.SeriesCellTipDouble,
+                { HasConflict: true } => TextKeys.SeriesCellTipBooked,
+                { IsSelected: true } => TextKeys.SeriesCellTipPlanned,
+                _ => TextKeys.SeriesCellTipSkipped
+            };
+
+            return UiText.Instance.Get(key, UiFormats.Date(Date));
+        }
+    }
+
+    public void RefreshLocalized() => OnPropertyChanged(string.Empty);
 
     [RelayCommand]
     private void Toggle()

@@ -2,7 +2,7 @@ namespace EasyRedmineTool.Core.ViewModels;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using System.Globalization;
+using EasyRedmineTool.Core.Localization;
 
 public partial class SeriesBookingPreviewRowViewModel : ViewModelBase
 {
@@ -34,11 +34,11 @@ public partial class SeriesBookingPreviewRowViewModel : ViewModelBase
         IsSelected = false;
     }
 
-    public string DateLabel => Date.ToString("dd.MM.yyyy", CultureInfo.GetCultureInfo("de-DE"));
+    public string DateLabel => UiFormats.Date(Date);
 
-    public string DayOfWeekLabel => Date.ToString("dddd", CultureInfo.GetCultureInfo("de-DE"));
+    public string DayOfWeekLabel => Date.ToString("dddd", UiLanguages.Current.Culture);
 
-    public string StatusLabel => HasConflict ? "Bereits gebucht" : "Neu";
+    public string StatusLabel => UiText.Instance[HasConflict ? TextKeys.SeriesRowBooked : TextKeys.SeriesRowNew];
 
     partial void OnIsSelectedChanged(bool value) => _onSelectionChanged?.Invoke();
 }

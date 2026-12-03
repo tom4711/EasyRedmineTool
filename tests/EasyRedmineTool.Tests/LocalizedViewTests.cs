@@ -143,6 +143,34 @@ public sealed class LocalizedViewTests
     }
 
     [Fact]
+    public void Series_booking_view_has_no_hardcoded_ui_strings() =>
+        AssertCatalogued("src/EasyRedmineTool.Desktop/Views/SeriesBookingView.axaml");
+
+    [Fact]
+    public void Series_booking_view_model_has_no_hardcoded_ui_strings()
+    {
+        const string path = "src/EasyRedmineTool.Core/ViewModels/SeriesBookingViewModel.cs";
+        AssertCatalogued(path);
+        AssertNoHardcodedSentences(path);
+    }
+
+    [Fact]
+    public void Series_calendar_cell_view_model_has_no_hardcoded_ui_strings()
+    {
+        const string path = "src/EasyRedmineTool.Core/ViewModels/SeriesCalendarCellViewModel.cs";
+        AssertCatalogued(path);
+        AssertNoHardcodedSentences(path);
+    }
+
+    [Fact]
+    public void Series_booking_preview_row_view_model_has_no_hardcoded_ui_strings()
+    {
+        const string path = "src/EasyRedmineTool.Core/ViewModels/SeriesBookingPreviewRowViewModel.cs";
+        AssertCatalogued(path);
+        AssertNoHardcodedSentences(path);
+    }
+
+    [Fact]
     public void Sentence_without_umlauts_fails_mobile_shell_sentence_guard() =>
         WithTempCsFile(
             "class Sample {\n    string Title = \"Zeit buchen\";\n    string Progress(string a, string b) => $\"{a} von {b}\";\n}\n",
