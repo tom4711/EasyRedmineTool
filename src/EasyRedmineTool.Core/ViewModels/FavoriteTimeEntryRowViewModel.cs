@@ -204,7 +204,9 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
 
     /// <summary>Quick-pick durations offered as chips; <see cref="QuickHourChip.Label"/> uses <see cref="UiFormats.Hours"/> while <see cref="QuickHourChip.Value"/> stays unitless for the hours field.</summary>
     public IReadOnlyList<QuickHourChip> QuickHours =>
-        QuickHourValues.Select(hours => new QuickHourChip(UiFormats.HoursInput(hours), UiFormats.Hours(hours))).ToList();
+        QuickHourValues.Select(hours => new QuickHourChip(
+            hours.ToString("0.##", CultureInfo.InvariantCulture),
+            UiFormats.Hours(hours))).ToList();
 
     /// <summary>Example value for the hours field placeholder (1,5 in German, 1.5 in English).</summary>
     public string HoursPlaceholder => UiFormats.HoursInput(1.5);
@@ -413,8 +415,8 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
             if (!IsCurrentConnection) return;
             SetRowStatus(result.Success
                 ? LocalizedMessage.FromKey(TextKeys.BookingBooked, parsedHours, submittedDate)
-                : LocalizedMessage.Literal(result.Message));
-            _parent.SetStatusMessage(result.Message);
+                : result.Localized);
+            _parent.SetStatus(result.Localized);
             if (!result.Success && TimeEntryCustomFieldSupport.MentionsField(result.Message, CustomFields))
             {
                 AreDetailsExpanded = true;
@@ -443,8 +445,8 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
         catch (Exception ex)
         {
             if (!IsCurrentConnection) return;
-            SetRowStatus(LocalizedMessage.Literal(ex.Message));
-            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingTicketError, Ticket.Id, ex.Message));
+            SetRowStatus(LocalizedMessage.FromException(ex));
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingTicketError, Ticket.Id, ex));
         }
         finally
         {

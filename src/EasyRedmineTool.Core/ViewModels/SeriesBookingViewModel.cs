@@ -235,6 +235,12 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         }
     }
 
+    public string DatePickerDayFormat => UiLanguages.Current.DatePickerDayFormat;
+
+    public string DatePickerMonthFormat => UiLanguages.Current.DatePickerMonthFormat;
+
+    public string DatePickerYearFormat => UiLanguages.Current.DatePickerYearFormat;
+
     public bool HasCustomFields => CustomFields.Count > 0;
 
     public bool HasWarningMessage => !string.IsNullOrWhiteSpace(WarningMessage);
@@ -551,7 +557,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
 
             if (!loadResult.Success)
             {
-                StatusMessage = loadResult.Message;
+                SetStatus(loadResult.Localized);
                 return false;
             }
 
@@ -782,7 +788,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
                 }
                 else
                 {
-                    failureMessages.Add(LocalizedMessage.FromKey(TextKeys.SeriesStatusRowFailed, row.Date, result.Message));
+                    failureMessages.Add(LocalizedMessage.FromKey(TextKeys.SeriesStatusRowFailed, row.Date, result.Localized));
                 }
             }
         }
@@ -1049,7 +1055,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         {
             if (IsCurrentConnection(connectionIdentity, connectionVersion))
             {
-                StatusMessage = ex.Message;
+                SetStatus(LocalizedMessage.FromException(ex));
             }
         }
     }

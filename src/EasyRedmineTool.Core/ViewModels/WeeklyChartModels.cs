@@ -61,9 +61,17 @@ public sealed class TicketShareRowViewModel : INotifyPropertyChanged, ILocalized
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    private readonly string _subject = string.Empty;
+
     public required int IssueId { get; init; }
 
-    public required string Subject { get; init; }
+    public required string Subject
+    {
+        get => IsUnknownSubject ? UiText.Instance[TextKeys.SummaryUnknownTicket] : _subject;
+        init => _subject = value;
+    }
+
+    public bool IsUnknownSubject { get; init; }
 
     public required double Hours { get; init; }
 

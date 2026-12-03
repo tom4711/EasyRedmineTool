@@ -120,7 +120,7 @@ public sealed class TimeEntriesViewVirtualizationTests
                 .Where(button => button.Classes.Contains("chip"))
                 .ToList();
             Assert.Equal(["0,25 h", "0,5 h", "1 h", "2 h", "4 h", "8 h"], deChips.Select(button => button.Content?.ToString()));
-            Assert.Equal(["0,25", "0,5", "1", "2", "4", "8"], deChips.Select(button => button.CommandParameter?.ToString()));
+            Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], deChips.Select(button => button.CommandParameter?.ToString()));
 
             UiLanguages.Use("en");
             await SettleAsync(window);

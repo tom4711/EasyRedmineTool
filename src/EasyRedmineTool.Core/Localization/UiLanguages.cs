@@ -12,6 +12,9 @@ public static class UiLanguages
         Endonym = "Deutsch",
         Culture = CultureInfo.GetCultureInfo("de-DE"),
         DatePattern = "dd.MM.yyyy",
+        DatePickerDayFormat = "dd",
+        DatePickerMonthFormat = "MM",
+        DatePickerYearFormat = "yyyy",
         ShortDatePattern = "dd.MM.",
         DateWithWeekdayPattern = "dddd, dd.MM.yyyy",
         ShortWeekdayPattern = "ddd, dd.MM."
@@ -23,6 +26,9 @@ public static class UiLanguages
         Endonym = "English",
         Culture = CultureInfo.GetCultureInfo("en-GB"),
         DatePattern = "d MMM yyyy",
+        DatePickerDayFormat = "%d", // a lone "d" is the standard short-date specifier, not the day number
+        DatePickerMonthFormat = "MMM",
+        DatePickerYearFormat = "yyyy",
         ShortDatePattern = "d MMM",
         DateWithWeekdayPattern = "dddd, d MMM yyyy",
         ShortWeekdayPattern = "ddd, d MMM"

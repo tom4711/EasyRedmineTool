@@ -185,7 +185,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
             if (!result.Success)
             {
-                SetStatus(LocalizedMessage.FromKey(TextKeys.SummaryStatusFailed, GetQuarterName(requestedQuarter), result.Message));
+                SetStatus(LocalizedMessage.FromKey(TextKeys.SummaryStatusFailed, GetQuarterName(requestedQuarter), result.Localized));
                 ClearLoadedData();
                 return;
             }
@@ -471,7 +471,11 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
         var tickets = source
             .GroupBy(t => t.IssueId)
-            .Select(g => (IssueId: g.Key, Subject: g.First().Subject, Hours: Math.Round(g.Sum(t => t.Hours), 2)))
+            .Select(g => (
+                IssueId: g.Key,
+                Subject: g.First().StoredSubject,
+                Unknown: g.First().IsUnknownSubject,
+                Hours: Math.Round(g.Sum(t => t.Hours), 2)))
             .OrderByDescending(t => t.Hours)
             .ThenBy(t => t.IssueId)
             .ToList();
@@ -484,6 +488,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
             {
                 IssueId = t.IssueId,
                 Subject = t.Subject,
+                IsUnknownSubject = t.Unknown,
                 Hours = t.Hours,
                 Share = total > 0 ? t.Hours / total : 0
             });

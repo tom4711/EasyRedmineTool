@@ -252,6 +252,47 @@ public class TimeEntriesViewModelTests
     }
 
     [Fact]
+    public async Task Booking_result_status_follows_the_active_language()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            ApiKey = "secret", FavoriteTicketIds = [42],
+            CachedTickets = [new IssueDto { Id = 42, Subject = "Task" }]
+        });
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        var pending = new TaskCompletionSource<TimeEntryOperationResult>();
+        context.TimeEntryService.PendingCreate = pending;
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        try
+        {
+            UiLanguages.Use("de");
+            viewModel.ReloadFavorites();
+            var row = Assert.Single(viewModel.FavoriteRows);
+            row.SpentOn = new DateTime(2026, 10, 20);
+            row.SelectedActivity = new TimeEntryActivityDto { Id = 1 };
+            var request = row.CreateTimeEntryCommand.ExecuteAsync(null);
+            pending.SetResult(new TimeEntryOperationResult
+            {
+                Success = true,
+                Localized = LocalizedMessage.FromKey(TextKeys.TimeEntriesCreated)
+            });
+            await request;
+
+            Assert.Equal("Zeiteintrag wurde erstellt.", viewModel.StatusMessage);
+            UiLanguages.Use("en");
+            Assert.Equal("Time entry was created.", viewModel.StatusMessage);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
     public async Task Booking_and_today_copy_follows_the_active_language()
     {
         using var context = TestContext.Create();
@@ -359,7 +400,7 @@ public class TimeEntriesViewModelTests
             Assert.Equal("#999 ist nicht in der lokalen Ticketliste.", viewModel.StatusMessage);
             Assert.Equal(UiText.Instance[TextKeys.BookingFormLoadFailed], row.WarningMessage);
             Assert.Equal(["0,25 h", "0,5 h", "1 h", "2 h", "4 h", "8 h"], row.QuickHours.Select(chip => chip.Label));
-            Assert.Equal(["0,25", "0,5", "1", "2", "4", "8"], row.QuickHours.Select(chip => chip.Value));
+            Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], row.QuickHours.Select(chip => chip.Value));
             Assert.Equal("1,5", row.HoursPlaceholder);
             Assert.Equal("z. B. 1,5", row.HoursExamplePlaceholder);
 

@@ -233,7 +233,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
                 });
 
             if (!IsCurrentConnection || _isDeleted) return;
-            _parent.SetStatusMessage(result.Message);
+            _parent.SetStatus(result.Localized);
             if (result.Success)
             {
                 _entry.Hours = parsedHours;
@@ -292,7 +292,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
                 EntryId);
 
             if (!IsCurrentConnection || _isDeleted) return;
-            _parent.SetStatusMessage(result.Message);
+            _parent.SetStatus(result.Localized);
             if (result.Success)
             {
                 IsDeleteConfirmationVisible = false;

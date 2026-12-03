@@ -32,6 +32,9 @@ public sealed class UiLanguageTests
         Assert.Equal("Deutsch", UiLanguages.German.Endonym);
         Assert.Equal("de-DE", UiLanguages.German.Culture.Name);
         Assert.Equal("dd.MM.yyyy", UiLanguages.German.DatePattern);
+        Assert.Equal("dd", UiLanguages.German.DatePickerDayFormat);
+        Assert.Equal("MM", UiLanguages.German.DatePickerMonthFormat);
+        Assert.Equal("yyyy", UiLanguages.German.DatePickerYearFormat);
         Assert.Equal("dd.MM.", UiLanguages.German.ShortDatePattern);
         Assert.Equal("dddd, dd.MM.yyyy", UiLanguages.German.DateWithWeekdayPattern);
         Assert.Equal("ddd, dd.MM.", UiLanguages.German.ShortWeekdayPattern);
@@ -40,6 +43,9 @@ public sealed class UiLanguageTests
         Assert.Equal("English", UiLanguages.English.Endonym);
         Assert.Equal("en-GB", UiLanguages.English.Culture.Name);
         Assert.Equal("d MMM yyyy", UiLanguages.English.DatePattern);
+        Assert.Equal("%d", UiLanguages.English.DatePickerDayFormat);
+        Assert.Equal("MMM", UiLanguages.English.DatePickerMonthFormat);
+        Assert.Equal("yyyy", UiLanguages.English.DatePickerYearFormat);
         Assert.Equal("d MMM", UiLanguages.English.ShortDatePattern);
         Assert.Equal("dddd, d MMM yyyy", UiLanguages.English.DateWithWeekdayPattern);
         Assert.Equal("ddd, d MMM", UiLanguages.English.ShortWeekdayPattern);

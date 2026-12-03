@@ -10,9 +10,19 @@ public class WeeklyTicketHoursDto : INotifyPropertyChanged, ILocalizedRefresh
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    private readonly string _subject = string.Empty;
+
     public int IssueId { get; init; }
 
-    public string Subject { get; init; } = string.Empty;
+    public string Subject
+    {
+        get => IsUnknownSubject ? UiText.Instance[TextKeys.SummaryUnknownTicket] : _subject;
+        init => _subject = value;
+    }
+
+    public bool IsUnknownSubject { get; init; }
+
+    internal string StoredSubject => _subject;
 
     public double Hours { get; init; }
 

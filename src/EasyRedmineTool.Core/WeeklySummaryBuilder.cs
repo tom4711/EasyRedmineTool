@@ -1,5 +1,6 @@
 namespace EasyRedmineTool.Core;
 
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.ViewModels;
 
@@ -25,11 +26,19 @@ public static class WeeklySummaryBuilder
             {
                 var tickets = g
                     .GroupBy(x => x.Entry.GetIssueId())
-                    .Select(ticketGroup => new WeeklyTicketHoursDto
+                    .Select(ticketGroup =>
                     {
-                        IssueId = ticketGroup.Key,
-                        Subject = ResolveSubject(ticketGroup.Key, ticketGroup.First().Entry, ticketSubjectsById),
-                        Hours = Math.Round(ticketGroup.Sum(x => x.Entry.Hours), 2)
+                        var knownSubject = TryResolveKnownSubject(
+                            ticketGroup.Key,
+                            ticketGroup.First().Entry,
+                            ticketSubjectsById);
+                        return new WeeklyTicketHoursDto
+                        {
+                            IssueId = ticketGroup.Key,
+                            Subject = knownSubject ?? string.Empty,
+                            IsUnknownSubject = knownSubject is null,
+                            Hours = Math.Round(ticketGroup.Sum(x => x.Entry.Hours), 2)
+                        };
                     })
                     .OrderByDescending(ticket => ticket.Hours)
                     .ThenBy(ticket => ticket.IssueId)
@@ -47,6 +56,13 @@ public static class WeeklySummaryBuilder
     internal static string ResolveSubject(
         int issueId,
         TimeEntryDto entry,
+        IReadOnlyDictionary<int, string> ticketSubjectsById) =>
+        TryResolveKnownSubject(issueId, entry, ticketSubjectsById)
+        ?? UiText.Instance[TextKeys.SummaryUnknownTicket];
+
+    private static string? TryResolveKnownSubject(
+        int issueId,
+        TimeEntryDto entry,
         IReadOnlyDictionary<int, string> ticketSubjectsById)
     {
         var fromEntry = entry.Issue?.GetDisplaySubject();
@@ -61,6 +77,6 @@ public static class WeeklySummaryBuilder
             return cachedSubject;
         }
 
-        return "Unbekanntes Ticket";
+        return null;
     }
 }

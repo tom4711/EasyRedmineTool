@@ -152,11 +152,17 @@
               <Grid ColumnDefinitions="*,10,*">
                 <StackPanel Grid.Column="0" Spacing="4">
                   <TextBlock Classes="caption" Text="{Binding [series.from], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                  <DatePicker SelectedDate="{Binding FromDate}" />
+                  <DatePicker SelectedDate="{Binding FromDate}"
+                              DayFormat="{Binding DatePickerDayFormat}"
+                              MonthFormat="{Binding DatePickerMonthFormat}"
+                              YearFormat="{Binding DatePickerYearFormat}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="4">
                   <TextBlock Classes="caption" Text="{Binding [series.to], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                  <DatePicker SelectedDate="{Binding ToDate}" />
+                  <DatePicker SelectedDate="{Binding ToDate}"
+                              DayFormat="{Binding DatePickerDayFormat}"
+                              MonthFormat="{Binding DatePickerMonthFormat}"
+                              YearFormat="{Binding DatePickerYearFormat}" />
                 </StackPanel>
               </Grid>
             </StackPanel>

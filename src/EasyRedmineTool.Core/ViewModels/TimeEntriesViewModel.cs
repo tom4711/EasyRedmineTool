@@ -112,8 +112,6 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(SearchPlaceholder));
     }
 
-    internal void SetStatusMessage(string message) => SetStatus(LocalizedMessage.Literal(message));
-
     public override void RefreshLocalized()
     {
         base.RefreshLocalized();
@@ -306,7 +304,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
 
             if (!result.Success)
             {
-                SetStatusMessage(result.Message);
+                SetStatus(result.Localized);
                 return false;
             }
 

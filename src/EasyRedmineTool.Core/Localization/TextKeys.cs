@@ -357,4 +357,22 @@ public static class TextKeys
     public const string MobileTicketsLookbackLabel = "mobile.tickets.lookbackLabel";
     public const string MobileTicketsNumberPlaceholder = "mobile.tickets.numberPlaceholder";
     public const string MobileTicketsViewBooked = "mobile.tickets.view.booked";
+    public const string TimeEntriesLoadFailed = "timeEntries.loadFailed";
+    public const string TimeEntriesCreated = "timeEntries.created";
+    public const string TimeEntriesUpdated = "timeEntries.updated";
+    public const string TimeEntriesDeleted = "timeEntries.deleted";
+    public const string TimeEntriesCreateFailed = "timeEntries.createFailed";
+    public const string TimeEntriesUpdateFailed = "timeEntries.updateFailed";
+    public const string TimeEntriesDeleteFailed = "timeEntries.deleteFailed";
+    public const string SummaryUnknownTicket = "summary.unknownTicket";
+    public const string ApiRequestFailed = "api.requestFailed";
+    public const string ApiFetchIncomplete = "api.fetchIncomplete";
+    public const string ApiPaginationUnexpectedOffset = "api.pagination.unexpectedOffset";
+    public const string ApiPaginationNoMoreRecords = "api.pagination.noMoreRecords";
+    public const string ApiPaginationRepeatedRecords = "api.pagination.repeatedRecords";
+    public const string ApiPaginationSafetyLimit = "api.pagination.safetyLimit";
+    public const string DemoValidationTicket = "demo.validation.ticket";
+    public const string DemoValidationHours = "demo.validation.hours";
+    public const string DemoValidationDate = "demo.validation.date";
+    public const string DemoValidationActivity = "demo.validation.activity";
 }
