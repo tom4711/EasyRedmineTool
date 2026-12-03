@@ -294,6 +294,7 @@ public static class TextKeys
     public const string SeriesStatusNoDaysToBook = "series.status.noDaysToBook";
     public const string SeriesStatusPreviewChanged = "series.status.previewChanged";
     public const string SeriesStatusBooking = "series.status.booking";
+    public const string SeriesStatusCreatedOne = "series.status.created.one";
     public const string SeriesStatusCreated = "series.status.created";
     public const string SeriesStatusCreatedPartial = "series.status.createdPartial";
     public const string SeriesStatusRowFailed = "series.status.rowFailed";

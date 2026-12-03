@@ -291,6 +291,7 @@
   "series.status.noDaysToBook": "No days selected to book.",
   "series.status.previewChanged": "The preview has changed. Please confirm again.",
   "series.status.booking": "Booking {0} of {1} ({2}) …",
+  "series.status.created.one": "1 time entry was created.",
   "series.status.created": "{0} time entries were created.",
   "series.status.createdPartial": "{0} created, {1} failed. {2}",
   "series.status.rowFailed": "{0}: {1}",

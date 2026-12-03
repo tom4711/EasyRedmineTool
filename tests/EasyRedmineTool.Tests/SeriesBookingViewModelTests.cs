@@ -109,7 +109,7 @@ public class SeriesBookingViewModelTests
         viewModel.RequestBookSeriesCommand.Execute(null);
         Assert.True(viewModel.ShowBookingConfirmation);
         Assert.Equal("1 Eintrag buchen", viewModel.BookingConfirmationActionLabel);
-        Assert.Contains("1 Einträge × 2 h = 2 h", viewModel.BookingConfirmationText, StringComparison.Ordinal);
+        Assert.Contains("1 Eintrag × 2 h = 2 h", viewModel.BookingConfirmationText, StringComparison.Ordinal);
         Assert.Contains("Ticket #42: Task", viewModel.BookingConfirmationText, StringComparison.Ordinal);
         await viewModel.ConfirmBookSeriesCommand.ExecuteAsync(null);
 
@@ -117,7 +117,7 @@ public class SeriesBookingViewModelTests
         Assert.Equal(42, context.TimeEntryService.CreatedRequests[0].IssueId);
         Assert.Equal(2, context.TimeEntryService.CreatedRequests[0].Hours);
         Assert.Equal(RedmineDates.FormatSpentOn(monday), context.TimeEntryService.CreatedRequests[0].SpentOn);
-        Assert.Contains("1 Zeiteinträge wurden erstellt", viewModel.StatusMessage, StringComparison.Ordinal);
+        Assert.Contains("1 Zeiteintrag wurde erstellt", viewModel.StatusMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -313,7 +313,7 @@ public class SeriesBookingViewModelTests
 
         Assert.Null(error);
         Assert.Single(context.TimeEntryService.CreatedRequests);
-        Assert.Contains("1 Zeiteinträge wurden erstellt", viewModel.StatusMessage, StringComparison.Ordinal);
+        Assert.Contains("1 Zeiteintrag wurde erstellt", viewModel.StatusMessage, StringComparison.Ordinal);
         Assert.True(Assert.Single(viewModel.PreviewRows).HasConflict);
         Assert.False(viewModel.CanBook);
         Assert.Equal(2, context.TimeEntryService.PreviewReads);
@@ -566,7 +566,7 @@ public class SeriesBookingViewModelTests
             Assert.Equal("1 Eintrag, 2,5 h gesamt (1 Konflikt(e))", viewModel.PreviewSummary);
             Assert.Equal("1 Tag wird übersprungen, weil dort schon auf das Ticket gebucht ist.", viewModel.PreviewConflictLabel);
             Assert.Equal("1 Eintrag buchen …", viewModel.BookSeriesActionLabel);
-            Assert.Equal("1 Einträge × 2,5 h = 2,5 h\nZeitraum: 26.10.2026 – 26.10.2026\nTicket #42: Task\nKeine Konflikttage ausgewählt.", viewModel.BookingConfirmationText);
+            Assert.Equal("1 Eintrag × 2,5 h = 2,5 h\nZeitraum: 26.10.2026 – 26.10.2026\nTicket #42: Task\nKeine Konflikttage ausgewählt.", viewModel.BookingConfirmationText);
             Assert.Equal("z. B. 2", viewModel.HoursExamplePlaceholder);
             Assert.Equal("26.10.", planned.DayLabel);
             Assert.Equal("+ 2,5 h", planned.StateText);
@@ -632,14 +632,25 @@ public class SeriesBookingViewModelTests
             viewModel.RequestBookSeriesCommand.Execute(null);
             await viewModel.ConfirmBookSeriesCommand.ExecuteAsync(null);
 
-            Assert.Equal("1 Zeiteinträge wurden erstellt.", viewModel.StatusMessage);
+            Assert.Equal("1 Zeiteintrag wurde erstellt.", viewModel.StatusMessage);
             Assert.Equal("Buchung erfolgreich; lokale Vorgaben konnten nicht gespeichert werden: Disk unavailable", viewModel.WarningMessage);
 
             UiLanguages.Use("en");
 
-            Assert.Equal("1 time entries were created.", viewModel.StatusMessage);
+            Assert.Equal("1 time entry was created.", viewModel.StatusMessage);
             Assert.Equal("Booking succeeded, but local defaults could not be saved: Disk unavailable", viewModel.WarningMessage);
             Assert.True(viewModel.HasWarningMessage);
+
+            context.TimeEntryService.Entries = [];
+            context.SettingsService.FailUpdate = false;
+            using var multi = CreateReadyViewModel(context, days: 2);
+            await multi.RefreshPreviewCommand.ExecuteAsync(null);
+            multi.RequestBookSeriesCommand.Execute(null);
+            await multi.ConfirmBookSeriesCommand.ExecuteAsync(null);
+
+            Assert.Equal("2 time entries were created.", multi.StatusMessage);
+            UiLanguages.Use("de");
+            Assert.Equal("2 Zeiteinträge wurden erstellt.", multi.StatusMessage);
         }
         finally
         {

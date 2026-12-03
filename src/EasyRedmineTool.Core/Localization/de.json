@@ -291,6 +291,7 @@
   "series.status.noDaysToBook": "Keine Tage zum Buchen ausgewählt.",
   "series.status.previewChanged": "Die Vorschau hat sich geändert. Bitte erneut bestätigen.",
   "series.status.booking": "Buche {0} von {1} ({2}) …",
+  "series.status.created.one": "1 Zeiteintrag wurde erstellt.",
   "series.status.created": "{0} Zeiteinträge wurden erstellt.",
   "series.status.createdPartial": "{0} erstellt, {1} fehlgeschlagen. {2}",
   "series.status.rowFailed": "{0}: {1}",
@@ -306,5 +307,5 @@
   "series.cell.tip.skipped": "{0}: ausgelassen. Klicken zum Buchen.",
   "series.row.booked": "Bereits gebucht",
   "series.row.new": "Neu",
-  "series.confirm.entries.one": "1 Einträge × {0} = {1}"
+  "series.confirm.entries.one": "1 Eintrag × {0} = {1}"
 }

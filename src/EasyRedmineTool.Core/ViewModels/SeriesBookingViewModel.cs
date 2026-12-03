@@ -797,7 +797,9 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         }
 
         var bookingSummary = failureMessages.Count == 0
-            ? LocalizedMessage.FromKey(TextKeys.SeriesStatusCreated, successCount)
+            ? successCount == 1
+                ? LocalizedMessage.FromKey(TextKeys.SeriesStatusCreatedOne)
+                : LocalizedMessage.FromKey(TextKeys.SeriesStatusCreated, successCount)
             : LocalizedMessage.FromKey(TextKeys.SeriesStatusCreatedPartial, successCount, failureMessages.Count, failureMessages[0]);
         SetStatus(bookingSummary);
 
