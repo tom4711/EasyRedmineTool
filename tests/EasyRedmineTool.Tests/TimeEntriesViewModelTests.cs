@@ -306,6 +306,36 @@ public class TimeEntriesViewModelTests
     }
 
     [Fact]
+    public void Booking_date_picker_format_follows_the_ui_language()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/", ApiKey = "secret", FavoriteTicketIds = [42],
+            CachedTickets = [new IssueDto { Id = 42, Subject = "Task" }]
+        });
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        try
+        {
+            UiLanguages.Use("en");
+            viewModel.ReloadFavorites();
+            var row = Assert.Single(viewModel.FavoriteRows);
+            Assert.Equal("d MMM yyyy", row.DatePickerFormat);
+
+            UiLanguages.Use("de");
+            Assert.Equal("dd.MM.yyyy", row.DatePickerFormat);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
     public async Task Status_warnings_and_hour_suggestions_are_rebuilt_when_the_language_changes()
     {
         using var context = TestContext.Create();

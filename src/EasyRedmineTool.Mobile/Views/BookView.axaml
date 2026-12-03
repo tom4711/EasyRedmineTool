@@ -156,7 +156,7 @@
                                 FirstDayOfWeek="Monday"
                                 IsTodayHighlighted="True"
                                 SelectedDateFormat="Custom"
-                                CustomDateFormatString="dd.MM.yyyy" />
+                                CustomDateFormatString="{Binding DatePickerFormat}" />
           </StackPanel>
 
           <StackPanel Spacing="6">

@@ -181,6 +181,9 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
     public string SelectedDateLabel =>
         SpentOn is { } date ? UiFormats.DateWithWeekday(date) : UiText.Instance[TextKeys.BookingNoDate];
 
+    /// <summary>Date pattern of the active UI language for the booking date picker's custom format.</summary>
+    public string DatePickerFormat => UiLanguages.Current.DatePattern;
+
     public bool IsSpentOnToday => SpentOn?.Date == DateTime.Today;
 
     public bool IsSpentOnYesterday => SpentOn?.Date == DateTime.Today.AddDays(-1);
