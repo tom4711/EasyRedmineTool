@@ -169,7 +169,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
 
             var requestedIdentity = CurrentIdentity();
             var requestedQuarter = SelectedQuarterStart;
-            var (from, to, label) = GetSelectedQuarterRange(requestedQuarter);
+            var (from, to, _) = GetSelectedQuarterRange(requestedQuarter);
 
             var result = await _timeEntryService.GetMyTimeEntriesAsync(
                 settings.BaseUrl,
@@ -250,7 +250,7 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
     private void SelectCurrentQuarter() => SelectedQuarterStart = GetStartOfQuarter(DateTime.Today);
 
     private LocalizedMessage NotLoadedStatus() =>
-        LocalizedMessage.FromKey(TextKeys.SummaryStatusNotLoaded, CurrentQuarterLabel);
+        LocalizedMessage.FromKey(TextKeys.SummaryStatusNotLoaded, new QuarterLabelArgument(SelectedQuarterStart));
 
     private void SetStatus(LocalizedMessage message)
     {
@@ -263,7 +263,13 @@ public partial class WeeklySummaryViewModel : ViewModelBase, IDisposable
         var from = GetStartOfQuarter(quarterStart);
         var to = from.AddMonths(3).AddDays(-1);
 
-        return (from, to, $"{GetQuarterName(from)} ({RedmineDates.FormatSpentOn(from)} – {RedmineDates.FormatSpentOn(to)})");
+        return (from, to, $"{GetQuarterName(from)} ({UiFormats.ShortDate(from)} – {UiFormats.Date(to)})");
+    }
+
+    /// <summary>Message argument whose text is formatted in the active language each time it is rendered.</summary>
+    private sealed class QuarterLabelArgument(DateTime quarterStart)
+    {
+        public override string ToString() => GetSelectedQuarterRange(quarterStart).Label;
     }
 
     private static string GetQuarterName(DateTime quarterStart) =>

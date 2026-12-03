@@ -202,8 +202,19 @@ public class WeeklySummaryViewModelTests
             var german = CultureInfo.GetCultureInfo("de-DE");
             var english = CultureInfo.GetCultureInfo("en-GB");
 
+            var germanRange = $"{quarterStart.ToString("dd.MM.", german)} – {quarterEnd.ToString("dd.MM.yyyy", german)}";
+            var englishRange = $"{quarterStart.ToString("d MMM", english)} – {quarterEnd.ToString("d MMM yyyy", english)}";
+            Assert.Equal($"Q{quarterNumber} {DateTime.Today.Year} ({germanRange})", quarterLabel);
             Assert.Equal($"{quarterLabel}: Klicke auf „Daten laden“, um die Auswertung abzurufen.", viewModel.StatusMessage);
+            Assert.Contains(germanRange, viewModel.StatusMessage, StringComparison.Ordinal);
             Assert.Equal("Daten laden", viewModel.LoadActionLabel);
+
+            UiLanguages.Use("en");
+            Assert.Equal($"Q{quarterNumber} {DateTime.Today.Year} ({englishRange})", viewModel.CurrentQuarterLabel);
+            Assert.Contains(englishRange, viewModel.StatusMessage, StringComparison.Ordinal);
+            Assert.DoesNotContain(germanRange, viewModel.StatusMessage, StringComparison.Ordinal);
+            UiLanguages.Use("de");
+            Assert.Contains(germanRange, viewModel.StatusMessage, StringComparison.Ordinal);
 
             await viewModel.ReloadWeeklySummaryAsync();
             var current = Assert.Single(viewModel.ChartWeeks, bar => bar.IsCurrentWeek);
