@@ -902,14 +902,22 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
     private sealed record BookingConfirmation(
         int Count, double Hours, DateTime From, DateTime To, int TicketId, string? Subject, int ConflictCount)
     {
-        public string Render() => string.Join(
-            "\n",
-            UiText.Instance.Get(TextKeys.SeriesConfirmEntries, Count, UiFormats.Hours(Hours), UiFormats.Hours(Count * Hours)),
-            UiText.Instance.Get(TextKeys.SeriesConfirmPeriod, UiFormats.Date(From), UiFormats.Date(To)),
-            UiText.Instance.Get(TextKeys.SeriesConfirmTicket, TicketId, Subject ?? string.Empty),
-            ConflictCount == 0
-                ? UiText.Instance[TextKeys.SeriesConfirmNoConflicts]
-                : UiText.Instance.Get(TextKeys.SeriesConfirmConflicts, ConflictCount));
+        public string Render()
+        {
+            var hours = UiFormats.Hours(Hours);
+            var total = UiFormats.Hours(Count * Hours);
+            var entriesLine = Count == 1
+                ? UiText.Instance.Get(TextKeys.SeriesConfirmEntriesOne, hours, total)
+                : UiText.Instance.Get(TextKeys.SeriesConfirmEntries, Count, hours, total);
+            return string.Join(
+                "\n",
+                entriesLine,
+                UiText.Instance.Get(TextKeys.SeriesConfirmPeriod, UiFormats.Date(From), UiFormats.Date(To)),
+                UiText.Instance.Get(TextKeys.SeriesConfirmTicket, TicketId, Subject ?? string.Empty),
+                ConflictCount == 0
+                    ? UiText.Instance[TextKeys.SeriesConfirmNoConflicts]
+                    : UiText.Instance.Get(TextKeys.SeriesConfirmConflicts, ConflictCount));
+        }
     }
 
     private void ReloadTickets()

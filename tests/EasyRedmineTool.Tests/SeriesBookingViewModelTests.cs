@@ -586,7 +586,7 @@ public class SeriesBookingViewModelTests
             Assert.Equal("1 day will be skipped because it is already booked on the ticket.", viewModel.PreviewConflictLabel);
             Assert.Equal("Book 1 entry …", viewModel.BookSeriesActionLabel);
             Assert.Equal("Book 1 entry", viewModel.BookingConfirmationActionLabel);
-            Assert.Equal("1 entries × 2.5 h = 2.5 h\nPeriod: 26 Oct 2026 – 26 Oct 2026\nTicket #42: Task\nNo conflict days selected.", viewModel.BookingConfirmationText);
+            Assert.Equal("1 entry × 2.5 h = 2.5 h\nPeriod: 26 Oct 2026 – 26 Oct 2026\nTicket #42: Task\nNo conflict days selected.", viewModel.BookingConfirmationText);
             Assert.Equal("e.g. 2", viewModel.HoursExamplePlaceholder);
             Assert.Equal("26 Oct", planned.DayLabel);
             Assert.Equal("+ 2.5 h", planned.StateText);
@@ -601,6 +601,12 @@ public class SeriesBookingViewModelTests
 
             Assert.Equal("Vorschau: 2 Tage, 1 Konflikt(e).", viewModel.StatusMessage);
             Assert.Equal("2.5", viewModel.Hours);
+
+            row.IsSelected = true;
+            viewModel.RequestBookSeriesCommand.Execute(null);
+            Assert.StartsWith("2 Einträge × 2,5 h = 5 h\n", viewModel.BookingConfirmationText, StringComparison.Ordinal);
+            UiLanguages.Use("en");
+            Assert.StartsWith("2 entries × 2.5 h = 5 h\n", viewModel.BookingConfirmationText, StringComparison.Ordinal);
         }
         finally
         {

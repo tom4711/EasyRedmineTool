@@ -305,5 +305,6 @@
   "series.cell.tip.planned": "{0}: wird gebucht. Klicken zum Auslassen.",
   "series.cell.tip.skipped": "{0}: ausgelassen. Klicken zum Buchen.",
   "series.row.booked": "Bereits gebucht",
-  "series.row.new": "Neu"
+  "series.row.new": "Neu",
+  "series.confirm.entries.one": "1 Einträge × {0} = {1}"
 }
