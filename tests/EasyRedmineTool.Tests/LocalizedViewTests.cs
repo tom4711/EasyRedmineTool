@@ -58,6 +58,109 @@ public sealed class LocalizedViewTests
         @"(?<![\w.])StringFormat\s*=\s*",
         RegexOptions.CultureInvariant);
 
+    private static readonly string[] LocalizedSourceFiles =
+    [
+        "src/EasyRedmineTool.Desktop/App.axaml.cs",
+        "src/EasyRedmineTool.Mobile/App.axaml.cs",
+        "src/EasyRedmineTool.Desktop/Views/AboutView.axaml",
+        "src/EasyRedmineTool.Desktop/Views/SettingsView.axaml",
+        "src/EasyRedmineTool.Desktop/Views/MainWindow.axaml",
+        "src/EasyRedmineTool.Desktop/Views/TicketListView.axaml",
+        "src/EasyRedmineTool.Desktop/Views/TimeEntriesView.axaml",
+        "src/EasyRedmineTool.Desktop/Views/SeriesBookingView.axaml",
+        "src/EasyRedmineTool.Desktop/Views/WeeklySummaryView.axaml",
+        "src/EasyRedmineTool.Mobile/Views/SettingsView.axaml",
+        "src/EasyRedmineTool.Mobile/Views/MainView.axaml",
+        "src/EasyRedmineTool.Mobile/Views/BookView.axaml",
+        "src/EasyRedmineTool.Mobile/Views/TodayView.axaml",
+        "src/EasyRedmineTool.Mobile/Views/TicketsView.axaml",
+        "src/EasyRedmineTool.Desktop/ViewModels/MainWindowViewModel.cs",
+        "src/EasyRedmineTool.Mobile/ViewModels/MobileShellViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/SettingsViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/TicketListViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/TicketListItemViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/TimeEntriesViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/TodayTimeEntryRowViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/FavoriteTimeEntryRowViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/SeriesBookingViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/SeriesCalendarCellViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/SeriesBookingPreviewRowViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/WeeklySummaryViewModel.cs",
+        "src/EasyRedmineTool.Core/ViewModels/WeeklyChartModels.cs",
+        "src/EasyRedmineTool.Core/ViewModels/WeeklyHoursRowViewModel.cs",
+        "src/EasyRedmineTool.Core/Models/TimeEntries/WeeklyTicketHoursDto.cs",
+    ];
+
+    private static readonly Regex XamlIndexerKeyPattern = new(
+        @"Binding\s+(?:Path\s*=\s*)?\[(?<key>[^\]]+)\]",
+        RegexOptions.CultureInvariant);
+
+    [Fact]
+    public void Every_text_key_exists_in_both_catalogs()
+    {
+        var german = ReadEmbeddedCatalog("de");
+        var english = ReadEmbeddedCatalog("en");
+
+        var missingGerman = KnownCatalogKeys.Where(key => !german.ContainsKey(key)).Order().ToList();
+        var missingEnglish = KnownCatalogKeys.Where(key => !english.ContainsKey(key)).Order().ToList();
+
+        Assert.True(KnownCatalogKeys.Count > 0, "TextKeys declares no constants.");
+        Assert.True(missingGerman.Count == 0, $"Keys missing in de.json: {string.Join(", ", missingGerman)}");
+        Assert.True(missingEnglish.Count == 0, $"Keys missing in en.json: {string.Join(", ", missingEnglish)}");
+    }
+
+    [Fact]
+    public void Every_xaml_indexer_key_exists_in_both_catalogs()
+    {
+        var german = ReadEmbeddedCatalog("de");
+        var english = ReadEmbeddedCatalog("en");
+        var offenders = new List<string>();
+        var keysSeen = 0;
+
+        foreach (var relativePath in LocalizedSourceFiles.Where(file => file.EndsWith(".axaml", StringComparison.Ordinal)))
+        {
+            var text = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath.Replace('/', Path.DirectorySeparatorChar)));
+            foreach (Match match in XamlIndexerKeyPattern.Matches(text))
+            {
+                keysSeen++;
+                var key = match.Groups["key"].Value.Trim();
+                if (!german.ContainsKey(key))
+                    offenders.Add($"{relativePath}: [{key}] missing in de.json");
+                if (!english.ContainsKey(key))
+                    offenders.Add($"{relativePath}: [{key}] missing in en.json");
+            }
+        }
+
+        Assert.True(keysSeen > 0, "No XAML indexer keys found; the scanner pattern no longer matches the views.");
+        Assert.True(offenders.Count == 0, $"XAML keys without catalog entries:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    [Fact]
+    public void Catalogs_have_the_same_non_empty_key_sequence()
+    {
+        var german = ReadEmbeddedCatalog("de");
+        var english = ReadEmbeddedCatalog("en");
+
+        Assert.NotEmpty(german);
+        Assert.NotEmpty(english);
+        Assert.Equal(german.Keys, english.Keys);
+    }
+
+    [Fact]
+    public void Every_localized_source_file_has_no_hardcoded_ui_strings()
+    {
+        foreach (var relativePath in LocalizedSourceFiles)
+            AssertCatalogued(relativePath);
+    }
+
+    private static Dictionary<string, string> ReadEmbeddedCatalog(string languageId)
+    {
+        using var stream = typeof(UiText).Assembly.GetManifestResourceStream($"EasyRedmineTool.Core.Localization.{languageId}.json");
+        Assert.NotNull(stream);
+        return System.Text.Json.JsonSerializer.Deserialize(stream, UiTextJsonContext.Default.DictionaryStringString)
+            ?? throw new InvalidOperationException($"Catalog {languageId} deserialized to null.");
+    }
+
     [Fact]
     public void About_view_has_no_hardcoded_ui_strings() =>
         AssertCatalogued("src/EasyRedmineTool.Desktop/Views/AboutView.axaml");
