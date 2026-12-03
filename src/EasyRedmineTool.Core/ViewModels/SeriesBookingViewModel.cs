@@ -506,7 +506,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            StatusMessage = customFieldError;
+            SetStatus(customFieldError.Value);
             return false;
         }
 
@@ -642,7 +642,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            StatusMessage = customFieldError;
+            SetStatus(customFieldError.Value);
             return;
         }
 
@@ -717,7 +717,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         if (customFieldError is not null)
         {
             ShowBookingConfirmation = false;
-            StatusMessage = customFieldError;
+            SetStatus(customFieldError.Value);
             return;
         }
 

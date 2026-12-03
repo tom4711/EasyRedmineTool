@@ -372,7 +372,7 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            SetValidation(LocalizedMessage.Literal(customFieldError));
+            SetValidation(customFieldError.Value);
             return;
         }
 

@@ -660,6 +660,34 @@ public class SeriesBookingViewModelTests
         }
     }
 
+    [Fact]
+    public async Task Required_custom_field_message_follows_the_active_language()
+    {
+        using var context = TestContext.Create();
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("en");
+            using var viewModel = CreateReadyViewModel(context);
+            viewModel.CustomFields.Add(new TimeEntryCustomFieldRowViewModel(7, "Team", true, false, [], string.Empty));
+
+            await viewModel.RefreshPreviewCommand.ExecuteAsync(null);
+
+            Assert.Equal("Please fill in “Team”.", viewModel.StatusMessage);
+
+            UiLanguages.Use("de");
+
+            Assert.Equal("Bitte „Team“ ausfüllen.", viewModel.StatusMessage);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
     private static SeriesBookingViewModel CreateReadyViewModel(TestContext context, int days = 1)
     {
         context.SettingsService.Save(new AppSettings

@@ -307,5 +307,6 @@
   "series.cell.tip.skipped": "{0}: skipped. Click to book.",
   "series.row.booked": "Already booked",
   "series.row.new": "New",
-  "series.confirm.entries.one": "1 entry × {0} = {1}"
+  "series.confirm.entries.one": "1 entry × {0} = {1}",
+  "customField.required": "Please fill in “{0}”."
 }

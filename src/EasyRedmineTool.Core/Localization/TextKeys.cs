@@ -311,4 +311,5 @@ public static class TextKeys
     public const string SeriesRowBooked = "series.row.booked";
     public const string SeriesRowNew = "series.row.new";
     public const string SeriesConfirmEntriesOne = "series.confirm.entries.one";
+    public const string CustomFieldRequired = "customField.required";
 }

@@ -1,6 +1,7 @@
 namespace EasyRedmineTool.Core;
 
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Services.Interfaces;
 using EasyRedmineTool.Core.ViewModels;
@@ -51,13 +52,13 @@ public static class TimeEntryCustomFieldSupport
             .ToList();
     }
 
-    public static string? Validate(IEnumerable<TimeEntryCustomFieldRowViewModel> rows)
+    public static LocalizedMessage? Validate(IEnumerable<TimeEntryCustomFieldRowViewModel> rows)
     {
         foreach (var row in rows)
         {
             if (row.IsRequired && string.IsNullOrWhiteSpace(row.Value))
             {
-                return $"Bitte „{row.Name}“ ausfüllen.";
+                return LocalizedMessage.FromKey(TextKeys.CustomFieldRequired, row.Name);
             }
         }
 
