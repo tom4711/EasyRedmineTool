@@ -1,5 +1,6 @@
 namespace EasyRedmineTool.Tests;
 
+using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
 using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
@@ -62,6 +63,50 @@ public class TimeEntryServiceTests
 
             UiLanguages.Use("en");
             Assert.Equal("Time entry was created.", result.Message);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
+    public async Task Demo_validation_failure_follows_the_active_language()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        var service = new TimeEntryService(
+            new DemoRedmineApiClient(new DateTime(2026, 12, 2)),
+            new RecordingTicketService(),
+            NullLogger<TimeEntryService>.Instance);
+        try
+        {
+            UiLanguages.Use("de");
+            var result = await service.CreateTimeEntryAsync(
+                DemoMode.BaseUrl,
+                DemoMode.ApiKey,
+                new TimeEntryCreateRequest
+                {
+                    IssueId = 999999,
+                    Hours = 0,
+                    SpentOn = "2026-12-02",
+                    ActivityId = 9
+                });
+
+            Assert.False(result.Success);
+            Assert.Contains("Ticket ist ungültig", result.Message, StringComparison.Ordinal);
+            Assert.Contains("Stunden ist ungültig", result.Message, StringComparison.Ordinal);
+
+            UiLanguages.Use("en");
+            Assert.Contains("Ticket is invalid", result.Message, StringComparison.Ordinal);
+            Assert.Contains("Hours are invalid", result.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("ist ungültig", result.Message, StringComparison.Ordinal);
+
+            UiLanguages.Use("de");
+            Assert.Contains("Ticket ist ungültig", result.Message, StringComparison.Ordinal);
+            Assert.Contains("Stunden ist ungültig", result.Message, StringComparison.Ordinal);
         }
         finally
         {

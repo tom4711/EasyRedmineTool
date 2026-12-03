@@ -278,22 +278,22 @@ public sealed class DemoRedmineApiClient : IEasyRedmineApiClient
         var errors = new List<string>();
         if (_issues.All(i => i.Id != issueId))
         {
-            errors.Add(UiText.Instance[TextKeys.DemoValidationTicket]);
+            errors.Add(TextKeys.DemoValidationTicket);
         }
 
         if (hours <= 0 || hours > 24)
         {
-            errors.Add(UiText.Instance[TextKeys.DemoValidationHours]);
+            errors.Add(TextKeys.DemoValidationHours);
         }
 
         if (!RedmineDates.TryParseSpentOn(spentOn, out _))
         {
-            errors.Add(UiText.Instance[TextKeys.DemoValidationDate]);
+            errors.Add(TextKeys.DemoValidationDate);
         }
 
         if (Activities.All(a => a.Id != activityId))
         {
-            errors.Add(UiText.Instance[TextKeys.DemoValidationActivity]);
+            errors.Add(TextKeys.DemoValidationActivity);
         }
 
         if (errors.Count == 0)
