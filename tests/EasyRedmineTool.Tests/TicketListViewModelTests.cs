@@ -183,17 +183,60 @@ public class TicketListViewModelTests
             TimeEntryTicketCount = 0
         };
 
+        context.TicketService.LatestLoadResult = new TicketListLoadResult
+        {
+            Tickets = [new IssueDto { Id = 3, Subject = "Later load" }],
+            OpenTicketCount = 1,
+            TimeEntryTicketCount = 0
+        };
+
         var viewModel = new TicketListViewModel(context.TicketService, context.SettingsService);
 
         await viewModel.LoadTicketsCommand.ExecuteAsync(null);
 
         var settings = context.SettingsService.Load();
-        Assert.Equal([2], settings.LastLoadedTicketIds);
         Assert.Equal(2, settings.CachedTickets.Count);
         Assert.Contains(settings.CachedTickets, ticket => ticket.Id == 1);
         Assert.Contains(settings.CachedTickets, ticket => ticket.Id == 2);
-        Assert.Single(viewModel.Tickets);
-        Assert.Equal(2, viewModel.Tickets[0].Ticket.Id);
+        Assert.Equal([1, 2], viewModel.Tickets.Select(ticket => ticket.Ticket.Id).Order());
+        Assert.True(viewModel.Tickets.Single(ticket => ticket.Ticket.Id == 1).IsFavorite);
+        Assert.Equal(1, viewModel.FavoriteTicketCount);
+
+        viewModel.ShowFavoriteTicketsCommand.Execute(null);
+        Assert.Equal([1], viewModel.FilteredTickets.Select(ticket => ticket.Ticket.Id));
+
+        await viewModel.LoadTicketsCommand.ExecuteAsync(null);
+
+        Assert.Equal([1, 3], viewModel.Tickets.Select(ticket => ticket.Ticket.Id).Order());
+        Assert.DoesNotContain(viewModel.Tickets, ticket => ticket.Ticket.Id == 2);
+        viewModel.ShowFavoriteTicketsCommand.Execute(null);
+        Assert.Equal([1], viewModel.FilteredTickets.Select(ticket => ticket.Ticket.Id));
+    }
+
+    [Fact]
+    public void Reload_shows_favorites_that_were_outside_the_last_load()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            CachedTickets =
+            [
+                new IssueDto { Id = 1, Subject = "Favorite" },
+                new IssueDto { Id = 2, Subject = "Last load" }
+            ],
+            FavoriteTicketIds = [1],
+            LastLoadedTicketIds = [2]
+        });
+
+        var viewModel = new TicketListViewModel(context.TicketService, context.SettingsService);
+
+        Assert.Equal([1, 2], viewModel.Tickets.Select(ticket => ticket.Ticket.Id).Order());
+        Assert.True(viewModel.Tickets.Single(ticket => ticket.Ticket.Id == 1).IsFavorite);
+
+        viewModel.ShowFavoriteTicketsCommand.Execute(null);
+        Assert.Equal([1], viewModel.FilteredTickets.Select(ticket => ticket.Ticket.Id));
     }
 
     [Fact]
