@@ -6,9 +6,9 @@
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.2.0-7C3AED?logo=avalonia&logoColor=white)](https://avaloniaui.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Plattform-macOS%20%7C%20Windows%20%7C%20Linux-blue)](https://avaloniaui.net/)
+[![Platform](https://img.shields.io/badge/Plattform-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20iPhone-blue)](https://avaloniaui.net/)
 
-Desktop-Anwendung (macOS, Windows, Linux) und iPhone-App für **Redmine**: offene Tickets verwalten, Zeiteinträge schnell buchen und Arbeitszeiten auswerten — ohne Browser-Tab-Chaos. Funktioniert auch mit Easy-Redmine-Servern.
+Desktop-Anwendung (macOS, Windows, Linux) und [iPhone-App](https://apps.apple.com/de/app/time-tracker-for-redmine/id6841851429) für **Redmine**: offene Tickets verwalten, Zeiteinträge schnell buchen und Arbeitszeiten auswerten — ohne Browser-Tab-Chaos. Funktioniert auch mit Easy-Redmine-Servern.
 
 > Früher hieß das Projekt *EasyRedmineTool*. Alte GitHub-Links leiten automatisch hierher weiter. Projekt- und Einstellungsordner behalten den alten Namen (siehe [Konfiguration](#konfiguration)), damit bestehende Installationen ihre Daten behalten.
 
@@ -39,7 +39,11 @@ Basis-URL und API-Schlüssel hinterlegen und Verbindung testen, dazu Wochenziel 
 ![Einstellungen](docs/screenshots/settings.png)
 
 ### iPhone
-Dieselbe Buchung für unterwegs: Favoriten, heutige Einträge, Tickets und Einstellungen, inklusive Sprache. Serienbuchung und Auswertung gibt es in der Desktop-App. API-Schlüssel liegen im Schlüsselbund. Aufbau und TestFlight: [docs/ios.md](docs/ios.md).
+Dieselbe Buchung für unterwegs: Favoriten, heutige Einträge, Tickets und Einstellungen, inklusive Sprache. Serienbuchung und Auswertung gibt es in der Desktop-App. Der API-Schlüssel liegt im Schlüsselbund.
+
+[![Laden im App Store](https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/de-de?size=250x83)](https://apps.apple.com/de/app/time-tracker-for-redmine/id6841851429)
+
+Aufbau und TestFlight: [docs/ios.md](docs/ios.md).
 
 ---
 
