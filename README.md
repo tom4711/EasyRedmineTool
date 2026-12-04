@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/tom4711/TimeTrackerForRedmine/actions/workflows/ci.yml/badge.svg)](https://github.com/tom4711/TimeTrackerForRedmine/actions/workflows/ci.yml)
 [![Download](https://img.shields.io/github/v/release/tom4711/TimeTrackerForRedmine?label=Download&color=2ea44f)](https://github.com/tom4711/TimeTrackerForRedmine/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/tom4711/TimeTrackerForRedmine/total?label=Downloads&color=2ea44f)](https://github.com/tom4711/TimeTrackerForRedmine/releases)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Avalonia](https://img.shields.io/badge/Avalonia-12.2.0-7C3AED?logo=avalonia&logoColor=white)](https://avaloniaui.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
