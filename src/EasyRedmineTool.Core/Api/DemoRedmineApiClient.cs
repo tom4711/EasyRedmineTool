@@ -1,5 +1,6 @@
 namespace EasyRedmineTool.Core.Api;
 
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 
@@ -277,22 +278,22 @@ public sealed class DemoRedmineApiClient : IEasyRedmineApiClient
         var errors = new List<string>();
         if (_issues.All(i => i.Id != issueId))
         {
-            errors.Add("Ticket ist ungültig");
+            errors.Add(TextKeys.DemoValidationTicket);
         }
 
         if (hours <= 0 || hours > 24)
         {
-            errors.Add("Stunden ist ungültig");
+            errors.Add(TextKeys.DemoValidationHours);
         }
 
         if (!RedmineDates.TryParseSpentOn(spentOn, out _))
         {
-            errors.Add("Datum ist ungültig");
+            errors.Add(TextKeys.DemoValidationDate);
         }
 
         if (Activities.All(a => a.Id != activityId))
         {
-            errors.Add("Aktivität ist ungültig");
+            errors.Add(TextKeys.DemoValidationActivity);
         }
 
         if (errors.Count == 0)

@@ -2,6 +2,8 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:EasyRedmineTool.Core.ViewModels"
+    xmlns:loc="using:EasyRedmineTool.Core.Localization"
+    xmlns:conv="using:EasyRedmineTool.Desktop.Converters"
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     x:Class="EasyRedmineTool.Desktop.Views.SettingsView"
     x:DataType="vm:SettingsViewModel">
@@ -37,15 +39,31 @@
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="32,28,32,24" Spacing="20" MaxWidth="820" HorizontalAlignment="Left">
       <StackPanel Spacing="4">
-        <TextBlock Classes="page-title" Text="Einstellungen" />
-        <TextBlock Classes="page-subtitle" Text="Alles wird nur lokal auf diesem Rechner gespeichert." />
+        <TextBlock Classes="page-title" Text="{Binding [settings.title], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+        <TextBlock Classes="page-subtitle" Text="{Binding [settings.localOnly], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
       </StackPanel>
+
+      <Border Classes="card" Padding="20">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="form-label" Text="{Binding [settings.language], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+          <ComboBox HorizontalAlignment="Left"
+                    MinWidth="220"
+                    ItemsSource="{Binding LanguageOptions}"
+                    SelectedItem="{Binding SelectedLanguage}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="loc:UiLanguage">
+                <TextBlock Text="{Binding Endonym}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+      </Border>
 
       <!-- Connection -->
       <Border Classes="card" Padding="20">
         <StackPanel Spacing="16">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <TextBlock Grid.Column="0" Text="Redmine-Verbindung" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="0" Text="{Binding [settings.connection], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
             <Border Grid.Column="1"
                     Classes="state-badge"
                     Classes.ok="{Binding IsConnectionOk}"
@@ -59,12 +77,12 @@
           </Grid>
 
           <StackPanel Spacing="6">
-            <TextBlock Classes="form-label" Text="Basis-URL" />
+            <TextBlock Classes="form-label" Text="{Binding [settings.baseUrl], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBox Text="{Binding BaseUrl}" PlaceholderText="https://redmine.example.com/" />
           </StackPanel>
 
           <StackPanel Spacing="6">
-            <TextBlock Classes="form-label" Text="API-Schlüssel" />
+            <TextBlock Classes="form-label" Text="{Binding [settings.apiKey], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBox Text="{Binding ApiKey}"
                      PasswordChar="{Binding ApiKeyPasswordChar}">
               <TextBox.InnerRightContent>
@@ -80,17 +98,25 @@
                 </Button>
               </TextBox.InnerRightContent>
             </TextBox>
-            <TextBlock Classes="caption" Text="Zu finden in Redmine unter Mein Konto › API-Zugriffsschlüssel." TextWrapping="Wrap" />
+            <TextBlock Classes="caption" Text="{Binding [settings.apiKeyHint], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" TextWrapping="Wrap" />
           </StackPanel>
 
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Classes="primary"
-                    Command="{Binding SaveSettingsCommand}"
-                    Content="{materialIcons:MaterialIconTextExt Kind=ContentSave, Text=Speichern}" />
+                    Command="{Binding SaveSettingsCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <materialIcons:MaterialIcon Kind="ContentSave" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding [settings.save], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+              </StackPanel>
+            </Button>
             <Button Classes="secondary"
                     Command="{Binding TestConnectionCommand}"
-                    IsEnabled="{Binding !IsBusy}"
-                    Content="{materialIcons:MaterialIconTextExt Kind=LinkVariant, Text=Verbindung testen}" />
+                    IsEnabled="{Binding !IsBusy}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <materialIcons:MaterialIcon Kind="LinkVariant" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding [settings.testConnection], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+              </StackPanel>
+            </Button>
           </StackPanel>
 
           <StackPanel Spacing="2">
@@ -104,26 +130,32 @@
       <Border Classes="card" Padding="20">
         <StackPanel Spacing="16">
           <StackPanel Spacing="2">
-            <TextBlock Text="Buchen" FontSize="16" FontWeight="SemiBold" />
-            <TextBlock Classes="caption" Text="Änderungen gelten sofort." />
+            <TextBlock Text="{Binding [settings.booking], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Classes="caption" Text="{Binding [settings.immediate], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
           </StackPanel>
           <Grid ColumnDefinitions="*,16,*">
             <StackPanel Grid.Column="0" Spacing="6">
-              <TextBlock Classes="form-label" Text="Wochenziel" />
+              <TextBlock Classes="form-label" Text="{Binding [settings.weeklyTarget], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <NumericUpDown Value="{Binding WeeklyTargetHours}"
                              Minimum="1"
                              Maximum="168"
                              Increment="0.5"
                              FormatString="0.##"
-                             AutomationProperties.Name="Wochenziel in Stunden" />
+                             AutomationProperties.Name="{Binding [settings.weeklyTargetName], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <TextBlock Classes="caption" Text="{Binding DailyTargetHint}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
-              <TextBlock Classes="form-label" Text="Standard-Aktivität" />
+              <TextBlock Classes="form-label" Text="{Binding [settings.defaultActivity], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <ComboBox HorizontalAlignment="Stretch"
                         ItemsSource="{Binding DefaultActivityOptions}"
-                        SelectedItem="{Binding SelectedDefaultActivity}" />
-              <TextBlock Classes="caption" Text="Wird beim Buchen vorausgewählt, wenn das Projekt sie anbietet." TextWrapping="Wrap" />
+                        SelectedItem="{Binding SelectedDefaultActivity}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding ., Converter={x:Static conv:ActivityOptionLabelConverter.Instance}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Classes="caption" Text="{Binding [settings.defaultActivityHint], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
         </StackPanel>
@@ -134,7 +166,7 @@
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
           <materialIcons:MaterialIcon Grid.Column="0" Kind="LockOutline" Width="18" Height="18" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource AppMutedTextBrush}" />
           <StackPanel Grid.Column="1" Spacing="4">
-            <TextBlock Text="Der API-Schlüssel liegt unverschlüsselt in der Einstellungsdatei" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding [settings.apiKeyFileTitle], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Classes="caption" Text="{Binding ApiKeyStorageWarning}" TextWrapping="Wrap" />
             <SelectableTextBlock Classes="caption" FontSize="12" Foreground="{DynamicResource AppMutedTextBrush}" Text="{Binding ApiKeyStoragePath}" TextWrapping="Wrap" />
           </StackPanel>

@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:EasyRedmineTool.Desktop.ViewModels"
         xmlns:views="using:EasyRedmineTool.Desktop.Views"
+        xmlns:loc="using:EasyRedmineTool.Core.Localization"
         xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -39,7 +40,7 @@
                   Command="{Binding OpenTicketListCommand}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <materialIcons:MaterialIcon Kind="FormatListBulleted" />
-              <TextBlock Text="Tickets" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding [shell.nav.tickets], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Classes="sidebar-nav"
@@ -48,7 +49,7 @@
                   Command="{Binding OpenTimeEntriesCommand}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <materialIcons:MaterialIcon Kind="ClockOutline" />
-              <TextBlock Text="Zeit buchen" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding [shell.nav.bookTime], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Classes="sidebar-nav"
@@ -57,7 +58,7 @@
                   Command="{Binding OpenSeriesBookingCommand}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <materialIcons:MaterialIcon Kind="CalendarCheckOutline" />
-              <TextBlock Text="Serienbuchung" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding [shell.nav.seriesBooking], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Classes="sidebar-nav"
@@ -66,7 +67,7 @@
                   Command="{Binding OpenWeeklySummaryCommand}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <materialIcons:MaterialIcon Kind="ChartBar" />
-              <TextBlock Text="Auswertung" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding [shell.nav.summary], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
 
@@ -79,7 +80,7 @@
                   BorderThickness="1">
             <StackPanel Spacing="8">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0" Classes="caption" FontWeight="Medium" Text="Heute gebucht" />
+                <TextBlock Grid.Column="0" Classes="caption" FontWeight="Medium" Text="{Binding [shell.todayBooked], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                 <TextBlock Grid.Column="1" Classes="caption" Text="{Binding DailyTargetDisplay}" />
               </Grid>
               <TextBlock Classes="kpi-value" Text="{Binding TodayBookedDisplay}" />
@@ -99,7 +100,7 @@
                   Command="{Binding OpenSettingsCommand}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <materialIcons:MaterialIcon Kind="CogOutline" />
-              <TextBlock Text="Einstellungen" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding [shell.nav.settings], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
           <Button Classes="sidebar-nav"
@@ -108,27 +109,27 @@
                   Command="{Binding OpenAboutCommand}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <materialIcons:MaterialIcon Kind="InformationOutline" />
-              <TextBlock Text="Info &amp; Updates" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding [shell.nav.about], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
           <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="10,10,4,0">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Grid.Column="0" Classes="caption" Text="Darstellung" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="0" Classes="caption" Text="{Binding [shell.appearance], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
               <Border Grid.Column="1" Classes="filter-segment-group" Padding="2">
                 <StackPanel Orientation="Horizontal" Spacing="2">
                   <Button Classes="filter-segment"
                           Classes.active="{Binding IsLightMode}"
                           Padding="8,4" MinHeight="26"
-                          ToolTip.Tip="Hell"
-                          AutomationProperties.Name="Helles Design"
+                          ToolTip.Tip="{Binding [shell.theme.light], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                          AutomationProperties.Name="{Binding [shell.theme.lightName], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                           Command="{Binding UseLightThemeCommand}">
                     <materialIcons:MaterialIcon Kind="WhiteBalanceSunny" Width="14" Height="14" />
                   </Button>
                   <Button Classes="filter-segment"
                           Classes.active="{Binding IsDarkMode}"
                           Padding="8,4" MinHeight="26"
-                          ToolTip.Tip="Dunkel"
-                          AutomationProperties.Name="Dunkles Design"
+                          ToolTip.Tip="{Binding [shell.theme.dark], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                          AutomationProperties.Name="{Binding [shell.theme.darkName], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                           Command="{Binding UseDarkThemeCommand}">
                     <materialIcons:MaterialIcon Kind="WeatherNight" Width="14" Height="14" />
                   </Button>
@@ -164,12 +165,12 @@
           </StackPanel>
           <Button Grid.Column="1"
                   Classes="secondary compact"
-                  Content="Release öffnen"
+                  Content="{Binding [shell.update.openRelease], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                   Command="{Binding OpenUpdateReleaseCommand}" />
           <Button Grid.Column="2"
                   Classes="ghost compact"
-                  ToolTip.Tip="Hinweis ausblenden"
-                  AutomationProperties.Name="Hinweis ausblenden"
+                  ToolTip.Tip="{Binding [shell.update.dismiss], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                  AutomationProperties.Name="{Binding [shell.update.dismiss], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                   Command="{Binding DismissUpdateNoticeCommand}">
             <materialIcons:MaterialIcon Kind="Close" Width="16" Height="16" />
           </Button>

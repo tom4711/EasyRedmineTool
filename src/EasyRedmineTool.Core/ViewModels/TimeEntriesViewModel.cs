@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -25,14 +26,28 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
     private string? _connectionIdentity;
     internal int ConnectionVersion { get; private set; }
 
-    [ObservableProperty]
-    private string statusMessage = string.Empty;
+    // Status and warning lines are kept as state and rendered on read, so a language switch re-renders them.
+    private LocalizedMessage _status;
+    private LocalizedMessage _warning;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWarningMessage))]
-    private string warningMessage = string.Empty;
+    public string StatusMessage => _status.Render();
+    internal LocalizedMessage Status => _status;
+
+    internal void SetStatus(LocalizedMessage message)
+    {
+        _status = message;
+        OnPropertyChanged(nameof(StatusMessage));
+    }
+
+    public string WarningMessage => _warning.Render();
     public bool HasWarningMessage => !string.IsNullOrWhiteSpace(WarningMessage);
-    internal void SetWarningMessage(string message) => WarningMessage = message;
+
+    internal void SetWarningMessage(LocalizedMessage message)
+    {
+        _warning = message;
+        OnPropertyChanged(nameof(WarningMessage));
+        OnPropertyChanged(nameof(HasWarningMessage));
+    }
 
     [ObservableProperty]
     private string favoriteFilterText = string.Empty;
@@ -71,23 +86,20 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         _connectionIdentity = ConnectionIdentity.Get(settings.BaseUrl, settings.ApiKey);
     }
 
-    public string TodayBookedHoursDisplay =>
-        $"{TodayBookedHours.ToString("0.##", CultureInfo.GetCultureInfo("de-DE"))} h";
+    public string TodayBookedHoursDisplay => UiFormats.Hours(TodayBookedHours);
 
     public bool HasTodayTimeEntries => TodayTimeEntries.Count > 0;
 
     public string TodayEntriesSummary => TodayTimeEntries.Count switch
     {
-        0 => "Keine Einträge",
-        1 => "1 Eintrag",
-        _ => $"{TodayTimeEntries.Count} Einträge"
+        0 => UiText.Instance[TextKeys.BookingTodayNone],
+        1 => UiText.Instance[TextKeys.BookingTodayOne],
+        _ => UiText.Instance.Get(TextKeys.BookingTodayMany, TodayTimeEntries.Count)
     };
 
-    public string BookingSectionTitle => ShowFavoritesOnly ? "Favoriten buchen" : "Tickets buchen";
+    public string BookingSectionTitle => UiText.Instance[ShowFavoritesOnly ? TextKeys.BookingTitleFavorites : TextKeys.BookingTitleTickets];
 
-    public string SearchPlaceholder => ShowFavoritesOnly
-        ? "In Favoriten suchen (Nr., Betreff, Projekt) …"
-        : "In allen Tickets suchen (Nr., Betreff, Projekt) …";
+    public string SearchPlaceholder => UiText.Instance[ShowFavoritesOnly ? TextKeys.BookingSearchFavorites : TextKeys.BookingSearchTickets];
 
     partial void OnTodayBookedHoursChanged(double value)
     {
@@ -100,9 +112,12 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(SearchPlaceholder));
     }
 
-    internal void SetStatusMessage(string message)
+    public override void RefreshLocalized()
     {
-        StatusMessage = message;
+        base.RefreshLocalized();
+
+        // ListScopeSummary is stored text, so rebuild it from the row counts, filter and scope that produced it.
+        UpdateListScopeSummary();
     }
 
     internal void EnsureTodayOverviewExpanded()
@@ -122,7 +137,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         }
         catch (Exception)
         {
-            row.AddWarning("Die Buchung ist gespeichert; der lokale Ticket-Cache konnte nicht aktualisiert werden.");
+            row.AddWarning(TextKeys.BookingSavedCacheWarning);
         }
         if (!row.IsCurrentConnection) return;
         foreach (var favoriteRow in FavoriteRows.Where(item => item.Ticket.Id == row.Ticket.Id))
@@ -144,11 +159,11 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         }
 
         ApplyFavoriteFilter();
-        var commitMessage = StatusMessage;
+        var commitMessage = Status;
         if (!await RefreshTodayCoreAsync() && row.IsCurrentConnection)
         {
-            StatusMessage = commitMessage;
-            row.AddWarning("Die Buchung ist gespeichert; die Tagesübersicht konnte nicht aktualisiert werden.");
+            SetStatus(commitMessage);
+            row.AddWarning(TextKeys.BookingSavedOverviewWarning);
         }
     }
 
@@ -181,11 +196,11 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
 
         if (FavoriteRows.Count == 0)
         {
-            StatusMessage = GetEmptyListMessage();
+            SetStatus(LocalizedMessage.FromKey(ShowFavoritesOnly ? TextKeys.BookingEmptyFavorites : TextKeys.BookingEmptyTickets));
         }
         else if (string.IsNullOrWhiteSpace(FavoriteFilterText) && FocusedIssueId is null)
         {
-            StatusMessage = string.Empty;
+            SetStatus(LocalizedMessage.None);
         }
     }
 
@@ -228,7 +243,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
             FilteredFavoriteRows.Clear();
             _todayRows.Clear();
             _deletedEntryIds.Clear();
-            WarningMessage = string.Empty;
+            SetWarningMessage(LocalizedMessage.None);
             TodayTimeEntries.Clear();
             TodayBookedHours = 0;
             FocusedIssueId = null;
@@ -237,11 +252,6 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         }
         return identity;
     }
-
-    private string GetEmptyListMessage() =>
-        ShowFavoritesOnly
-            ? "Keine Favoriten vorhanden. Auf „Alle“ umschalten oder in der Ticketliste Favoriten markieren."
-            : "Keine Tickets in der lokalen Liste. Bitte zuerst in der Ticketliste laden.";
 
     internal async Task LoadRowFormAsync(FavoriteTimeEntryRowViewModel row, CancellationToken cancellationToken)
     {
@@ -294,7 +304,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
 
             if (!result.Success)
             {
-                StatusMessage = result.Message;
+                SetStatus(result.Localized);
                 return false;
             }
 
@@ -375,7 +385,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
             FocusedIssueId = null;
             FavoriteFilterText = string.Empty;
             ApplyFavoriteFilter();
-            StatusMessage = $"#{issueId} ist nicht in der lokalen Ticketliste.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.BookingNotInLocalList, issueId));
             return;
         }
 
@@ -388,7 +398,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         FocusedIssueId = issueId;
         FavoriteFilterText = string.Empty;
         ApplyFavoriteFilter();
-        StatusMessage = string.Empty;
+        SetStatus(LocalizedMessage.None);
     }
 
     public void ClearFocusedIssue()
@@ -426,14 +436,14 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         var total = FavoriteRows.Count;
         var filtered = FilteredFavoriteRows.Count;
         var hasSearch = !string.IsNullOrWhiteSpace(FavoriteFilterText);
-        var scopeLabel = ShowFavoritesOnly ? "Favoriten" : "Tickets";
 
         ListScopeSummary = total switch
         {
-            0 => ShowFavoritesOnly ? "Keine Favoriten" : "Keine Tickets geladen",
-            _ when hasSearch && filtered != total => $"{filtered} von {total} {scopeLabel}",
-            1 => ShowFavoritesOnly ? "1 Favorit" : "1 Ticket",
-            _ => $"{total} {scopeLabel}"
+            0 => UiText.Instance[ShowFavoritesOnly ? TextKeys.BookingScopeNoFavorites : TextKeys.TicketsScopeNone],
+            _ when hasSearch && filtered != total => UiText.Instance.Get(
+                ShowFavoritesOnly ? TextKeys.BookingScopeFavoritesFiltered : TextKeys.TicketsScopeFiltered, filtered, total),
+            1 => UiText.Instance[ShowFavoritesOnly ? TextKeys.BookingScopeFavoritesOne : TextKeys.TicketsScopeOne],
+            _ => UiText.Instance.Get(ShowFavoritesOnly ? TextKeys.BookingScopeFavoritesMany : TextKeys.TicketsScopeMany, total)
         };
     }
 

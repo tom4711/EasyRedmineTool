@@ -2,6 +2,7 @@ namespace EasyRedmineTool.Tests;
 
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Api;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 
@@ -131,8 +132,9 @@ public sealed class DemoModeTests
 
         Assert.Equal(422, (int)response.StatusCode);
         var body = await response.Content.ReadAsStringAsync(CancellationToken.None);
-        Assert.Contains("Ticket", body, StringComparison.Ordinal);
-        Assert.Contains("Stunden", body, StringComparison.Ordinal);
+        Assert.Equal(
+            "{\"errors\":[\"" + TextKeys.DemoValidationTicket + "\",\"" + TextKeys.DemoValidationHours + "\"]}",
+            body);
     }
 
     [Fact]

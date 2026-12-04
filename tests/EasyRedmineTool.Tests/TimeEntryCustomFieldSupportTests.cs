@@ -1,6 +1,8 @@
 namespace EasyRedmineTool.Tests;
 
+using System.Globalization;
 using EasyRedmineTool.Core;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Configuration;
 using EasyRedmineTool.Core.Models.TimeEntries;
 
@@ -33,7 +35,25 @@ public class TimeEntryCustomFieldSupportTests
             new EasyRedmineTool.Core.ViewModels.TimeEntryCustomFieldRowViewModel(5, "Produktdaten Hierarchie", isRequired: true, hasPossibleValues: false, possibleValues: [], value: string.Empty)
         };
 
-        Assert.Contains("Produktdaten Hierarchie", TimeEntryCustomFieldSupport.Validate(rows), StringComparison.Ordinal);
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("de");
+            var message = TimeEntryCustomFieldSupport.Validate(rows);
+            Assert.NotNull(message);
+            Assert.Contains("Produktdaten Hierarchie", message.Value.Render(), StringComparison.Ordinal);
+            Assert.Equal("Bitte „Produktdaten Hierarchie“ ausfüllen.", message.Value.Render());
+
+            UiLanguages.Use("en");
+            Assert.Equal("Please fill in “Produktdaten Hierarchie”.", message.Value.Render());
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
     }
 
     [Fact]

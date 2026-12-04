@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -24,10 +25,17 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
     private readonly int _connectionVersion;
     private bool IsCurrentConnection => _connectionVersion == _parent.ConnectionVersion && _connectionIdentity == _parent.CurrentConnectionIdentity();
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWarningMessage))]
-    private string warningMessage = string.Empty;
+    // The warning is kept as state and rendered on read, so it follows the active language.
+    private LocalizedMessage _warning;
+    public string WarningMessage => _warning.Render();
     public bool HasWarningMessage => !string.IsNullOrWhiteSpace(WarningMessage);
+
+    private void SetWarning(LocalizedMessage message)
+    {
+        _warning = message;
+        OnPropertyChanged(nameof(WarningMessage));
+        OnPropertyChanged(nameof(HasWarningMessage));
+    }
 
     [ObservableProperty]
     private string hours = string.Empty;
@@ -113,11 +121,10 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         }
     }
 
-    public string HoursDisplay =>
-        $"{_entry.Hours.ToString("0.##", CultureInfo.GetCultureInfo("de-DE"))} h";
+    public string HoursDisplay => UiFormats.Hours(_entry.Hours);
 
     public string ActivityName =>
-        _entry.Activity?.Name ?? $"Aktivität #{_entry.Activity_Id}";
+        _entry.Activity?.Name ?? UiText.Instance.Get(TextKeys.BookingActivityFallback, _entry.Activity_Id);
 
     public string CommentsDisplay =>
         string.IsNullOrWhiteSpace(_entry.Comments) ? "—" : _entry.Comments;
@@ -178,27 +185,27 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
 
         if (!TimeEntryHours.TryParsePositive(Hours, out var parsedHours))
         {
-            _parent.SetStatusMessage($"Eintrag #{EntryId}: Bitte gültige Stunden eingeben.");
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryHoursInvalid, EntryId));
             return;
         }
 
         if (SelectedActivity is null)
         {
-            _parent.SetStatusMessage($"Eintrag #{EntryId}: Bitte eine Aktivität auswählen.");
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryActivityMissing, EntryId));
             return;
         }
 
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            _parent.SetStatusMessage($"Eintrag #{EntryId}: {customFieldError}");
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryError, EntryId, customFieldError.Value));
             return;
         }
 
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            _parent.SetStatusMessage("API-Key fehlt. Bitte zuerst Einstellungen speichern.");
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingApiKeyMissing));
             return;
         }
 
@@ -209,7 +216,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         try
         {
             IsBusy = true;
-            _parent.SetStatusMessage($"Eintrag #{EntryId} wird aktualisiert …");
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryUpdating, EntryId));
 
             var result = await _timeEntryService.UpdateTimeEntryAsync(
                 settings.BaseUrl,
@@ -226,7 +233,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
                 });
 
             if (!IsCurrentConnection || _isDeleted) return;
-            _parent.SetStatusMessage(result.Message);
+            _parent.SetStatus(result.Localized);
             if (result.Success)
             {
                 _entry.Hours = parsedHours;
@@ -246,8 +253,8 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
                 }
                 catch (Exception)
                 {
-                    WarningMessage = "Die Änderung ist gespeichert; lokale Vorgaben konnten nicht gespeichert werden.";
-                    if (IsCurrentConnection) _parent.SetWarningMessage(WarningMessage);
+                    SetWarning(LocalizedMessage.FromKey(TextKeys.BookingEntryDefaultsWarning));
+                    if (IsCurrentConnection) _parent.SetWarningMessage(_warning);
                 }
                 if (IsCurrentConnection) await RefreshAfterCommitAsync();
             }
@@ -270,14 +277,14 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            _parent.SetStatusMessage("API-Key fehlt. Bitte zuerst Einstellungen speichern.");
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingApiKeyMissing));
             return;
         }
 
         try
         {
             IsBusy = true;
-            _parent.SetStatusMessage($"Eintrag #{EntryId} wird gelöscht …");
+            _parent.SetStatus(LocalizedMessage.FromKey(TextKeys.BookingEntryDeleting, EntryId));
 
             var result = await _timeEntryService.DeleteTimeEntryAsync(
                 settings.BaseUrl,
@@ -285,7 +292,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
                 EntryId);
 
             if (!IsCurrentConnection || _isDeleted) return;
-            _parent.SetStatusMessage(result.Message);
+            _parent.SetStatus(result.Localized);
             if (result.Success)
             {
                 IsDeleteConfirmationVisible = false;
@@ -302,7 +309,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
 
     private async Task RefreshAfterCommitAsync()
     {
-        var commitMessage = _parent.StatusMessage;
+        var commitMessage = _parent.Status;
         try
         {
             if (await _parent.RefreshTodayCoreAsync()) return;
@@ -310,9 +317,9 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         catch (Exception) { }
         if (IsCurrentConnection)
         {
-            _parent.SetStatusMessage(commitMessage);
-            WarningMessage = "Die Änderung ist gespeichert; die Tagesübersicht konnte nicht aktualisiert werden.";
-            _parent.SetWarningMessage(WarningMessage);
+            _parent.SetStatus(commitMessage);
+            SetWarning(LocalizedMessage.FromKey(TextKeys.BookingEntryOverviewWarning));
+            _parent.SetWarningMessage(_warning);
         }
     }
 
@@ -321,7 +328,7 @@ public partial class TodayTimeEntryRowViewModel : ViewModelBase
         try { await LoadEditFormCoreAsync(editSession); }
         catch (Exception)
         {
-            if (IsCurrentEditSession(editSession)) WarningMessage = "Die Formulardaten konnten nicht geladen werden.";
+            if (IsCurrentEditSession(editSession)) SetWarning(LocalizedMessage.FromKey(TextKeys.BookingEntryFormLoadFailed));
         }
     }
 

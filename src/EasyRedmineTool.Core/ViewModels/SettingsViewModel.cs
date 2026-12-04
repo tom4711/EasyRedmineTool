@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models;
 using EasyRedmineTool.Core.Services.Interfaces;
 
@@ -22,8 +23,14 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private string _savedApiKey = string.Empty;
     private string? _lastTestedBaseUrl;
     private string? _lastTestedApiKey;
-    private string? _lastTestResultMessage;
+    private ConnectionTestResult? _lastTestResult;
+    private SaveStatusKind _saveStatusKind = SaveStatusKind.Saved;
+    private ConnectionStatusKind _connectionStatusKind = ConnectionStatusKind.None;
     private bool _isInitializing;
+
+    private enum SaveStatusKind { Saved, Unsaved, SaveFailed, Persistence }
+
+    private enum ConnectionStatusKind { None, Testing, InputChangedRetest, Stale, StaleDuringTest, Result }
 
     [ObservableProperty]
     private string baseUrl = string.Empty;
@@ -57,7 +64,8 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(HasConnectionState), nameof(IsConnectionOk), nameof(IsConnectionFailed), nameof(ConnectionStateLabel))]
     private bool? connectionState;
 
-    public const string FirstAvailableActivityOption = "Erste verfügbare";
+    /// <summary>Stable in-memory marker for "no default activity"; never persisted. The UI shows <see cref="TextKeys.SettingsFirstActivity"/> for it.</summary>
+    public const string FirstAvailableActivityOption = "Erste verf\u00fcgbare";
 
     public ObservableCollection<string> DefaultActivityOptions { get; } = [FirstAvailableActivityOption];
 
@@ -86,13 +94,13 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
     public string ConnectionStateLabel => ConnectionState switch
     {
-        true => "Verbunden",
-        false => "Keine Verbindung",
+        true => UiText.Instance[TextKeys.SettingsConnected],
+        false => UiText.Instance[TextKeys.SettingsNotConnected],
         _ => string.Empty
     };
 
     public string DailyTargetHint =>
-        $"Entspricht {WorkTargets.FormatHours(WorkTargets.DailyTargetHours((double)(WeeklyTargetHours ?? 0)))} pro Arbeitstag (Mo–Fr).";
+        UiText.Instance.Get(TextKeys.SettingsDailyHint, WorkTargets.FormatHours(WorkTargets.DailyTargetHours((double)(WeeklyTargetHours ?? 0))));
 
     public event EventHandler? SettingsSaved;
 
@@ -103,14 +111,16 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     public event EventHandler? WorkPreferencesChanged;
 
     public string ApiKeyStorageWarning => _appSettingsService.IsApiKeyStoredSecurely
-        ? "Der API-Schlüssel wird geschützt im Schlüsselbund des Geräts gespeichert."
-        : "Der API-Schlüssel wird unverschlüsselt lokal gespeichert. Teilen Sie die Einstellungsdatei nicht und verwenden Sie nur persönliche API-Schlüssel.";
+        ? UiText.Instance[TextKeys.SettingsKeychain]
+        : UiText.Instance[TextKeys.SettingsPlaintext];
 
     public string ApiKeyStoragePath => _appSettingsService.SettingsFilePath;
 
     public char ApiKeyPasswordChar => IsApiKeyVisible ? '\0' : '*';
 
-    public string ApiKeyVisibilityActionLabel => IsApiKeyVisible ? "Schlüssel verbergen" : "Schlüssel anzeigen";
+    public string ApiKeyVisibilityActionLabel => IsApiKeyVisible
+        ? UiText.Instance[TextKeys.SettingsHideKey]
+        : UiText.Instance[TextKeys.SettingsShowKey];
 
     public SettingsViewModel(
         IConnectionTestService connectionTestService,
@@ -129,7 +139,56 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _savedApiKey = ApiKey;
         ApplyWorkPreferences(settings);
         _isInitializing = false;
-        SaveStatusMessage = SavedStateMessage();
+        SetSaveStatus(SaveStatusKind.Saved);
+
+        _isApplyingLanguage = true;
+        SelectedLanguage = UiLanguages.Current;
+        _isApplyingLanguage = false;
+    }
+
+    public IReadOnlyList<UiLanguage> LanguageOptions => UiLanguages.All;
+
+    /// <summary>
+    /// Re-adds the activity options so the combo's item template runs again and shows the sentinel in the new language.
+    /// </summary>
+    public override void RefreshLocalized()
+    {
+        base.RefreshLocalized();
+
+        // The status lines hold rendered sentences, so rebuild them from the state that produced them.
+        SetSaveStatus(_saveStatusKind);
+        SetConnectionStatus(_connectionStatusKind);
+
+        var selected = SelectedDefaultActivity;
+        var others = DefaultActivityOptions.Where(o => o != FirstAvailableActivityOption).ToList();
+
+        _isApplyingWorkPreferences = true;
+        try
+        {
+            DefaultActivityOptions.Clear();
+            DefaultActivityOptions.Add(FirstAvailableActivityOption);
+            foreach (var option in others)
+            {
+                DefaultActivityOptions.Add(option);
+            }
+
+            SelectedDefaultActivity = selected;
+        }
+        finally
+        {
+            _isApplyingWorkPreferences = false;
+        }
+    }
+
+    [ObservableProperty]
+    private UiLanguage? selectedLanguage;
+
+    private bool _isApplyingLanguage;
+
+    partial void OnSelectedLanguageChanged(UiLanguage? value)
+    {
+        if (_isApplyingLanguage || value is null || value.Id == UiLanguages.Current.Id) return;
+        UiLanguages.Apply(value.Id, persist: true, _appSettingsService);
     }
 
     partial void OnBaseUrlChanged(string value) => OnConnectionInputsChanged();
@@ -145,7 +204,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     public void PrepareView()
     {
         IsApiKeyVisible = false;
-        if (_appSettingsService.LastPersistenceError is { } error) SaveStatusMessage = error;
+        if (_appSettingsService.LastPersistenceError is not null) SetSaveStatus(SaveStatusKind.Persistence);
         ApplyWorkPreferences(_appSettingsService.Load());
         _ = LoadDefaultActivityOptionsAsync();
     }
@@ -262,34 +321,59 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         }
 
         HasUnsavedChanges = BaseUrl != _savedBaseUrl || ApiKey != _savedApiKey;
-        if (HasUnsavedChanges)
-        {
-            SaveStatusMessage = "Ungespeicherte Änderungen.";
-        }
-        else
-        {
-            SaveStatusMessage = SavedStateMessage();
-        }
+        SetSaveStatus(HasUnsavedChanges ? SaveStatusKind.Unsaved : SaveStatusKind.Saved);
 
         if (_connectionTestCts is not null)
         {
             CancelConnectionTest();
-            ConnectionStatusMessage = "Eingaben während der Prüfung geändert. Bitte erneut testen.";
+            SetConnectionStatus(ConnectionStatusKind.InputChangedRetest);
         }
         else if (_lastTestedBaseUrl is not null)
         {
-            if (BaseUrl != _lastTestedBaseUrl || ApiKey != _lastTestedApiKey) ConnectionState = null;
-            ConnectionStatusMessage = BaseUrl != _lastTestedBaseUrl || ApiKey != _lastTestedApiKey
-                ? "Eingaben geändert. Verbindungsergebnis ist veraltet."
-                : _lastTestResultMessage ?? string.Empty;
+            var isStale = BaseUrl != _lastTestedBaseUrl || ApiKey != _lastTestedApiKey;
+            if (isStale) ConnectionState = null;
+            SetConnectionStatus(isStale ? ConnectionStatusKind.Stale : ConnectionStatusKind.Result);
         }
     }
+
+    private void SetSaveStatus(SaveStatusKind kind)
+    {
+        _saveStatusKind = kind;
+        SaveStatusMessage = kind switch
+        {
+            SaveStatusKind.Unsaved => UiText.Instance[TextKeys.SettingsUnsaved],
+            SaveStatusKind.SaveFailed => UiText.Instance[TextKeys.SettingsSaveFailed],
+            SaveStatusKind.Persistence => _appSettingsService.LastPersistenceError ?? SavedStateMessage(),
+            _ => SavedStateMessage()
+        };
+    }
+
+    private void SetConnectionStatus(ConnectionStatusKind kind)
+    {
+        _connectionStatusKind = kind;
+        ConnectionStatusMessage = kind switch
+        {
+            ConnectionStatusKind.Testing => UiText.Instance[TextKeys.SettingsTesting],
+            ConnectionStatusKind.InputChangedRetest => UiText.Instance[TextKeys.SettingsInputChangedRetest],
+            ConnectionStatusKind.Stale => UiText.Instance[TextKeys.SettingsResultStale],
+            ConnectionStatusKind.StaleDuringTest => UiText.Instance[TextKeys.SettingsResultStaleDuringTest],
+            ConnectionStatusKind.Result => RenderTestResult(_lastTestResult),
+            _ => string.Empty
+        };
+    }
+
+    private static string RenderTestResult(ConnectionTestResult? result) =>
+        result is null
+            ? string.Empty
+            : result.MessageKey is { } key
+                ? UiText.Instance.Get(key, result.MessageArgs)
+                : result.Message;
 
     // Nothing has been saved yet on a fresh install, so don't claim otherwise.
     private string SavedStateMessage() =>
         string.IsNullOrWhiteSpace(_savedBaseUrl) && string.IsNullOrWhiteSpace(_savedApiKey)
             ? string.Empty
-            : "Einstellungen gespeichert.";
+            : UiText.Instance[TextKeys.SettingsSaved];
 
     [RelayCommand]
     private async Task SaveSettingsAsync() => await PersistConnectionAsync();
@@ -312,7 +396,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
             _savedBaseUrl = savedUrl;
             _savedApiKey = savedKey;
             HasUnsavedChanges = BaseUrl != savedUrl || ApiKey != savedKey;
-            SaveStatusMessage = HasUnsavedChanges ? "Ungespeicherte Änderungen." : "Einstellungen gespeichert.";
+            SetSaveStatus(HasUnsavedChanges ? SaveStatusKind.Unsaved : SaveStatusKind.Saved);
             OnPropertyChanged(nameof(IsDemoActive));
             OnPropertyChanged(nameof(CanRestorePreviousConnection));
             OnPropertyChanged(nameof(IsDemoWithoutPreviousConnection));
@@ -320,7 +404,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         }
         catch (Exception)
         {
-            SaveStatusMessage = "Einstellungen konnten nicht gespeichert werden. Die Änderungen gelten nur für diese Sitzung.";
+            SetSaveStatus(SaveStatusKind.SaveFailed);
             HasUnsavedChanges = true;
             return false;
         }
@@ -370,7 +454,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         try
         {
             IsBusy = true;
-            ConnectionStatusMessage = "Verbindung wird geprüft ...";
+            SetConnectionStatus(ConnectionStatusKind.Testing);
 
             var result = await _connectionTestService.TestConnectionAsync(
                 new ConnectionTestRequest
@@ -387,14 +471,14 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
 
             if (BaseUrl != testedBaseUrl || ApiKey != testedApiKey)
             {
-                ConnectionStatusMessage = "Eingaben während der Prüfung geändert. Verbindungsergebnis ist veraltet.";
+                SetConnectionStatus(ConnectionStatusKind.StaleDuringTest);
                 return;
             }
 
             _lastTestedBaseUrl = testedBaseUrl;
             _lastTestedApiKey = testedApiKey;
-            _lastTestResultMessage = result.Message;
-            ConnectionStatusMessage = result.Message;
+            _lastTestResult = result;
+            SetConnectionStatus(ConnectionStatusKind.Result);
             ConnectionState = result.Success;
         }
         catch (OperationCanceledException)

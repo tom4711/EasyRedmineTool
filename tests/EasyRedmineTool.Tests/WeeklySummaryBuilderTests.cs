@@ -1,6 +1,7 @@
 namespace EasyRedmineTool.Tests;
 
 using EasyRedmineTool.Core;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 
 using System.Globalization;
@@ -64,11 +65,31 @@ public class WeeklySummaryBuilderTests
     [Fact]
     public void ResolveSubject_FallsBackToUnknownTicket()
     {
-        var entry = new TimeEntryDto { Issue_Id = 99 };
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("de");
+            var entry = new TimeEntryDto { Issue_Id = 99 };
 
-        var subject = WeeklySummaryBuilder.ResolveSubject(99, entry, new Dictionary<int, string>());
+            var subject = WeeklySummaryBuilder.ResolveSubject(99, entry, new Dictionary<int, string>());
+            var rows = WeeklySummaryBuilder.Build(
+                [new TimeEntryDto { Issue_Id = 99, Spent_On = "2026-06-02", Hours = 1 }],
+                new Dictionary<int, string>());
 
-        Assert.Equal("Unbekanntes Ticket", subject);
+            Assert.Equal("Unbekanntes Ticket", subject);
+            Assert.Equal("Unbekanntes Ticket", Assert.Single(Assert.Single(rows).Tickets).Subject);
+
+            UiLanguages.Use("en");
+            Assert.Equal("Unknown ticket", WeeklySummaryBuilder.ResolveSubject(99, entry, new Dictionary<int, string>()));
+            Assert.Equal("Unknown ticket", Assert.Single(Assert.Single(rows).Tickets).Subject);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
     }
 
     private static TimeEntryDto CreateEntry(int id, int issueId, string spentOn, double hours) =>

@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:EasyRedmineTool.Core.ViewModels"
+    xmlns:loc="using:EasyRedmineTool.Core.Localization"
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     x:Class="EasyRedmineTool.Desktop.Views.WeeklySummaryView"
     x:DataType="vm:WeeklySummaryViewModel">
@@ -68,7 +69,7 @@
       <!-- Header -->
       <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
         <StackPanel Grid.Column="0" Spacing="4">
-          <TextBlock Classes="page-title" Text="Auswertung" />
+          <TextBlock Classes="page-title" Text="{Binding [shell.nav.summary], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
           <StackPanel Orientation="Horizontal" Spacing="6">
             <TextBlock Classes="page-subtitle" Text="{Binding QuarterRangeLabel}" />
             <TextBlock Classes="page-subtitle" Text="·" />
@@ -81,7 +82,7 @@
                 VerticalAlignment="Center"
                 IsVisible="{Binding !IsCurrentQuarter}"
                 Command="{Binding SelectCurrentQuarterCommand}"
-                Content="Aktuelles Quartal" />
+                Content="{Binding [summary.currentQuarter], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
         <Border Grid.Column="2"
                 VerticalAlignment="Center"
                 Background="{DynamicResource CardBackgroundBrush}"
@@ -92,16 +93,16 @@
           <StackPanel Orientation="Horizontal" Spacing="2">
             <Button Classes="ghost icon-button"
                     Command="{Binding PreviousQuarterCommand}"
-                    ToolTip.Tip="Vorheriges Quartal"
-                    AutomationProperties.Name="Vorheriges Quartal">
+                    ToolTip.Tip="{Binding [summary.previousQuarter], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                    AutomationProperties.Name="{Binding [summary.previousQuarter], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}">
               <materialIcons:MaterialIcon Kind="ChevronLeft" />
             </Button>
             <TextBlock Text="{Binding QuarterName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0" />
             <Button Classes="ghost icon-button"
                     Command="{Binding NextQuarterCommand}"
                     IsEnabled="{Binding !IsCurrentQuarter}"
-                    ToolTip.Tip="Nächstes Quartal"
-                    AutomationProperties.Name="Nächstes Quartal">
+                    ToolTip.Tip="{Binding [summary.nextQuarter], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                    AutomationProperties.Name="{Binding [summary.nextQuarter], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}">
               <materialIcons:MaterialIcon Kind="ChevronRight" />
             </Button>
           </StackPanel>
@@ -123,14 +124,14 @@
       <UniformGrid Columns="4" ColumnSpacing="12">
         <Border Classes="card" Padding="16">
           <StackPanel Spacing="6">
-            <TextBlock Classes="caption" FontWeight="Medium" Text="Gebucht im Quartal" />
+            <TextBlock Classes="caption" FontWeight="Medium" Text="{Binding [summary.kpi.booked], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBlock Classes="kpi-value" Text="{Binding TotalHoursDisplay}" />
             <TextBlock Classes="caption" Text="{Binding TotalHoursCaption}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
         <Border Classes="card" Padding="16">
           <StackPanel Spacing="6">
-            <TextBlock Classes="caption" FontWeight="Medium" Text="Ø pro Woche" />
+            <TextBlock Classes="caption" FontWeight="Medium" Text="{Binding [summary.kpi.average], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBlock Classes="kpi-value" Text="{Binding AverageWeekDisplay}" />
             <TextBlock Classes="caption" Text="{Binding AverageWeekCaption}" TextWrapping="Wrap" />
           </StackPanel>
@@ -144,7 +145,7 @@
         </Border>
         <Border Classes="card" Padding="16">
           <StackPanel Spacing="6">
-            <TextBlock Classes="caption" FontWeight="Medium" Text="Wochen unter Ziel" />
+            <TextBlock Classes="caption" FontWeight="Medium" Text="{Binding [summary.kpi.belowTarget], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <TextBlock Classes="kpi-value" Text="{Binding WeeksBelowTargetDisplay}" />
             <TextBlock Classes="caption" Text="{Binding WeeksBelowTargetCaption}" TextWrapping="Wrap" />
           </StackPanel>
@@ -155,12 +156,12 @@
       <Border Classes="card" Padding="20">
         <StackPanel Spacing="14">
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
-            <TextBlock Grid.Column="0" Classes="card-title" Text="Stunden pro Kalenderwoche" />
+            <TextBlock Grid.Column="0" Classes="card-title" Text="{Binding [summary.chart.title], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <Border Width="16" Height="2" Background="{DynamicResource AppMutedTextBrush}" VerticalAlignment="Center" />
               <TextBlock Classes="caption" Text="{Binding WeeklyTargetLabel}" />
             </StackPanel>
-            <TextBlock Grid.Column="2" Classes="caption" Text="Balken anklicken, um die Tickets der Woche zu sehen" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Classes="caption" Text="{Binding [summary.chart.hint], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
           </Grid>
 
           <Grid RowDefinitions="184,Auto">
@@ -228,18 +229,18 @@
                       IsVisible="{Binding HasSelectedChartWeek}"
                       Command="{Binding SelectChartWeekCommand}"
                       CommandParameter="{x:Null}"
-                      Content="Ganzes Quartal" />
+                      Content="{Binding [summary.detail.wholeQuarter], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             </Grid>
           </Border>
           <TextBlock Classes="caption"
                      Margin="20,14"
-                     Text="Keine Buchungen in diesem Zeitraum."
+                     Text="{Binding [summary.detail.empty], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                      IsVisible="{Binding !HasDetailTickets}" />
           <ItemsControl ItemsSource="{Binding DetailTickets}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:TicketShareRowViewModel">
                 <Button Classes="ticket-share-row"
-                        ToolTip.Tip="Zur Zeiteingabe springen"
+                        ToolTip.Tip="{Binding [summary.detail.openTimeEntry], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                         Command="{Binding $parent[UserControl].((vm:WeeklySummaryViewModel)DataContext).OpenTimeEntryForTicketCommand}"
                         CommandParameter="{Binding IssueId}">
                   <Grid ColumnDefinitions="76,*,200,64" ColumnSpacing="14">

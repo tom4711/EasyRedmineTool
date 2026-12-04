@@ -6,11 +6,14 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 
 using EasyRedmineTool.Core;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Services.Interfaces;
 using EasyRedmineTool.Mobile.ViewModels;
 using EasyRedmineTool.Mobile.Views;
 
 using Microsoft.Extensions.DependencyInjection;
+
+using System.Globalization;
 
 public partial class App : Application
 {
@@ -23,6 +26,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        UiLanguages.Apply(UiLanguages.Resolve(CultureInfo.CurrentUICulture, null), persist: false, settings: null);
         RedmineLinks.UrlOpener = Platform.OpenUrl;
         Services = new ServiceCollection().AddEasyRedmineToolMobile(Platform).BuildServiceProvider();
 
@@ -50,11 +54,14 @@ public partial class App : Application
         try
         {
             await settings.InitializeAsync();
+            var saved = settings.Load().UiLanguage;
+            var resolved = UiLanguages.Resolve(CultureInfo.CurrentUICulture, saved);
+            UiLanguages.Apply(resolved, persist: !string.Equals(saved, resolved, StringComparison.Ordinal), settings);
             view.DataContext = Services!.GetRequiredService<MobileShellViewModel>();
         }
         catch (Exception)
         {
-            view.ShowStartupError("Die App konnte nicht gestartet werden. Bitte prüfen Sie den freien Speicher und starten Sie die App neu.");
+            view.ShowStartupError(UiText.Instance[TextKeys.StartupInitFailedMobile]);
         }
     }
 

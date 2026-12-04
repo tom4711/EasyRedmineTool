@@ -1,10 +1,13 @@
 namespace EasyRedmineTool.Core.Services;
 
 using EasyRedmineTool.Core.Api;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Services.Interfaces;
 
 using Microsoft.Extensions.Logging;
+
+using System.Text.Json;
 
 public class TimeEntryService(
     IEasyRedmineApiClient apiClient,
@@ -73,7 +76,7 @@ public class TimeEntryService(
             return new TimeEntryLoadResult
             {
                 Success = false,
-                Message = $"Zeiteinträge konnten nicht geladen werden: {ex.Message}"
+                Localized = LocalizedMessage.FromKey(TextKeys.TimeEntriesLoadFailed, ex)
             };
         }
     }
@@ -86,8 +89,8 @@ public class TimeEntryService(
         ExecuteTimeEntryMutationAsync(
             () => _apiClient.CreateTimeEntryAsync(baseUrl, apiKey, request, cancellationToken),
             request.IssueId,
-            "Zeiteintrag wurde erstellt.",
-            "Zeiteintrag fehlgeschlagen");
+            TextKeys.TimeEntriesCreated,
+            TextKeys.TimeEntriesCreateFailed);
 
     public Task<TimeEntryOperationResult> UpdateTimeEntryAsync(
         string baseUrl,
@@ -98,8 +101,8 @@ public class TimeEntryService(
         ExecuteTimeEntryMutationAsync(
             () => _apiClient.UpdateTimeEntryAsync(baseUrl, apiKey, timeEntryId, request, cancellationToken),
             request.IssueId,
-            "Zeiteintrag wurde aktualisiert.",
-            "Aktualisierung fehlgeschlagen");
+            TextKeys.TimeEntriesUpdated,
+            TextKeys.TimeEntriesUpdateFailed);
 
     public Task<TimeEntryOperationResult> DeleteTimeEntryAsync(
         string baseUrl,
@@ -109,14 +112,14 @@ public class TimeEntryService(
         ExecuteTimeEntryMutationAsync(
             () => _apiClient.DeleteTimeEntryAsync(baseUrl, apiKey, timeEntryId, cancellationToken),
             issueId: null,
-            successMessage: "Zeiteintrag wurde gelöscht.",
-            failurePrefix: "Löschen fehlgeschlagen");
+            successKey: TextKeys.TimeEntriesDeleted,
+            failureKey: TextKeys.TimeEntriesDeleteFailed);
 
     private async Task<TimeEntryOperationResult> ExecuteTimeEntryMutationAsync(
         Func<Task<HttpResponseMessage>> sendRequest,
         int? issueId,
-        string successMessage,
-        string failurePrefix)
+        string successKey,
+        string failureKey)
     {
         try
         {
@@ -130,7 +133,7 @@ public class TimeEntryService(
                 return new TimeEntryOperationResult
                 {
                     Success = true,
-                    Message = successMessage
+                    Localized = LocalizedMessage.FromKey(successKey)
                 };
             }
 
@@ -151,10 +154,12 @@ public class TimeEntryService(
                     response.ReasonPhrase);
             }
 
+            object detail = (object?)DemoValidationDetail.TryCreate(error)
+                ?? $"{(int)response.StatusCode} {response.ReasonPhrase} {error}".Trim();
             return new TimeEntryOperationResult
             {
                 Success = false,
-                Message = $"{failurePrefix}: {(int)response.StatusCode} {response.ReasonPhrase} {error}".Trim()
+                Localized = LocalizedMessage.FromKey(failureKey, detail)
             };
         }
         catch (Exception ex)
@@ -171,8 +176,71 @@ public class TimeEntryService(
             return new TimeEntryOperationResult
             {
                 Success = false,
-                Message = $"Fehler: {ex.Message}"
+                Localized = LocalizedMessage.FromKey(TextKeys.ConnectionError, ex)
             };
         }
+    }
+
+    /// <summary>
+    /// Demo validation keys from a 422 body. <see cref="ToString"/> looks the sentences up when the failure line is rendered.
+    /// </summary>
+    private sealed class DemoValidationDetail
+    {
+        private readonly string[] _keys;
+
+        private DemoValidationDetail(string[] keys) => _keys = keys;
+
+        public static DemoValidationDetail? TryCreate(string body)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(body);
+                if (!document.RootElement.TryGetProperty("errors", out var errors)
+                    || errors.ValueKind != JsonValueKind.Array
+                    || errors.GetArrayLength() == 0)
+                {
+                    return null;
+                }
+
+                var keys = new string[errors.GetArrayLength()];
+                var index = 0;
+                foreach (var item in errors.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.String)
+                    {
+                        return null;
+                    }
+
+                    if (item.GetString() is not string key || !IsDemoValidationKey(key))
+                    {
+                        return null;
+                    }
+
+                    keys[index++] = key;
+                }
+
+                return new DemoValidationDetail(keys);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        public override string ToString()
+        {
+            var sentences = new string[_keys.Length];
+            for (var i = 0; i < _keys.Length; i++)
+            {
+                sentences[i] = UiText.Instance[_keys[i]];
+            }
+
+            return string.Join(", ", sentences);
+        }
+
+        private static bool IsDemoValidationKey(string key) => key is TextKeys.DemoValidationTicket
+            or TextKeys.DemoValidationHours
+            or TextKeys.DemoValidationDate
+            or TextKeys.DemoValidationActivity;
     }
 }

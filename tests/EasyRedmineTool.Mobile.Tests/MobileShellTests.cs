@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using EasyRedmineTool.Core;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Mobile.ViewModels;
 using EasyRedmineTool.Mobile.Views;
@@ -55,6 +56,97 @@ public sealed class MobileShellTests
 
             shell.CloseDetailCommand.Execute(null);
             Assert.False(shell.IsDetailOpen);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Today_progress_label_follows_the_active_language_immediately()
+    {
+        UiLanguages.Use("de");
+        var (shell, timeEntries, _) = ShellFactory.Create();
+        timeEntries.Today.Add(new TimeEntryDto
+        {
+            Id = 1, Issue_Id = 4802, Hours = 0.5, Spent_On = RedmineDates.TodayKey(),
+            Activity = new() { Id = 9, Name = "Entwicklung" }
+        });
+
+        using (shell)
+        {
+            var view = new MainView { DataContext = shell };
+            var window = new Window { Width = 393, Height = 852, Content = view };
+            window.Show();
+            try
+            {
+                await shell.TimeEntries.ReloadTodayBookedHoursAsync();
+                await SettleAsync(window);
+                Assert.Equal("0,5 h von 8 h", shell.TodayProgressLabel);
+                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "0,5 h von 8 h");
+
+                UiLanguages.Use("en");
+                await SettleAsync(window);
+                Assert.Equal("0.5 h of 8 h", shell.TodayProgressLabel);
+                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "0.5 h of 8 h");
+
+                UiLanguages.Use("de");
+                await SettleAsync(window);
+                Assert.Equal("0,5 h von 8 h", shell.TodayProgressLabel);
+            }
+            finally
+            {
+                UiLanguages.Use("de");
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Hours_placeholder_on_booking_page_follows_the_active_language()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var uiCulture = System.Globalization.CultureInfo.CurrentUICulture;
+        UiLanguages.Use("de");
+        var (shell, _, _) = ShellFactory.Create();
+        using (shell)
+        {
+            var view = new MainView { DataContext = shell };
+            var window = new Window { Width = 393, Height = 852, Content = view };
+            window.Show();
+            try
+            {
+                shell.OpenRowCommand.Execute(shell.TimeEntries.FilteredFavoriteRows[0]);
+                await SettleAsync(window);
+                var hoursBox = view.GetVisualDescendants().OfType<TextBox>()
+                    .Single(box => box.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(box) == UiText.Instance[TextKeys.BookingHours]);
+                Assert.Equal("z. B. 1,5", hoursBox.PlaceholderText);
+
+                var deChips = view.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.IsEffectivelyVisible && button.Classes.Contains("chip"))
+                    .ToList();
+                Assert.Equal(["0,25 h", "0,5 h", "1 h", "2 h", "4 h", "8 h"], deChips.Select(button => button.Content?.ToString()));
+                Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], deChips.Select(button => button.CommandParameter?.ToString()));
+
+                UiLanguages.Use("en");
+                await SettleAsync(window);
+                Assert.Equal("e.g. 1.5", hoursBox.PlaceholderText);
+
+                var enChips = view.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.IsEffectivelyVisible && button.Classes.Contains("chip"))
+                    .ToList();
+                Assert.Equal(["0.25 h", "0.5 h", "1 h", "2 h", "4 h", "8 h"], enChips.Select(button => button.Content?.ToString()));
+                Assert.Equal(["0.25", "0.5", "1", "2", "4", "8"], enChips.Select(button => button.CommandParameter?.ToString()));
+
+                enChips[0].Command!.Execute(enChips[0].CommandParameter);
+                await SettleAsync(window);
+                Assert.Equal("0.25", shell.TimeEntries.SelectedRow!.Hours);
+                Assert.Contains("active", enChips[0].Classes);
+            }
+            finally
+            {
+                UiLanguages.Use("de");
+                System.Globalization.CultureInfo.CurrentCulture = culture;
+                System.Globalization.CultureInfo.CurrentUICulture = uiCulture;
+                window.Close();
+            }
         }
     }
 

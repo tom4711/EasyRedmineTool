@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
 
@@ -24,6 +25,7 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
     private bool _isRestoringStatusFilter;
     private bool _isReloadingSettings;
     private long _statusLoadVersion;
+    private Func<string> _statusBuilder = static () => string.Empty;
 
     [ObservableProperty]
     private string statusMessage = string.Empty;
@@ -114,9 +116,9 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
 
     public IReadOnlyList<TicketFilterOption<TicketAssigneeFilter>> AssigneeFilterOptions { get; } =
     [
-        new("Mir zugewiesen", TicketAssigneeFilter.Me),
-        new("Nicht zugewiesen", TicketAssigneeFilter.Unassigned),
-        new("Alle", TicketAssigneeFilter.All)
+        new(() => UiText.Instance[TextKeys.TicketsAssigneeMe], TicketAssigneeFilter.Me),
+        new(() => UiText.Instance[TextKeys.TicketsAssigneeUnassigned], TicketAssigneeFilter.Unassigned),
+        new(() => UiText.Instance[TextKeys.TicketsAssigneeAll], TicketAssigneeFilter.All)
     ];
 
     public TicketListViewModel(ITicketService ticketService, IAppSettingsService appSettingsService)
@@ -137,7 +139,32 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
 
     public bool AreTicketFiltersEnabled => !OnlyTimeEntryTickets;
 
-    public string SearchPlaceholder => "In Tickets suchen (Nr., Betreff, Projekt) …";
+    public string SearchPlaceholder => UiText.Instance[TextKeys.TicketsSearchPlaceholder];
+
+    public override void RefreshLocalized()
+    {
+        base.RefreshLocalized();
+
+        foreach (var option in AssigneeFilterOptions)
+        {
+            option.RefreshLabel();
+        }
+
+        foreach (var option in StatusFilterOptions)
+        {
+            option.RefreshLabel();
+        }
+
+        UpdateListScopeSummary();
+        StatusMessage = _statusBuilder();
+    }
+
+    // The status line holds a rendered sentence, so keep how to build it and rebuild it on a language change.
+    private void SetStatus(Func<string> builder)
+    {
+        _statusBuilder = builder;
+        StatusMessage = builder();
+    }
 
     partial void OnTicketFilterTextChanged(string value) =>
         ApplyTicketFilter();
@@ -254,7 +281,7 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
         try
         {
             IsBusy = true;
-            StatusMessage = "Tickets werden geladen ...";
+            SetStatus(static () => UiText.Instance[TextKeys.TicketsStatusLoading]);
             Tickets.Clear();
             ApplyTicketFilter();
 
@@ -275,7 +302,9 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
 
             PersistCurrentState();
             RestoreSelectedStatusFilter(SelectedStatusFilter?.Value);
-            StatusMessage = BuildLoadStatusMessage(result, filter, SelectedStatusFilter?.Value);
+            var loadedCount = result.Tickets.Count;
+            var selectedStatus = SelectedStatusFilter?.Value;
+            SetStatus(() => BuildLoadStatusMessage(loadedCount, filter, selectedStatus));
         }
         catch (OperationCanceledException)
         {
@@ -284,7 +313,8 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
         catch (Exception ex)
         {
             if (cancellationToken.IsCancellationRequested) return;
-            StatusMessage = $"Fehler beim Laden: {ex.Message}";
+            var message = ex.Message;
+            SetStatus(() => UiText.Instance.Get(TextKeys.TicketsStatusLoadFailed, message));
         }
         finally
         {
@@ -305,13 +335,13 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
 
         if (!int.TryParse(TicketIdToAdd, out var ticketId) || ticketId <= 0)
         {
-            StatusMessage = "Bitte eine gültige Ticket-ID eingeben.";
+            SetStatus(static () => UiText.Instance[TextKeys.TicketsStatusInvalidId]);
             return;
         }
 
         if (Tickets.Any(t => t.Ticket.Id == ticketId))
         {
-            StatusMessage = "Ticket ist bereits in der Liste vorhanden.";
+            SetStatus(static () => UiText.Instance[TextKeys.TicketsStatusAlreadyListed]);
             return;
         }
 
@@ -331,14 +361,15 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
 
             if (ticket is null)
             {
-                StatusMessage = "Ticket wurde nicht gefunden.";
+                SetStatus(static () => UiText.Instance[TextKeys.TicketsStatusNotFound]);
                 return;
             }
 
             Tickets.Add(CreateTicketItem(ticket));
             TicketIdToAdd = string.Empty;
             PersistCurrentState();
-            StatusMessage = $"Ticket #{ticket.Id} wurde hinzugefügt.";
+            var addedId = ticket.Id;
+            SetStatus(() => UiText.Instance.Get(TextKeys.TicketsStatusAdded, addedId));
             ApplyTicketFilter();
         }
         catch (OperationCanceledException)
@@ -348,7 +379,8 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
         catch (Exception ex)
         {
             if (cancellationToken.IsCancellationRequested) return;
-            StatusMessage = $"Fehler beim Hinzufügen: {ex.Message}";
+            var message = ex.Message;
+            SetStatus(() => UiText.Instance.Get(TextKeys.TicketsStatusAddFailed, message));
         }
         finally
         {
@@ -411,7 +443,8 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
             if (!IsCurrent()) return;
             ApplyDefaultStatusFilterOptions();
             RestoreSelectedStatusFilter();
-            StatusMessage = ex.Message;
+            var message = ex.Message;
+            SetStatus(() => message);
         }
         catch
         {
@@ -442,13 +475,13 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
         {
             StatusFilterOptions.Clear();
             StatusFilterOptions.Add(new TicketFilterOption<TicketStatusFilterSelection>(
-                TicketStatusFilterSelection.All.Label,
+                () => TicketStatusFilterSelection.All.Label,
                 TicketStatusFilterSelection.All));
             StatusFilterOptions.Add(new TicketFilterOption<TicketStatusFilterSelection>(
-                TicketStatusFilterSelection.Open.Label,
+                () => TicketStatusFilterSelection.Open.Label,
                 TicketStatusFilterSelection.Open));
             StatusFilterOptions.Add(new TicketFilterOption<TicketStatusFilterSelection>(
-                TicketStatusFilterSelection.Closed.Label,
+                () => TicketStatusFilterSelection.Closed.Label,
                 TicketStatusFilterSelection.Closed));
 
             foreach (var status in statuses.OrderBy(status => status.Is_Closed).ThenBy(status => status.Name))
@@ -512,13 +545,15 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
         {
             _favoriteTicketIds.Remove(ticketItem.Ticket.Id);
             ticketItem.IsFavorite = false;
-            StatusMessage = $"Ticket #{ticketItem.Ticket.Id} aus Favoriten entfernt.";
+            var removedId = ticketItem.Ticket.Id;
+            SetStatus(() => UiText.Instance.Get(TextKeys.TicketsStatusFavoriteRemoved, removedId));
         }
         else
         {
             _favoriteTicketIds.Add(ticketItem.Ticket.Id);
             ticketItem.IsFavorite = true;
-            StatusMessage = $"Ticket #{ticketItem.Ticket.Id} als Favorit markiert.";
+            var markedId = ticketItem.Ticket.Id;
+            SetStatus(() => UiText.Instance.Get(TextKeys.TicketsStatusFavoriteAdded, markedId));
         }
 
         UpdateViewFilterCounts();
@@ -548,10 +583,10 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
 
         ListScopeSummary = total switch
         {
-            0 => "Keine Tickets geladen",
-            _ when hasSearch && filtered != total => $"{filtered} von {total} Tickets",
-            1 => "1 Ticket",
-            _ => $"{total} Tickets"
+            0 => UiText.Instance[TextKeys.TicketsScopeNone],
+            _ when hasSearch && filtered != total => UiText.Instance.Get(TextKeys.TicketsScopeFiltered, filtered, total),
+            1 => UiText.Instance[TextKeys.TicketsScopeOne],
+            _ => UiText.Instance.Get(TextKeys.TicketsScopeMany, total)
         };
     }
 
@@ -591,17 +626,23 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
     }
 
     private static string BuildLoadStatusMessage(
-        TicketListLoadResult result,
+        int ticketCount,
         TicketLoadFilter filter,
         TicketStatusFilterSelection? statusSelection)
     {
         var filterSummary = BuildFilterSummary(filter, statusSelection);
         if (filter.OnlyTimeEntryTickets)
         {
-            return $"{result.Tickets.Count} Ticket(s) geladen (nur eigene Zeitbuchungen der letzten {filter.TimeEntryLookbackMonths} Monate).";
+            return UiText.Instance.Get(
+                ticketCount == 1 ? TextKeys.TicketsStatusLoadedTimeEntriesOne : TextKeys.TicketsStatusLoadedTimeEntriesMany,
+                ticketCount,
+                filter.TimeEntryLookbackMonths);
         }
 
-        return $"{result.Tickets.Count} Ticket(s) geladen (nur Zuweisung/Status{filterSummary}).";
+        return UiText.Instance.Get(
+            ticketCount == 1 ? TextKeys.TicketsStatusLoadedFilterOne : TextKeys.TicketsStatusLoadedFilterMany,
+            ticketCount,
+            filterSummary);
     }
 
     private static string BuildFilterSummary(
@@ -614,15 +655,15 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
             DescribeStatusFilter(filter, statusSelection)
         };
 
-        return $"; Filter: {string.Join(", ", parts)}";
+        return UiText.Instance.Get(TextKeys.TicketsFilterSummary, string.Join(", ", parts));
     }
 
     private static string DescribeAssigneeFilter(TicketAssigneeFilter filter) =>
         filter switch
         {
-            TicketAssigneeFilter.Me => "mir zugewiesen",
-            TicketAssigneeFilter.Unassigned => "nicht zugewiesen",
-            TicketAssigneeFilter.All => "alle Zuweisungen",
+            TicketAssigneeFilter.Me => UiText.Instance[TextKeys.TicketsFilterAssigneeMe],
+            TicketAssigneeFilter.Unassigned => UiText.Instance[TextKeys.TicketsFilterAssigneeUnassigned],
+            TicketAssigneeFilter.All => UiText.Instance[TextKeys.TicketsFilterAssigneeAll],
             _ => filter.ToString()
         };
 
@@ -631,10 +672,10 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
         TicketStatusFilterSelection? statusSelection) =>
         filter.StatusKind switch
         {
-            TicketStatusFilterKind.Open => "alle offenen Status",
-            TicketStatusFilterKind.Closed => "alle geschlossenen Status",
-            TicketStatusFilterKind.Specific => statusSelection?.Label ?? $"Status #{filter.StatusId}",
-            _ => "alle Status"
+            TicketStatusFilterKind.Open => UiText.Instance[TextKeys.TicketsFilterStatusOpen],
+            TicketStatusFilterKind.Closed => UiText.Instance[TextKeys.TicketsFilterStatusClosed],
+            TicketStatusFilterKind.Specific => statusSelection?.Label ?? UiText.Instance.Get(TextKeys.TicketsStatusNumber, filter.StatusId),
+            _ => UiText.Instance[TextKeys.TicketsFilterStatusAll]
         };
 
     private bool IsCurrentConnection(string baseUrl, string apiKey)

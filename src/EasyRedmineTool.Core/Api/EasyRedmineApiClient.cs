@@ -1,5 +1,6 @@
 namespace EasyRedmineTool.Core.Api;
 
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Models.Users;
@@ -537,14 +538,14 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
             // Zero also represents omitted metadata in the response models.
             if (page.Offset > 0 && page.Offset != offset)
             {
-                throw IncompletePagination(endpoint, "Der Server liefert einen unerwarteten Seitenoffset.");
+                throw IncompletePagination(endpoint, TextKeys.ApiPaginationUnexpectedOffset);
             }
 
             if (page.Items.Count == 0)
             {
                 if (total.HasValue && all.Count < total.Value)
                 {
-                    throw IncompletePagination(endpoint, "Der Server liefert keine weiteren Datensätze trotz höherer Gesamtzahl.");
+                    throw IncompletePagination(endpoint, TextKeys.ApiPaginationNoMoreRecords);
                 }
 
                 return all;
@@ -554,7 +555,7 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
             {
                 if (!seenIds.Add(getId(item)))
                 {
-                    throw IncompletePagination(endpoint, "Der Server liefert wiederholte Datensätze statt weiterer Seiten.");
+                    throw IncompletePagination(endpoint, TextKeys.ApiPaginationRepeatedRecords);
                 }
             }
 
@@ -568,9 +569,9 @@ public class EasyRedmineApiClient(HttpClient httpClient, ILogger<EasyRedmineApiC
             offset = checked(offset + page.Items.Count);
         }
 
-        throw IncompletePagination(endpoint, $"Das Sicherheitslimit von {MaxPaginationPages} Seiten wurde erreicht.");
+        throw IncompletePagination(endpoint, TextKeys.ApiPaginationSafetyLimit, MaxPaginationPages);
     }
 
-    private static RedmineApiException IncompletePagination(string endpoint, string detail) =>
-        new(endpoint, (int)HttpStatusCode.OK, "Abruf unvollständig", detail);
+    private static RedmineApiException IncompletePagination(string endpoint, string detailKey, params object[] detailArgs) =>
+        new(endpoint, (int)HttpStatusCode.OK, reasonPhrase: null, reasonKey: TextKeys.ApiFetchIncomplete, responseBody: null, detailKey: detailKey, detailArgs: detailArgs);
 }

@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Services.Interfaces;
 using EasyRedmineTool.Core.ViewModels;
 
@@ -60,15 +61,17 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     private string? updateReleaseUrl;
 
     [ObservableProperty]
-    private string? updateNoticeDetail;
+    private bool updateOpenFailed;
 
     public string UpdateBannerMessage =>
-        UpdateNoticeDetail ?? UpdateAvailableMessage;
+        UpdateOpenFailed
+            ? UiText.Instance[TextKeys.ShellUpdateOpenFailed]
+            : UpdateAvailableMessage;
 
     public string UpdateAvailableMessage =>
         string.IsNullOrWhiteSpace(LatestUpdateVersion)
-            ? "Eine neue Version ist verfügbar."
-            : $"Version {LatestUpdateVersion} ist verfügbar.";
+            ? UiText.Instance[TextKeys.ShellUpdateAvailable]
+            : UiText.Instance.Get(TextKeys.ShellUpdateAvailableVersion, LatestUpdateVersion);
 
     public string WindowTitle => AppInfo.WindowTitle;
 
@@ -124,7 +127,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private double dailyTargetHours = WorkTargets.DailyTargetHours(WorkTargets.DefaultWeeklyTargetHours);
 
-    public string DailyTargetDisplay => $"Ziel {WorkTargets.FormatHours(DailyTargetHours)}";
+    public string DailyTargetDisplay => UiText.Instance.Get(TextKeys.ShellDailyTarget, WorkTargets.FormatHours(DailyTargetHours));
 
     public string TodayBookedDisplay => TimeEntriesViewModel.TodayBookedHoursDisplay;
 
@@ -137,8 +140,8 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             var remaining = DailyTargetHours - TimeEntriesViewModel.TodayBookedHours;
             var entries = TimeEntriesViewModel.TodayEntriesSummary;
             return remaining > 0
-                ? $"{entries} · noch {WorkTargets.FormatHours(Math.Round(remaining, 2))} offen"
-                : $"{entries} · Tagesziel erreicht";
+                ? UiText.Instance.Get(TextKeys.ShellProgressRemaining, entries, WorkTargets.FormatHours(Math.Round(remaining, 2)))
+                : UiText.Instance.Get(TextKeys.ShellProgressReached, entries);
         }
     }
 
@@ -147,7 +150,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         get
         {
             var baseUrl = _appSettingsService.Load().BaseUrl;
-            return Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ? uri.Host : "Nicht verbunden";
+            return Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ? uri.Host : UiText.Instance[TextKeys.ShellNotConnected];
         }
     }
 
@@ -208,7 +211,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(UpdateBannerMessage));
     }
 
-    partial void OnUpdateNoticeDetailChanged(string? value) =>
+    partial void OnUpdateOpenFailedChanged(bool value) =>
         OnPropertyChanged(nameof(UpdateBannerMessage));
 
     [RelayCommand]
@@ -226,11 +229,11 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
                 FileName = UpdateReleaseUrl,
                 UseShellExecute = true,
             });
-            UpdateNoticeDetail = null;
+            UpdateOpenFailed = false;
         }
         catch (Exception)
         {
-            UpdateNoticeDetail = "Release konnte nicht im Browser geöffnet werden.";
+            UpdateOpenFailed = true;
         }
     }
 
@@ -300,7 +303,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
             IsUpdateAvailable = true;
             LatestUpdateVersion = result.LatestVersion;
             UpdateReleaseUrl = result.ReleaseUrl;
-            UpdateNoticeDetail = null;
+            UpdateOpenFailed = false;
             OnPropertyChanged(nameof(UpdateAvailableMessage));
             OnPropertyChanged(nameof(UpdateBannerMessage));
         }

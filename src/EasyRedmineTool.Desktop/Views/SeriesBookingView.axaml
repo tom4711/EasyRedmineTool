@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:EasyRedmineTool.Core.ViewModels"
+    xmlns:loc="using:EasyRedmineTool.Core.Localization"
     xmlns:tickets="using:EasyRedmineTool.Core.Models.Tickets"
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     x:Class="EasyRedmineTool.Desktop.Views.SeriesBookingView"
@@ -87,8 +88,8 @@
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="32,28,32,24" Spacing="18">
       <StackPanel Spacing="4">
-        <TextBlock Classes="page-title" Text="Serienbuchung" />
-        <TextBlock Classes="page-subtitle" Text="Rückwirkend mehrere Tage auf ein Ticket buchen. Links einstellen, rechts siehst du, was gebucht wird." />
+        <TextBlock Classes="page-title" Text="{Binding [shell.nav.seriesBooking], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+        <TextBlock Classes="page-subtitle" Text="{Binding [series.subtitle], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
         <Border Classes="notice" Margin="0,8,0,0" IsVisible="{Binding HasWarningMessage}">
           <TextBlock Text="{Binding WarningMessage}" />
         </Border>
@@ -101,16 +102,16 @@
           <StackPanel Spacing="18">
             <StackPanel Spacing="6">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0" Classes="form-label" Text="Ticket" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="0" Classes="form-label" Text="{Binding [series.ticket], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
                 <Border Grid.Column="1" Classes="filter-segment-group" Padding="2">
                   <StackPanel Orientation="Horizontal" Spacing="2">
                     <Button Classes="filter-segment" MinHeight="26" Padding="10,3"
                             Classes.active="{Binding ShowFavoritesOnly}"
-                            Content="Favoriten"
+                            Content="{Binding [booking.favorites], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                             Command="{Binding ShowFavoritesOnlyViewCommand}" />
                     <Button Classes="filter-segment" MinHeight="26" Padding="10,3"
                             Classes.active="{Binding !ShowFavoritesOnly}"
-                            Content="Alle"
+                            Content="{Binding [booking.all], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
                             Command="{Binding ShowAllTicketsViewCommand}" />
                   </StackPanel>
                 </Border>
@@ -124,7 +125,7 @@
               <ComboBox ItemsSource="{Binding Tickets}"
                         SelectedItem="{Binding SelectedTicket}"
                         HorizontalAlignment="Stretch"
-                        PlaceholderText="Ticket wählen …">
+                        PlaceholderText="{Binding [series.ticketPlaceholder], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate DataType="tickets:IssueDto">
                     <TextBlock TextTrimming="CharacterEllipsis">
@@ -142,54 +143,60 @@
             </StackPanel>
 
             <StackPanel Spacing="8">
-              <TextBlock Classes="form-label" Text="Zeitraum" />
+              <TextBlock Classes="form-label" Text="{Binding [series.period], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <WrapPanel Orientation="Horizontal">
-                <Button Classes="chip pill" Margin="0,0,6,6" Command="{Binding ApplyLastWeekPresetCommand}" Content="Letzte Woche" />
-                <Button Classes="chip pill" Margin="0,0,6,6" Command="{Binding ApplyLast2WeeksPresetCommand}" Content="Letzte 2 Wochen" />
-                <Button Classes="chip pill" Margin="0,0,6,6" Command="{Binding ApplyLast3WeeksPresetCommand}" Content="Letzte 3 Wochen" />
+                <Button Classes="chip pill" Margin="0,0,6,6" Command="{Binding ApplyLastWeekPresetCommand}" Content="{Binding [series.preset.lastWeek], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <Button Classes="chip pill" Margin="0,0,6,6" Command="{Binding ApplyLast2WeeksPresetCommand}" Content="{Binding [series.preset.last2Weeks], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <Button Classes="chip pill" Margin="0,0,6,6" Command="{Binding ApplyLast3WeeksPresetCommand}" Content="{Binding [series.preset.last3Weeks], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               </WrapPanel>
               <Grid ColumnDefinitions="*,10,*">
                 <StackPanel Grid.Column="0" Spacing="4">
-                  <TextBlock Classes="caption" Text="Von" />
-                  <DatePicker SelectedDate="{Binding FromDate}" />
+                  <TextBlock Classes="caption" Text="{Binding [series.from], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                  <DatePicker SelectedDate="{Binding FromDate}"
+                              DayFormat="{Binding DatePickerDayFormat}"
+                              MonthFormat="{Binding DatePickerMonthFormat}"
+                              YearFormat="{Binding DatePickerYearFormat}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="4">
-                  <TextBlock Classes="caption" Text="Bis" />
-                  <DatePicker SelectedDate="{Binding ToDate}" />
+                  <TextBlock Classes="caption" Text="{Binding [series.to], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                  <DatePicker SelectedDate="{Binding ToDate}"
+                              DayFormat="{Binding DatePickerDayFormat}"
+                              MonthFormat="{Binding DatePickerMonthFormat}"
+                              YearFormat="{Binding DatePickerYearFormat}" />
                 </StackPanel>
               </Grid>
             </StackPanel>
 
             <StackPanel Spacing="8">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0" Classes="form-label" Text="Wochentage" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="0" Classes="form-label" Text="{Binding [series.weekdays], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                  <Button Classes="ghost compact" Command="{Binding SelectWeekdaysOnlyCommand}" Content="Mo–Fr" />
-                  <Button Classes="ghost compact" Command="{Binding SelectAllWeekdaysCommand}" Content="Alle" />
+                  <Button Classes="ghost compact" Command="{Binding SelectWeekdaysOnlyCommand}" Content="{Binding [series.weekdaysOnly], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                  <Button Classes="ghost compact" Command="{Binding SelectAllWeekdaysCommand}" Content="{Binding [booking.all], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                 </StackPanel>
               </Grid>
               <UniformGrid Columns="7" ColumnSpacing="4">
-                <ToggleButton Classes="chip weekday" Content="Mo" IsChecked="{Binding IncludeMonday}" />
-                <ToggleButton Classes="chip weekday" Content="Di" IsChecked="{Binding IncludeTuesday}" />
-                <ToggleButton Classes="chip weekday" Content="Mi" IsChecked="{Binding IncludeWednesday}" />
-                <ToggleButton Classes="chip weekday" Content="Do" IsChecked="{Binding IncludeThursday}" />
-                <ToggleButton Classes="chip weekday" Content="Fr" IsChecked="{Binding IncludeFriday}" />
-                <ToggleButton Classes="chip weekday" Content="Sa" IsChecked="{Binding IncludeSaturday}" />
-                <ToggleButton Classes="chip weekday" Content="So" IsChecked="{Binding IncludeSunday}" />
+                <ToggleButton Classes="chip weekday" Content="{Binding [series.weekday.mon], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" IsChecked="{Binding IncludeMonday}" />
+                <ToggleButton Classes="chip weekday" Content="{Binding [series.weekday.tue], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" IsChecked="{Binding IncludeTuesday}" />
+                <ToggleButton Classes="chip weekday" Content="{Binding [series.weekday.wed], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" IsChecked="{Binding IncludeWednesday}" />
+                <ToggleButton Classes="chip weekday" Content="{Binding [series.weekday.thu], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" IsChecked="{Binding IncludeThursday}" />
+                <ToggleButton Classes="chip weekday" Content="{Binding [series.weekday.fri], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" IsChecked="{Binding IncludeFriday}" />
+                <ToggleButton Classes="chip weekday" Content="{Binding [series.weekday.sat], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" IsChecked="{Binding IncludeSaturday}" />
+                <ToggleButton Classes="chip weekday" Content="{Binding [series.weekday.sun], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" IsChecked="{Binding IncludeSunday}" />
               </UniformGrid>
             </StackPanel>
 
             <Grid ColumnDefinitions="100,10,*">
               <StackPanel Grid.Column="0" Spacing="6">
-                <TextBlock Classes="form-label" Text="Std./Tag" />
-                <TextBox Text="{Binding Hours}" PlaceholderText="z. B. 2" />
+                <TextBlock Classes="form-label" Text="{Binding [series.hoursPerDay], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <TextBox Text="{Binding Hours}" PlaceholderText="{Binding HoursExamplePlaceholder}" />
               </StackPanel>
               <StackPanel Grid.Column="2" Spacing="6">
-                <TextBlock Classes="form-label" Text="Aktivität" />
+                <TextBlock Classes="form-label" Text="{Binding [booking.activity], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                 <ComboBox ItemsSource="{Binding Activities}"
                           SelectedItem="{Binding SelectedActivity}"
                           HorizontalAlignment="Stretch"
-                          PlaceholderText="Aktivität wählen …">
+                          PlaceholderText="{Binding [series.activityPlaceholder], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}">
                   <ComboBox.ItemTemplate>
                     <DataTemplate>
                       <TextBlock Text="{Binding Name}" />
@@ -200,17 +207,17 @@
             </Grid>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="form-label" Text="Kommentar" />
+              <TextBlock Classes="form-label" Text="{Binding [booking.comment], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <TextBox Text="{Binding Comments}"
                        AcceptsReturn="True"
                        TextWrapping="Wrap"
                        MinHeight="56"
                        VerticalContentAlignment="Top"
-                       PlaceholderText="Optional, gilt für alle Einträge" />
+                       PlaceholderText="{Binding [series.commentPlaceholder], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
             </StackPanel>
 
             <StackPanel Spacing="8" IsVisible="{Binding HasCustomFields}">
-              <TextBlock Classes="form-label" Text="Zusatzfelder" />
+              <TextBlock Classes="form-label" Text="{Binding [booking.customFields], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               <ItemsControl ItemsSource="{Binding CustomFields}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:TimeEntryCustomFieldRowViewModel">
@@ -225,12 +232,12 @@
                                 ItemsSource="{Binding PossibleValues}"
                                 SelectedItem="{Binding SelectedValue}"
                                 HorizontalAlignment="Stretch"
-                                PlaceholderText="Bitte wählen …" />
+                                PlaceholderText="{Binding [booking.pleaseChoose], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                       <TextBox Grid.Column="1"
                                IsVisible="{Binding !HasPossibleValues}"
                                Text="{Binding Value}"
                                HorizontalAlignment="Stretch"
-                               PlaceholderText="Wert eingeben …" />
+                               PlaceholderText="{Binding [booking.enterValue], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -239,8 +246,12 @@
 
             <Button Classes="primary stretch"
                     IsEnabled="{Binding !IsLoadingPreview}"
-                    Command="{Binding RefreshPreviewCommand}"
-                    Content="{materialIcons:MaterialIconTextExt Kind=CalendarSearch, Text=Vorschau aktualisieren}" />
+                    Command="{Binding RefreshPreviewCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <materialIcons:MaterialIcon Kind="CalendarSearch" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding [series.refreshPreview], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+              </StackPanel>
+            </Button>
           </StackPanel>
         </Border>
 
@@ -249,19 +260,19 @@
           <StackPanel>
             <Border Classes="card-header">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Classes="card-title" Text="Vorschau" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="0" Classes="card-title" Text="{Binding [series.preview], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Rectangle Classes="legend" Fill="{DynamicResource AppNavActiveForegroundBrush}" />
-                    <TextBlock Classes="caption" Text="wird gebucht" />
+                    <TextBlock Classes="caption" Text="{Binding [series.legend.planned], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Rectangle Classes="legend" Fill="{DynamicResource AppWarningSoftBorderBrush}" />
-                    <TextBlock Classes="caption" Text="schon gebucht" />
+                    <TextBlock Classes="caption" Text="{Binding [series.legend.booked], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Rectangle Classes="legend" Fill="{DynamicResource AppSegmentBackgroundBrush}" Stroke="{DynamicResource AppInputBorderBrush}" StrokeThickness="1" />
-                    <TextBlock Classes="caption" Text="ausgelassen" />
+                    <TextBlock Classes="caption" Text="{Binding [series.legend.skipped], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                   </StackPanel>
                 </StackPanel>
               </Grid>
@@ -271,17 +282,17 @@
                        Margin="20,18"
                        TextWrapping="Wrap"
                        IsVisible="{Binding !HasPreview}"
-                       Text="Ticket, Zeitraum und Stunden wählen und dann „Vorschau aktualisieren“ klicken. Bereits gebuchte Tage werden automatisch erkannt." />
+                       Text="{Binding [series.previewHint], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
 
             <StackPanel IsVisible="{Binding HasPreview}" IsEnabled="{Binding !ShowBookingConfirmation}" Margin="17,14,17,14" Spacing="4">
               <UniformGrid Columns="7">
-                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Mo" />
-                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Di" />
-                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Mi" />
-                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Do" />
-                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Fr" />
-                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Sa" />
-                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="So" />
+                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding [series.weekday.mon], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding [series.weekday.tue], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding [series.weekday.wed], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding [series.weekday.thu], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding [series.weekday.fri], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding [series.weekday.sat], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <TextBlock Classes="caption" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding [series.weekday.sun], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               </UniformGrid>
               <ItemsControl ItemsSource="{Binding PreviewCalendarCells}">
                 <ItemsControl.ItemsPanel>
@@ -308,10 +319,10 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <WrapPanel Orientation="Horizontal" Margin="3,6,0,0">
-                <TextBlock Classes="caption" Text="Tage anklicken zum Auslassen oder Wiederaufnehmen." VerticalAlignment="Center" Margin="0,0,8,0" />
-                <Button Classes="ghost compact" Command="{Binding SelectAllPreviewRowsCommand}" Content="Alle" />
-                <Button Classes="ghost compact" Command="{Binding DeselectAllPreviewRowsCommand}" Content="Keine" />
-                <Button Classes="ghost compact" Command="{Binding DeselectConflictRowsCommand}" Content="Konflikte abwählen" />
+                <TextBlock Classes="caption" Text="{Binding [series.calendarHint], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button Classes="ghost compact" Command="{Binding SelectAllPreviewRowsCommand}" Content="{Binding [booking.all], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <Button Classes="ghost compact" Command="{Binding DeselectAllPreviewRowsCommand}" Content="{Binding [series.selectNone], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
+                <Button Classes="ghost compact" Command="{Binding DeselectConflictRowsCommand}" Content="{Binding [series.deselectConflicts], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
               </WrapPanel>
             </StackPanel>
 
@@ -333,7 +344,7 @@
                 </Grid>
 
                 <StackPanel Spacing="10" IsVisible="{Binding ShowBookingConfirmation}">
-                  <TextBlock Text="Buchung bestätigen" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding [series.confirmTitle], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" FontWeight="SemiBold" />
                   <TextBlock Text="{Binding BookingConfirmationText}" TextWrapping="Wrap" />
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Classes="primary"
@@ -342,7 +353,7 @@
                             Content="{Binding BookingConfirmationActionLabel}" />
                     <Button Classes="secondary"
                             Command="{Binding CancelBookSeriesConfirmationCommand}"
-                            Content="Abbrechen" />
+                            Content="{Binding [booking.cancel], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
                   </StackPanel>
                 </StackPanel>
               </StackPanel>

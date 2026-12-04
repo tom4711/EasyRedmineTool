@@ -2,10 +2,13 @@ namespace EasyRedmineTool.Tests;
 
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
 using EasyRedmineTool.Core.ViewModels;
+
+using System.Globalization;
 
 public class SeriesBookingViewModelTests
 {
@@ -106,7 +109,7 @@ public class SeriesBookingViewModelTests
         viewModel.RequestBookSeriesCommand.Execute(null);
         Assert.True(viewModel.ShowBookingConfirmation);
         Assert.Equal("1 Eintrag buchen", viewModel.BookingConfirmationActionLabel);
-        Assert.Contains("1 Einträge × 2 h = 2 h", viewModel.BookingConfirmationText, StringComparison.Ordinal);
+        Assert.Contains("1 Eintrag × 2 h = 2 h", viewModel.BookingConfirmationText, StringComparison.Ordinal);
         Assert.Contains("Ticket #42: Task", viewModel.BookingConfirmationText, StringComparison.Ordinal);
         await viewModel.ConfirmBookSeriesCommand.ExecuteAsync(null);
 
@@ -114,7 +117,7 @@ public class SeriesBookingViewModelTests
         Assert.Equal(42, context.TimeEntryService.CreatedRequests[0].IssueId);
         Assert.Equal(2, context.TimeEntryService.CreatedRequests[0].Hours);
         Assert.Equal(RedmineDates.FormatSpentOn(monday), context.TimeEntryService.CreatedRequests[0].SpentOn);
-        Assert.Contains("1 Zeiteinträge wurden erstellt", viewModel.StatusMessage, StringComparison.Ordinal);
+        Assert.Contains("1 Zeiteintrag wurde erstellt", viewModel.StatusMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -310,7 +313,7 @@ public class SeriesBookingViewModelTests
 
         Assert.Null(error);
         Assert.Single(context.TimeEntryService.CreatedRequests);
-        Assert.Contains("1 Zeiteinträge wurden erstellt", viewModel.StatusMessage, StringComparison.Ordinal);
+        Assert.Contains("1 Zeiteintrag wurde erstellt", viewModel.StatusMessage, StringComparison.Ordinal);
         Assert.True(Assert.Single(viewModel.PreviewRows).HasConflict);
         Assert.False(viewModel.CanBook);
         Assert.Equal(2, context.TimeEntryService.PreviewReads);
@@ -532,6 +535,157 @@ public class SeriesBookingViewModelTests
         Assert.True(viewModel.CanBook);
         Assert.Equal("New draft", viewModel.Comments);
         Assert.Single(context.TimeEntryService.CreatedRequests);
+    }
+
+    [Fact]
+    public async Task Series_copy_and_formats_follow_the_active_language_without_touching_the_edit_field()
+    {
+        using var context = TestContext.Create();
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("de");
+            using var viewModel = CreateReadyViewModel(context, days: 2);
+            viewModel.Hours = "2.5";
+            context.TimeEntryService.Entries =
+            [
+                new TimeEntryDto { Issue_Id = 42, Spent_On = RedmineDates.FormatSpentOn(new DateTime(2026, 10, 27)), Hours = 1 }
+            ];
+            await viewModel.RefreshPreviewCommand.ExecuteAsync(null);
+            var planned = viewModel.PreviewCalendarCells.Single(cell => cell.Date == new DateTime(2026, 10, 26));
+            var booked = viewModel.PreviewCalendarCells.Single(cell => cell.Date == new DateTime(2026, 10, 27));
+            var row = viewModel.PreviewRows[1];
+            var cellRefreshed = false;
+            planned.PropertyChanged += (_, args) => cellRefreshed |= string.IsNullOrEmpty(args.PropertyName);
+            viewModel.RequestBookSeriesCommand.Execute(null);
+
+            Assert.Equal("1 Favorit", viewModel.TicketListScopeSummary);
+            Assert.Equal("Vorschau: 2 Tage, 1 Konflikt(e).", viewModel.StatusMessage);
+            Assert.Equal("1 Eintrag · 2,5 h", viewModel.PreviewTotalLabel);
+            Assert.Equal("1 Eintrag, 2,5 h gesamt (1 Konflikt(e))", viewModel.PreviewSummary);
+            Assert.Equal("1 Tag wird übersprungen, weil dort schon auf das Ticket gebucht ist.", viewModel.PreviewConflictLabel);
+            Assert.Equal("1 Eintrag buchen …", viewModel.BookSeriesActionLabel);
+            Assert.Equal("1 Eintrag × 2,5 h = 2,5 h\nZeitraum: 26.10.2026 – 26.10.2026\nTicket #42: Task\nKeine Konflikttage ausgewählt.", viewModel.BookingConfirmationText);
+            Assert.Equal("z. B. 2", viewModel.HoursExamplePlaceholder);
+            Assert.Equal("26.10.", planned.DayLabel);
+            Assert.Equal("+ 2,5 h", planned.StateText);
+            Assert.Equal("gebucht", booked.StateText);
+            Assert.Equal("27.10.2026: an diesem Tag ist schon auf das Ticket gebucht. Klicken, um trotzdem zu buchen.", booked.ToolTip);
+            Assert.Equal("Dienstag", row.DayOfWeekLabel);
+            Assert.Equal("27.10.2026", row.DateLabel);
+            Assert.Equal("Bereits gebucht", row.StatusLabel);
+
+            UiLanguages.Use("en");
+
+            Assert.True(cellRefreshed);
+            Assert.Equal("1 favourite", viewModel.TicketListScopeSummary);
+            Assert.Equal("Preview: 2 days, 1 conflict(s).", viewModel.StatusMessage);
+            Assert.Equal("1 entry · 2.5 h", viewModel.PreviewTotalLabel);
+            Assert.Equal("1 entry, 2.5 h total (1 conflict(s))", viewModel.PreviewSummary);
+            Assert.Equal("1 day will be skipped because it is already booked on the ticket.", viewModel.PreviewConflictLabel);
+            Assert.Equal("Book 1 entry …", viewModel.BookSeriesActionLabel);
+            Assert.Equal("Book 1 entry", viewModel.BookingConfirmationActionLabel);
+            Assert.Equal("1 entry × 2.5 h = 2.5 h\nPeriod: 26 Oct 2026 – 26 Oct 2026\nTicket #42: Task\nNo conflict days selected.", viewModel.BookingConfirmationText);
+            Assert.Equal("e.g. 2", viewModel.HoursExamplePlaceholder);
+            Assert.Equal("26 Oct", planned.DayLabel);
+            Assert.Equal("+ 2.5 h", planned.StateText);
+            Assert.Equal("booked", booked.StateText);
+            Assert.Equal("27 Oct 2026: this day is already booked on the ticket. Click to book anyway.", booked.ToolTip);
+            Assert.Equal("Tuesday", row.DayOfWeekLabel);
+            Assert.Equal("27 Oct 2026", row.DateLabel);
+            Assert.Equal("Already booked", row.StatusLabel);
+            Assert.Equal("2.5", viewModel.Hours); // an open numeric edit field is not rewritten
+
+            UiLanguages.Use("de");
+
+            Assert.Equal("Vorschau: 2 Tage, 1 Konflikt(e).", viewModel.StatusMessage);
+            Assert.Equal("2.5", viewModel.Hours);
+
+            row.IsSelected = true;
+            viewModel.RequestBookSeriesCommand.Execute(null);
+            Assert.StartsWith("2 Einträge × 2,5 h = 5 h\n", viewModel.BookingConfirmationText, StringComparison.Ordinal);
+            UiLanguages.Use("en");
+            Assert.StartsWith("2 entries × 2.5 h = 5 h\n", viewModel.BookingConfirmationText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
+    public async Task Booking_result_and_warnings_are_rendered_in_the_active_language()
+    {
+        using var context = TestContext.Create();
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("de");
+            using var viewModel = CreateReadyViewModel(context);
+            viewModel.CustomFields.Add(new TimeEntryCustomFieldRowViewModel(7, "Team", true, false, [], "Core"));
+            await viewModel.RefreshPreviewCommand.ExecuteAsync(null);
+            context.SettingsService.FailUpdate = true;
+            viewModel.RequestBookSeriesCommand.Execute(null);
+            await viewModel.ConfirmBookSeriesCommand.ExecuteAsync(null);
+
+            Assert.Equal("1 Zeiteintrag wurde erstellt.", viewModel.StatusMessage);
+            Assert.Equal("Buchung erfolgreich; lokale Vorgaben konnten nicht gespeichert werden: Disk unavailable", viewModel.WarningMessage);
+
+            UiLanguages.Use("en");
+
+            Assert.Equal("1 time entry was created.", viewModel.StatusMessage);
+            Assert.Equal("Booking succeeded, but local defaults could not be saved: Disk unavailable", viewModel.WarningMessage);
+            Assert.True(viewModel.HasWarningMessage);
+
+            context.TimeEntryService.Entries = [];
+            context.SettingsService.FailUpdate = false;
+            using var multi = CreateReadyViewModel(context, days: 2);
+            await multi.RefreshPreviewCommand.ExecuteAsync(null);
+            multi.RequestBookSeriesCommand.Execute(null);
+            await multi.ConfirmBookSeriesCommand.ExecuteAsync(null);
+
+            Assert.Equal("2 time entries were created.", multi.StatusMessage);
+            UiLanguages.Use("de");
+            Assert.Equal("2 Zeiteinträge wurden erstellt.", multi.StatusMessage);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
+    public async Task Required_custom_field_message_follows_the_active_language()
+    {
+        using var context = TestContext.Create();
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("en");
+            using var viewModel = CreateReadyViewModel(context);
+            viewModel.CustomFields.Add(new TimeEntryCustomFieldRowViewModel(7, "Team", true, false, [], string.Empty));
+
+            await viewModel.RefreshPreviewCommand.ExecuteAsync(null);
+
+            Assert.Equal("Please fill in “Team”.", viewModel.StatusMessage);
+
+            UiLanguages.Use("de");
+
+            Assert.Equal("Bitte „Team“ ausfüllen.", viewModel.StatusMessage);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
     }
 
     private static SeriesBookingViewModel CreateReadyViewModel(TestContext context, int days = 1)

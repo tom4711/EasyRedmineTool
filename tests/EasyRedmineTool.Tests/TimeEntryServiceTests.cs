@@ -1,6 +1,8 @@
 namespace EasyRedmineTool.Tests;
 
+using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services;
@@ -8,6 +10,7 @@ using EasyRedmineTool.Core.Services.Interfaces;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using System.Globalization;
 using System.Net;
 
 public class TimeEntryServiceTests
@@ -36,6 +39,81 @@ public class TimeEntryServiceTests
 
         Assert.True(result.Success);
         Assert.Equal(1, ticketService.InvalidateCount);
+    }
+
+    [Fact]
+    public async Task Create_result_follows_the_active_language()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        var apiClient = new FakeApiClient
+        {
+            CreateResponse = new HttpResponseMessage(HttpStatusCode.Created)
+        };
+        var service = new TimeEntryService(apiClient, new RecordingTicketService(), NullLogger<TimeEntryService>.Instance);
+        try
+        {
+            UiLanguages.Use("de");
+            var result = await service.CreateTimeEntryAsync(
+                "https://redmine.example/",
+                "secret",
+                new TimeEntryCreateRequest { IssueId = 42, Hours = 1, SpentOn = "2026-06-07", ActivityId = 9 });
+
+            Assert.Equal("Zeiteintrag wurde erstellt.", result.Message);
+
+            UiLanguages.Use("en");
+            Assert.Equal("Time entry was created.", result.Message);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
+    public async Task Demo_validation_failure_follows_the_active_language()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        var service = new TimeEntryService(
+            new DemoRedmineApiClient(new DateTime(2026, 12, 2)),
+            new RecordingTicketService(),
+            NullLogger<TimeEntryService>.Instance);
+        try
+        {
+            UiLanguages.Use("de");
+            var result = await service.CreateTimeEntryAsync(
+                DemoMode.BaseUrl,
+                DemoMode.ApiKey,
+                new TimeEntryCreateRequest
+                {
+                    IssueId = 999999,
+                    Hours = 0,
+                    SpentOn = "2026-12-02",
+                    ActivityId = 9
+                });
+
+            Assert.False(result.Success);
+            Assert.Contains("Ticket ist ungültig", result.Message, StringComparison.Ordinal);
+            Assert.Contains("Stunden ist ungültig", result.Message, StringComparison.Ordinal);
+
+            UiLanguages.Use("en");
+            Assert.Contains("Ticket is invalid", result.Message, StringComparison.Ordinal);
+            Assert.Contains("Hours are invalid", result.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("ist ungültig", result.Message, StringComparison.Ordinal);
+
+            UiLanguages.Use("de");
+            Assert.Contains("Ticket ist ungültig", result.Message, StringComparison.Ordinal);
+            Assert.Contains("Stunden ist ungültig", result.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
     }
 
     [Fact]

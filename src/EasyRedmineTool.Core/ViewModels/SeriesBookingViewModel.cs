@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using EasyRedmineTool.Core;
 using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
@@ -33,6 +34,12 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
     private double _confirmedHours;
     private string _confirmedComments = string.Empty;
     private IReadOnlyList<TimeEntryCustomFieldValue> _confirmedCustomFields = [];
+    private LocalizedMessage _status;
+    private readonly List<LocalizedMessage> _warnings = [];
+    private int? _scopeTotal;
+    private int _scopeFiltered;
+    private bool _scopeHasSearch;
+    private BookingConfirmation? _confirmation;
 
     [ObservableProperty]
     private IssueDto? selectedTicket;
@@ -42,9 +49,6 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private bool showFavoritesOnly = true;
-
-    [ObservableProperty]
-    private string ticketListScopeSummary = string.Empty;
 
     [ObservableProperty]
     private DateTimeOffset? fromDate = DateTime.Today.AddDays(-20);
@@ -94,17 +98,54 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
     private bool hasPreview;
 
     [ObservableProperty]
-    private string statusMessage = string.Empty;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWarningMessage))]
-    private string warningMessage = string.Empty;
-
-    [ObservableProperty]
     private bool showBookingConfirmation;
 
-    [ObservableProperty]
-    private string bookingConfirmationText = string.Empty;
+    /// <summary>Status line, kept as state so it is rendered in the active language each time it is read.</summary>
+    public string StatusMessage
+    {
+        get => _status.Render();
+        set => SetStatus(LocalizedMessage.Literal(value));
+    }
+
+    public string WarningMessage
+    {
+        get => string.Join(" ", _warnings.Select(warning => warning.Render()));
+        set
+        {
+            _warnings.Clear();
+            if (!string.IsNullOrEmpty(value))
+            {
+                _warnings.Add(LocalizedMessage.Literal(value));
+            }
+
+            NotifyWarningChanged();
+        }
+    }
+
+    public string BookingConfirmationText => _confirmation?.Render() ?? string.Empty;
+
+    public string TicketListScopeSummary
+    {
+        get
+        {
+            if (_scopeTotal is not { } total)
+            {
+                return string.Empty;
+            }
+
+            return total switch
+            {
+                0 => UiText.Instance[ShowFavoritesOnly ? TextKeys.BookingScopeNoFavorites : TextKeys.TicketsScopeNone],
+                _ when _scopeHasSearch && _scopeFiltered != total => UiText.Instance.Get(
+                    ShowFavoritesOnly ? TextKeys.BookingScopeFavoritesFiltered : TextKeys.TicketsScopeFiltered, _scopeFiltered, total),
+                1 => UiText.Instance[ShowFavoritesOnly ? TextKeys.BookingScopeFavoritesOne : TextKeys.TicketsScopeOne],
+                _ => UiText.Instance.Get(ShowFavoritesOnly ? TextKeys.BookingScopeFavoritesMany : TextKeys.TicketsScopeMany, total)
+            };
+        }
+    }
+
+    /// <summary>Example text for the hours box, e.g. "z. B. 2" or "e.g. 2". The typed value is never rewritten.</summary>
+    public string HoursExamplePlaceholder => UiText.Instance.Get(TextKeys.BookingHoursExample, UiFormats.HoursInput(2));
 
     public SeriesBookingViewModel(IAppSettingsService appSettingsService, ITimeEntryService timeEntryService)
     {
@@ -133,8 +174,10 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         get
         {
             var selected = PreviewRows.Where(row => row.IsSelected).ToList();
-            var count = selected.Count == 1 ? "1 Eintrag" : $"{selected.Count} Einträge";
-            return $"{count} · {WorkTargets.FormatHours(selected.Sum(row => row.Hours))}";
+            var hours = UiFormats.Hours(selected.Sum(row => row.Hours));
+            return selected.Count == 1
+                ? UiText.Instance.Get(TextKeys.SeriesTotalOne, hours)
+                : UiText.Instance.Get(TextKeys.SeriesTotalMany, selected.Count, hours);
         }
     }
 
@@ -148,22 +191,24 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
             if (skipped > 0)
             {
                 parts.Add(skipped == 1
-                    ? "1 Tag wird übersprungen, weil dort schon auf das Ticket gebucht ist."
-                    : $"{skipped} Tage werden übersprungen, weil dort schon auf das Ticket gebucht ist.");
+                    ? UiText.Instance[TextKeys.SeriesConflictSkippedOne]
+                    : UiText.Instance.Get(TextKeys.SeriesConflictSkippedMany, skipped));
             }
 
             if (doubled > 0)
             {
                 parts.Add(doubled == 1
-                    ? "1 Tag wird zusätzlich zur bestehenden Buchung gebucht."
-                    : $"{doubled} Tage werden zusätzlich zu bestehenden Buchungen gebucht.");
+                    ? UiText.Instance[TextKeys.SeriesConflictDoubledOne]
+                    : UiText.Instance.Get(TextKeys.SeriesConflictDoubledMany, doubled));
             }
 
-            return parts.Count == 0 ? "Keine Konflikte gefunden." : string.Join(" ", parts);
+            return parts.Count == 0 ? UiText.Instance[TextKeys.SeriesConflictNone] : string.Join(" ", parts);
         }
     }
 
-    public string BookSeriesActionLabel => SelectedPreviewCount == 1 ? "1 Eintrag buchen …" : $"{SelectedPreviewCount} Einträge buchen …";
+    public string BookSeriesActionLabel => SelectedPreviewCount == 1
+        ? UiText.Instance[TextKeys.SeriesBookOne]
+        : UiText.Instance.Get(TextKeys.SeriesBookMany, SelectedPreviewCount);
 
     private void RebuildPreviewCalendar()
     {
@@ -190,13 +235,18 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         }
     }
 
+    public string DatePickerDayFormat => UiLanguages.Current.DatePickerDayFormat;
+
+    public string DatePickerMonthFormat => UiLanguages.Current.DatePickerMonthFormat;
+
+    public string DatePickerYearFormat => UiLanguages.Current.DatePickerYearFormat;
+
     public bool HasCustomFields => CustomFields.Count > 0;
 
     public bool HasWarningMessage => !string.IsNullOrWhiteSpace(WarningMessage);
 
-    public string TicketSearchPlaceholder => ShowFavoritesOnly
-        ? "In Favoriten suchen (Nr., Betreff, Projekt) …"
-        : "In allen Tickets suchen (Nr., Betreff, Projekt) …";
+    public string TicketSearchPlaceholder =>
+        UiText.Instance[ShowFavoritesOnly ? TextKeys.BookingSearchFavorites : TextKeys.BookingSearchTickets];
 
     public string PreviewSummary
     {
@@ -205,15 +255,17 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
             var selected = PreviewRows.Where(row => row.IsSelected).ToList();
             if (selected.Count == 0)
             {
-                return "Keine Tage ausgewählt.";
+                return UiText.Instance[TextKeys.SeriesSummaryNone];
             }
 
-            var totalHours = selected.Sum(row => row.Hours);
+            var totalHours = UiFormats.Hours(selected.Sum(row => row.Hours));
             var conflictCount = PreviewRows.Count(row => row.HasConflict);
-            var summary = $"{selected.Count} Einträge, {totalHours.ToString("0.##", CultureInfo.InvariantCulture)} Stunden gesamt";
+            var summary = selected.Count == 1
+                ? UiText.Instance.Get(TextKeys.SeriesSummaryOne, totalHours)
+                : UiText.Instance.Get(TextKeys.SeriesSummaryMany, selected.Count, totalHours);
             if (conflictCount > 0)
             {
-                summary += $" ({conflictCount} Konflikt(e))";
+                summary += UiText.Instance.Get(TextKeys.SeriesSummaryConflicts, conflictCount);
             }
 
             return summary;
@@ -223,8 +275,8 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
     public bool CanBook => HasPreview && PreviewRows.Any(row => row.IsSelected) && !IsLoadingPreview && !IsBooking;
 
     public string BookingConfirmationActionLabel => _confirmedDates.Count == 1
-        ? "1 Eintrag buchen"
-        : $"{_confirmedDates.Count} Einträge buchen";
+        ? UiText.Instance[TextKeys.SeriesConfirmOne]
+        : UiText.Instance.Get(TextKeys.SeriesConfirmMany, _confirmedDates.Count);
 
     public void PrepareView()
     {
@@ -234,7 +286,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         }
 
         ReloadTickets();
-        StatusMessage = string.Empty;
+        SetStatus(LocalizedMessage.None);
 
         if (SelectedTicket is not null)
         {
@@ -261,13 +313,13 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         _confirmedComments = string.Empty;
         _confirmedHours = 0;
         _confirmedConnectionIdentity = string.Empty;
-        BookingConfirmationText = string.Empty;
+        SetConfirmation(null);
         Comments = string.Empty;
         TicketFilterText = string.Empty;
         CancelTicketFilterLoad();
-        TicketListScopeSummary = string.Empty;
-        StatusMessage = string.Empty;
-        WarningMessage = string.Empty;
+        SetScopeSummary(null, 0, false);
+        SetStatus(LocalizedMessage.None);
+        ClearWarnings();
         OnPropertyChanged(nameof(HasCustomFields));
     }
 
@@ -393,7 +445,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         ToDate = DateTime.Today;
         FromDate = DateTime.Today.AddDays(-days);
         SelectWeekdaysOnly();
-        StatusMessage = $"Zeitraum: letzte {days} Tage. Vorschau aktualisieren.";
+        SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusPreset, days));
     }
 
     [RelayCommand]
@@ -415,52 +467,52 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
 
         if (SelectedTicket is null)
         {
-            StatusMessage = "Bitte ein Ticket auswählen.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusNoTicket));
             return false;
         }
 
         if (!FromDate.HasValue || !ToDate.HasValue)
         {
-            StatusMessage = "Bitte Von- und Bis-Datum auswählen.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusNoDates));
             return false;
         }
 
         if (ToDate.Value.Date < FromDate.Value.Date)
         {
-            StatusMessage = "Das Enddatum muss am oder nach dem Startdatum liegen.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusEndBeforeStart));
             return false;
         }
 
         if (!TimeEntryHours.TryParsePositive(Hours, out var parsedHours))
         {
-            StatusMessage = "Bitte gültige Stunden eingeben.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.BookingValidationHours));
             return false;
         }
 
         if (SelectedActivity is null)
         {
-            StatusMessage = "Bitte eine Aktivität auswählen.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.BookingValidationActivity));
             return false;
         }
 
         var settings = _appSettingsService.Load();
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
-            StatusMessage = "API-Key fehlt. Bitte zuerst Einstellungen speichern.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.BookingApiKeyMissing));
             return false;
         }
 
         var selectedWeekdays = GetSelectedWeekdays();
         if (selectedWeekdays.Count == 0)
         {
-            StatusMessage = "Bitte mindestens einen Wochentag auswählen.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusNoWeekday));
             return false;
         }
 
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            StatusMessage = customFieldError;
+            SetStatus(customFieldError.Value);
             return false;
         }
 
@@ -470,7 +522,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
             HasPreview = false;
             PreviewRows.Clear();
             NotifyPreviewChanged();
-            StatusMessage = "Im gewählten Zeitraum gibt es keine passenden Tage.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusNoMatchingDays));
             return false;
         }
 
@@ -481,7 +533,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         try
         {
             IsLoadingPreview = true;
-            StatusMessage = "Bestehende Einträge werden geprüft …";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusChecking));
             var previewVersion = _previewVersion;
             var ticketId = SelectedTicket.Id;
 
@@ -499,13 +551,13 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
 
             if (previewVersion != _previewVersion)
             {
-                StatusMessage = "Eingaben geändert. Bitte Vorschau erneut laden.";
+                SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusInputsChanged));
                 return false;
             }
 
             if (!loadResult.Success)
             {
-                StatusMessage = loadResult.Message;
+                SetStatus(loadResult.Localized);
                 return false;
             }
 
@@ -534,7 +586,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
             HasPreview = true;
             RebuildPreviewCalendar();
             NotifyPreviewChanged();
-            StatusMessage = $"Vorschau: {PreviewRows.Count} Tage, {PreviewRows.Count(row => row.HasConflict)} Konflikt(e).";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusPreview, PreviewRows.Count, PreviewRows.Count(row => row.HasConflict)));
             return true;
         }
         catch (OperationCanceledException) when (previewToken.IsCancellationRequested)
@@ -596,7 +648,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         var customFieldError = TimeEntryCustomFieldSupport.Validate(CustomFields);
         if (customFieldError is not null)
         {
-            StatusMessage = customFieldError;
+            SetStatus(customFieldError.Value);
             return;
         }
 
@@ -604,13 +656,13 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         var selectedCount = selectedRows.Count;
         if (selectedCount == 0)
         {
-            StatusMessage = "Keine Tage zum Buchen ausgewählt.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusNoDaysToBook));
             return;
         }
 
         if (!TimeEntryHours.TryParsePositive(Hours, out var parsedHours))
         {
-            StatusMessage = "Bitte gültige Stunden eingeben.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.BookingValidationHours));
             return;
         }
 
@@ -623,17 +675,14 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         _confirmedComments = Comments;
         _confirmedCustomFields = TimeEntryCustomFieldSupport.BuildValues(CustomFields).ToList();
         OnPropertyChanged(nameof(BookingConfirmationActionLabel));
-        var hoursPerEntry = parsedHours.ToString("G", CultureInfo.InvariantCulture);
-        var totalHours = (selectedCount * parsedHours).ToString("G", CultureInfo.InvariantCulture);
-        var selectedConflictCount = selectedRows.Count(row => row.HasConflict);
-        var conflictSummary = selectedConflictCount == 0
-            ? "Keine Konflikttage ausgewählt."
-            : $"{selectedConflictCount} Konflikttage bewusst ausgewählt.";
-        BookingConfirmationText =
-            $"{selectedCount} Einträge × {hoursPerEntry} h = {totalHours} h\n" +
-            $"Zeitraum: {selectedRows[0].DateLabel} – {selectedRows[^1].DateLabel}\n" +
-            $"Ticket #{SelectedTicket.Id}: {SelectedTicket.Subject}\n" +
-            conflictSummary;
+        SetConfirmation(new BookingConfirmation(
+            selectedCount,
+            parsedHours,
+            selectedRows[0].Date,
+            selectedRows[^1].Date,
+            SelectedTicket.Id,
+            SelectedTicket.Subject,
+            selectedRows.Count(row => row.HasConflict)));
         ShowBookingConfirmation = true;
     }
 
@@ -657,9 +706,8 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         if (selectedRows.Count == 0 || selectedRows.Count != _confirmedDates.Count)
         {
             ShowBookingConfirmation = false;
-            StatusMessage = selectedRows.Count == 0
-                ? "Keine Tage zum Buchen ausgewählt."
-                : "Die Vorschau hat sich geändert. Bitte erneut bestätigen.";
+            SetStatus(LocalizedMessage.FromKey(
+                selectedRows.Count == 0 ? TextKeys.SeriesStatusNoDaysToBook : TextKeys.SeriesStatusPreviewChanged));
             return;
         }
 
@@ -667,7 +715,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         if (string.IsNullOrWhiteSpace(settings.ApiKey))
         {
             ShowBookingConfirmation = false;
-            StatusMessage = "API-Key fehlt. Bitte zuerst Einstellungen speichern.";
+            SetStatus(LocalizedMessage.FromKey(TextKeys.BookingApiKeyMissing));
             return;
         }
 
@@ -675,7 +723,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         if (customFieldError is not null)
         {
             ShowBookingConfirmation = false;
-            StatusMessage = customFieldError;
+            SetStatus(customFieldError.Value);
             return;
         }
 
@@ -696,9 +744,9 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         ShowBookingConfirmation = false;
 
         var successCount = 0;
-        var failureMessages = new List<string>();
+        var failureMessages = new List<LocalizedMessage>();
         var bookedDates = new HashSet<DateTime>();
-        WarningMessage = string.Empty;
+        ClearWarnings();
 
         try
         {
@@ -712,7 +760,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
                 }
 
                 var row = selectedRows[index];
-                StatusMessage = $"Buche {index + 1} von {selectedRows.Count} ({row.DateLabel}) …";
+                SetStatus(LocalizedMessage.FromKey(TextKeys.SeriesStatusBooking, index + 1, selectedRows.Count, row.Date));
 
                 var result = await _timeEntryService.CreateTimeEntryAsync(
                     settings.BaseUrl,
@@ -740,7 +788,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
                 }
                 else
                 {
-                    failureMessages.Add($"{row.DateLabel}: {result.Message}");
+                    failureMessages.Add(LocalizedMessage.FromKey(TextKeys.SeriesStatusRowFailed, row.Date, result.Localized));
                 }
             }
         }
@@ -755,9 +803,11 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         }
 
         var bookingSummary = failureMessages.Count == 0
-            ? $"{successCount} Zeiteinträge wurden erstellt."
-            : $"{successCount} erstellt, {failureMessages.Count} fehlgeschlagen. {failureMessages[0]}";
-        StatusMessage = bookingSummary;
+            ? successCount == 1
+                ? LocalizedMessage.FromKey(TextKeys.SeriesStatusCreatedOne)
+                : LocalizedMessage.FromKey(TextKeys.SeriesStatusCreated, successCount)
+            : LocalizedMessage.FromKey(TextKeys.SeriesStatusCreatedPartial, successCount, failureMessages.Count, failureMessages[0]);
+        SetStatus(bookingSummary);
 
         if (successCount > 0)
         {
@@ -772,7 +822,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
                 {
                     return;
                 }
-                AddWarning($"Buchung erfolgreich; lokale Vorgaben konnten nicht gespeichert werden: {ex.Message}");
+                AddWarning(LocalizedMessage.FromKey(TextKeys.SeriesWarningDefaultsNotSaved, ex.Message));
             }
 
             if (!IsBookingPreviewCurrent())
@@ -792,7 +842,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
                 }
                 if (!refreshed)
                 {
-                    AddWarning($"Vorschau konnte nach der Buchung nicht aktualisiert werden: {StatusMessage}");
+                    AddWarning(LocalizedMessage.FromKey(TextKeys.SeriesWarningPreviewNotRefreshed, _status));
                 }
             }
             catch (Exception ex)
@@ -801,7 +851,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
                 {
                     return;
                 }
-                AddWarning($"Vorschau konnte nach der Buchung nicht aktualisiert werden: {ex.Message}");
+                AddWarning(LocalizedMessage.FromKey(TextKeys.SeriesWarningPreviewNotRefreshed, ex.Message));
             }
         }
 
@@ -815,12 +865,68 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
             Comments = string.Empty;
         }
 
-        StatusMessage = bookingSummary;
+        SetStatus(bookingSummary);
         NotifyPreviewChanged();
     }
 
-    private void AddWarning(string message) =>
-        WarningMessage = string.IsNullOrEmpty(WarningMessage) ? message : $"{WarningMessage} {message}";
+    private void SetStatus(LocalizedMessage message)
+    {
+        _status = message;
+        OnPropertyChanged(nameof(StatusMessage));
+    }
+
+    private void AddWarning(LocalizedMessage message)
+    {
+        _warnings.Add(message);
+        NotifyWarningChanged();
+    }
+
+    private void ClearWarnings()
+    {
+        _warnings.Clear();
+        NotifyWarningChanged();
+    }
+
+    private void NotifyWarningChanged()
+    {
+        OnPropertyChanged(nameof(WarningMessage));
+        OnPropertyChanged(nameof(HasWarningMessage));
+    }
+
+    private void SetConfirmation(BookingConfirmation? confirmation)
+    {
+        _confirmation = confirmation;
+        OnPropertyChanged(nameof(BookingConfirmationText));
+    }
+
+    private void SetScopeSummary(int? total, int filtered, bool hasSearch)
+    {
+        _scopeTotal = total;
+        _scopeFiltered = filtered;
+        _scopeHasSearch = hasSearch;
+        OnPropertyChanged(nameof(TicketListScopeSummary));
+    }
+
+    private sealed record BookingConfirmation(
+        int Count, double Hours, DateTime From, DateTime To, int TicketId, string? Subject, int ConflictCount)
+    {
+        public string Render()
+        {
+            var hours = UiFormats.Hours(Hours);
+            var total = UiFormats.Hours(Count * Hours);
+            var entriesLine = Count == 1
+                ? UiText.Instance.Get(TextKeys.SeriesConfirmEntriesOne, hours, total)
+                : UiText.Instance.Get(TextKeys.SeriesConfirmEntries, Count, hours, total);
+            return string.Join(
+                "\n",
+                entriesLine,
+                UiText.Instance.Get(TextKeys.SeriesConfirmPeriod, UiFormats.Date(From), UiFormats.Date(To)),
+                UiText.Instance.Get(TextKeys.SeriesConfirmTicket, TicketId, Subject ?? string.Empty),
+                ConflictCount == 0
+                    ? UiText.Instance[TextKeys.SeriesConfirmNoConflicts]
+                    : UiText.Instance.Get(TextKeys.SeriesConfirmConflicts, ConflictCount));
+        }
+    }
 
     private void ReloadTickets()
     {
@@ -869,19 +975,8 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
             || (ticket.Project?.Name?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
-    private void UpdateTicketScopeSummary(int total, int filtered)
-    {
-        var hasSearch = !string.IsNullOrWhiteSpace(TicketFilterText);
-        var scopeLabel = ShowFavoritesOnly ? "Favoriten" : "Tickets";
-
-        TicketListScopeSummary = total switch
-        {
-            0 => ShowFavoritesOnly ? "Keine Favoriten" : "Keine Tickets geladen",
-            _ when hasSearch && filtered != total => $"{filtered} von {total} {scopeLabel}",
-            1 => ShowFavoritesOnly ? "1 Favorit" : "1 Ticket",
-            _ => $"{total} {scopeLabel}"
-        };
-    }
+    private void UpdateTicketScopeSummary(int total, int filtered) =>
+        SetScopeSummary(total, filtered, hasSearch: !string.IsNullOrWhiteSpace(TicketFilterText));
 
     private async Task LoadTicketDetailsAsync()
     {
@@ -960,7 +1055,7 @@ public partial class SeriesBookingViewModel : ViewModelBase, IDisposable
         {
             if (IsCurrentConnection(connectionIdentity, connectionVersion))
             {
-                StatusMessage = ex.Message;
+                SetStatus(LocalizedMessage.FromException(ex));
             }
         }
     }

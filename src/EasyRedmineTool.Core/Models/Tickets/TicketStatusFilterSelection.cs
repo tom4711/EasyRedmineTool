@@ -1,28 +1,35 @@
 namespace EasyRedmineTool.Core.Models.Tickets;
 
+using EasyRedmineTool.Core.Localization;
+
 public sealed class TicketStatusFilterSelection
 {
-    private TicketStatusFilterSelection(TicketStatusFilterKind kind, int? statusId, string label)
+    private readonly string? _label;
+    private readonly string? _labelKey;
+
+    private TicketStatusFilterSelection(TicketStatusFilterKind kind, int? statusId, string? label, string? labelKey = null)
     {
         Kind = kind;
         StatusId = statusId;
-        Label = label;
+        _label = label;
+        _labelKey = labelKey;
     }
 
     public TicketStatusFilterKind Kind { get; }
 
     public int? StatusId { get; }
 
-    public string Label { get; }
+    /// <summary>Server status name for a specific status; the three built-in choices follow the UI language.</summary>
+    public string Label => _labelKey is { } key ? UiText.Instance[key] : _label ?? string.Empty;
 
     public static TicketStatusFilterSelection All { get; } =
-        new(TicketStatusFilterKind.All, null, "Alle Status");
+        new(TicketStatusFilterKind.All, null, null, TextKeys.TicketsStatusOptionAll);
 
     public static TicketStatusFilterSelection Open { get; } =
-        new(TicketStatusFilterKind.Open, null, "Alle offenen");
+        new(TicketStatusFilterKind.Open, null, null, TextKeys.TicketsStatusOptionOpen);
 
     public static TicketStatusFilterSelection Closed { get; } =
-        new(TicketStatusFilterKind.Closed, null, "Alle geschlossenen");
+        new(TicketStatusFilterKind.Closed, null, null, TextKeys.TicketsStatusOptionClosed);
 
     public static TicketStatusFilterSelection FromStatus(StatusDto status) =>
         new(TicketStatusFilterKind.Specific, status.Id, status.Name);
@@ -37,7 +44,7 @@ public sealed class TicketStatusFilterSelection
             TicketStatusFilterKind.Specific when statusId.HasValue && !string.IsNullOrWhiteSpace(statusName) =>
                 new(TicketStatusFilterKind.Specific, statusId.Value, statusName),
             TicketStatusFilterKind.Specific when statusId.HasValue =>
-                new(TicketStatusFilterKind.Specific, statusId.Value, $"Status #{statusId.Value}"),
+                new(TicketStatusFilterKind.Specific, statusId.Value, UiText.Instance.Get(TextKeys.TicketsStatusNumber, statusId.Value)),
             _ => null
         };
     }

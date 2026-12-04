@@ -2,10 +2,10 @@ namespace EasyRedmineTool.Core.ViewModels;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.TimeEntries;
 
 using System.Collections.ObjectModel;
-using System.Globalization;
 
 public partial class WeeklyHoursRowViewModel : ViewModelBase
 {
@@ -27,10 +27,9 @@ public partial class WeeklyHoursRowViewModel : ViewModelBase
 
     public double Hours { get; }
 
-    public string Label => $"KW {Week} / {Year}";
+    public string Label => $"{UiText.Instance.Get(TextKeys.WeekLabel, Week)} / {Year}";
 
-    public string HoursDisplay =>
-        $"{Hours.ToString("0.##", CultureInfo.GetCultureInfo("de-DE"))} h";
+    public string HoursDisplay => UiFormats.Hours(Hours);
 
     public bool HasTickets => Tickets.Count > 0;
 

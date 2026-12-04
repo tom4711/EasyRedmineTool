@@ -2,6 +2,7 @@ namespace EasyRedmineTool.Core.Services;
 
 using EasyRedmineTool.Core.Api;
 using EasyRedmineTool.Core.Configuration;
+using EasyRedmineTool.Core.Localization;
 using EasyRedmineTool.Core.Models.Tickets;
 using EasyRedmineTool.Core.Services.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -27,7 +28,7 @@ public sealed partial class AppSettingsService : IAppSettingsService
     private bool _pendingChanges;
     private bool _pristine = true;
     private bool _writesBlocked;
-    private string? _lastPersistenceError;
+    private string? _lastPersistenceErrorKey;
     // Accessed only by initialization and then by the serialized writer.
     private readonly Dictionary<string, TicketSnapshot> _writtenTickets = new();
     private readonly Dictionary<string, TicketRevisionHistory> _committedRevisions = new();
@@ -52,7 +53,15 @@ public sealed partial class AppSettingsService : IAppSettingsService
 
     public string SettingsFilePath => _settingsFilePath;
     public bool IsApiKeyStoredSecurely => _secretStore is not null;
-    public string? LastPersistenceError { get { lock (_sync) return _lastPersistenceError; } }
+    public string? LastPersistenceError
+    {
+        get
+        {
+            string? key;
+            lock (_sync) key = _lastPersistenceErrorKey;
+            return key is null ? null : UiText.Instance[key];
+        }
+    }
     public event EventHandler<PersistenceFailedEventArgs>? PersistenceFailed;
     public event EventHandler? PersistenceSucceeded;
 
@@ -206,7 +215,7 @@ public sealed partial class AppSettingsService : IAppSettingsService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             lock (_sync) _writesBlocked = true;
-            ReportFailure("Einstellungen konnten nicht geladen werden. Die Originaldateien bleiben erhalten; Speichern ist bis zur Wiederherstellung gesperrt.", ex);
+            ReportFailure(TextKeys.PersistenceLoadFailed, ex);
         }
     }
 
@@ -294,15 +303,15 @@ public sealed partial class AppSettingsService : IAppSettingsService
                 bool recovered;
                 lock (_sync)
                 {
-                    recovered = _lastPersistenceError is not null;
-                    _lastPersistenceError = null;
+                    recovered = _lastPersistenceErrorKey is not null;
+                    _lastPersistenceErrorKey = null;
                 }
                 if (recovered) ReportSuccess();
                 await CleanupRevisionsAsync(identity, nextHistory).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
             {
-                ReportFailure("Einstellungen konnten nicht gespeichert werden. Änderungen sind nur in dieser Sitzung verfügbar.", ex);
+                ReportFailure(TextKeys.PersistenceSaveFailed, ex);
             }
         });
     }
@@ -497,9 +506,10 @@ public sealed partial class AppSettingsService : IAppSettingsService
         }
     }
 
-    private void ReportFailure(string message, Exception error)
+    private void ReportFailure(string messageKey, Exception error)
     {
-        lock (_sync) _lastPersistenceError = message;
+        var message = UiText.Instance[messageKey];
+        lock (_sync) _lastPersistenceErrorKey = messageKey;
         // Do not log exception text or settings paths: these can contain user-provided values.
         if (error is SecretStoreException secretError)
             _logger.LogWarning("Settings persistence failed: secret store error ({Detail}).", secretError.Detail);
@@ -539,6 +549,7 @@ public sealed partial class AppSettingsService : IAppSettingsService
         SuspendedLastLoadedTicketIds = [.. settings.SuspendedLastLoadedTicketIds ?? []],
         SuspendedTimeEntryCustomFieldDefaults = CloneCustomFieldDefaults(settings.SuspendedTimeEntryCustomFieldDefaults),
         IsDarkMode = settings.IsDarkMode,
+        UiLanguage = settings.UiLanguage ?? string.Empty,
         CachedTickets = (settings.CachedTickets ?? []).Select(CloneTicket).ToList(),
         FavoriteTicketIds = [.. settings.FavoriteTicketIds ?? []],
         LastLoadedTicketIds = [.. settings.LastLoadedTicketIds ?? []],
