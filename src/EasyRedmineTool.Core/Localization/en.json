@@ -371,5 +371,8 @@
   "demo.validation.ticket": "Ticket is invalid",
   "demo.validation.hours": "Hours are invalid",
   "demo.validation.date": "Date is invalid",
-  "demo.validation.activity": "Activity is invalid"
+  "demo.validation.activity": "Activity is invalid",
+  "booking.dayEmpty": "Nothing is booked on this day yet.",
+  "booking.week.previous": "Previous week",
+  "booking.week.next": "Next week"
 }

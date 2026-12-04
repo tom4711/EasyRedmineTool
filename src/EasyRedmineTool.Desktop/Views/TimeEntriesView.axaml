@@ -312,116 +312,73 @@
           </Border>
           </Panel>
 
-          <!-- Today's entries -->
-          <Border Classes="card">
+          <Border Classes="card" IsVisible="{Binding HasSelectedRow}">
             <StackPanel>
               <Border Classes="card-header">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                  <TextBlock Grid.Column="0" Classes="card-title" Text="{Binding [booking.todayBooked], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Classes="caption" Text="{Binding TodayEntriesSummary}" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding TodayBookedHoursDisplay}" VerticalAlignment="Center" />
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <Button Grid.Column="0"
+                          Classes="ghost icon-button"
+                          ToolTip.Tip="{Binding [booking.week.previous], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                          AutomationProperties.Name="{Binding [booking.week.previous], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                          Command="{Binding ShowPreviousBookingWeekCommand}">
+                    <materialIcons:MaterialIcon Kind="ChevronLeft" />
+                  </Button>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <TextBlock Classes="card-title" Text="{Binding BookingDayTitle}" />
+                    <TextBlock FontWeight="SemiBold" Text="{Binding BookingDayTotal}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <Button Grid.Column="2"
+                          Classes="ghost icon-button"
+                          ToolTip.Tip="{Binding [booking.week.next], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                          AutomationProperties.Name="{Binding [booking.week.next], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                          Command="{Binding ShowNextBookingWeekCommand}">
+                    <materialIcons:MaterialIcon Kind="ChevronRight" />
+                  </Button>
                 </Grid>
               </Border>
 
+              <Border Classes="filter-segment-group" Margin="16,12,16,0">
+                <ItemsControl ItemsSource="{Binding BookingWeekdays}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="5" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BookingWeekdayCell">
+                      <Button Classes="filter-segment"
+                              HorizontalAlignment="Stretch"
+                              Classes.active="{Binding IsSelected}"
+                              Content="{Binding Label}"
+                              Command="{Binding $parent[UserControl].((vm:TimeEntriesViewModel)DataContext).SelectBookingDateCommand}"
+                              CommandParameter="{Binding Date}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+
               <TextBlock Classes="caption"
-                         Margin="20,14"
-                         Text="{Binding [booking.todayEmpty], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
-                         IsVisible="{Binding !HasTodayTimeEntries}" />
+                         Margin="16,8,16,0"
+                         Text="{Binding BookingWeekendHint}"
+                         IsVisible="{Binding HasBookingWeekendHint}" />
+              <TextBlock Classes="warning-text"
+                         Margin="16,8,16,0"
+                         Text="{Binding BookingWeekError}"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding HasBookingWeekError}" />
+              <TextBlock Classes="caption"
+                         Margin="16,12,16,16"
+                         Text="{Binding [booking.dayEmpty], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                         IsVisible="{Binding BookingDayIsEmpty}" />
 
-              <ItemsControl ItemsSource="{Binding TodayTimeEntries}">
+              <ItemsControl ItemsSource="{Binding BookingDayLines}" Margin="0,4,0,8">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:TodayTimeEntryRowViewModel">
+                  <DataTemplate x:DataType="vm:BookingDayLine">
                     <Border Classes="list-row" Padding="20,10">
-                      <StackPanel Spacing="10">
-                        <TextBlock Text="{Binding WarningMessage}" IsVisible="{Binding HasWarningMessage}" TextWrapping="Wrap" />
-                        <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12"
-                              IsVisible="{Binding !IsDeleteConfirmationVisible}">
-                          <TextBlock Grid.Column="0" Classes="entry-hours" Text="{Binding HoursDisplay}" />
-                          <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TicketLabel}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                              <TextBlock Classes="caption" Text="{Binding ActivityName}" />
-                              <TextBlock Classes="caption" Text="·" />
-                              <TextBlock Classes="caption" Text="{Binding CommentsDisplay}" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                          </StackPanel>
-                          <StackPanel Grid.Column="2"
-                                      Orientation="Horizontal"
-                                      Spacing="2"
-                                      VerticalAlignment="Center"
-                                      IsVisible="{Binding !IsEditing}">
-                            <Button Classes="ghost icon-button"
-                                    ToolTip.Tip="{Binding [booking.edit], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
-                                    AutomationProperties.Name="{Binding [booking.edit], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
-                                    Command="{Binding BeginEditCommand}"
-                                    IsEnabled="{Binding !IsBusy}">
-                              <materialIcons:MaterialIcon Kind="PencilOutline" />
-                            </Button>
-                            <Button Classes="ghost icon-button"
-                                    ToolTip.Tip="{Binding [booking.delete], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
-                                    AutomationProperties.Name="{Binding [booking.delete], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
-                                    Command="{Binding RequestDeleteCommand}"
-                                    IsEnabled="{Binding !IsBusy}">
-                              <materialIcons:MaterialIcon Kind="DeleteOutline" />
-                            </Button>
-                          </StackPanel>
-                        </Grid>
-
-                        <StackPanel Spacing="10" IsVisible="{Binding IsEditing}">
-                          <Grid ColumnDefinitions="88,12,*,12,Auto">
-                            <TextBox Grid.Column="0"
-                                     Classes="hours-input"
-                                     Text="{Binding Hours}"
-                                     AutomationProperties.Name="{Binding [booking.hours], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                            <ComboBox Grid.Column="2"
-                                      HorizontalAlignment="Stretch"
-                                      ItemsSource="{Binding Activities}"
-                                      SelectedItem="{Binding SelectedActivity}">
-                              <ComboBox.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
-                              </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6">
-                              <Button Classes="secondary compact" Command="{Binding CancelEditCommand}" Content="{Binding [booking.cancel], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                              <Button Classes="primary compact" Command="{Binding SaveEditCommand}" IsEnabled="{Binding !IsBusy}" Content="{Binding [booking.save], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                            </StackPanel>
-                          </Grid>
-                          <TextBox Text="{Binding Comments}" PlaceholderText="{Binding [booking.commentOptionalPlaceholder], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                          <ItemsControl ItemsSource="{Binding CustomFields}" IsVisible="{Binding HasCustomFields}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate DataType="vm:TimeEntryCustomFieldRowViewModel">
-                                <Grid ColumnDefinitions="160,*" ColumnSpacing="12" Margin="0,0,0,8">
-                                  <TextBlock Grid.Column="0" Classes="form-label" VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
-                                  <ComboBox Grid.Column="1"
-                                            IsVisible="{Binding HasPossibleValues}"
-                                            ItemsSource="{Binding PossibleValues}"
-                                            SelectedItem="{Binding SelectedValue}"
-                                            HorizontalAlignment="Stretch"
-                                            PlaceholderText="{Binding [booking.pleaseChoose], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                                  <TextBox Grid.Column="1"
-                                           IsVisible="{Binding !HasPossibleValues}"
-                                           Text="{Binding Value}"
-                                           HorizontalAlignment="Stretch"
-                                           PlaceholderText="{Binding [booking.enterValue], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-
-                        <Border Classes="notice" IsVisible="{Binding IsDeleteConfirmationVisible}">
-                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <StackPanel Grid.Column="0" Spacing="2">
-                              <TextBlock Text="{Binding [booking.deleteConfirm], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" FontWeight="SemiBold" />
-                              <TextBlock Text="{Binding TicketLabel}" FontSize="12" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                              <Button Classes="secondary compact" Command="{Binding CancelDeleteCommand}" Content="{Binding [booking.cancel], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                              <Button Classes="destructive compact" Command="{Binding ConfirmDeleteCommand}" IsEnabled="{Binding !IsBusy}" Content="{Binding [booking.delete], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}" />
-                            </StackPanel>
-                          </Grid>
-                        </Border>
-                      </StackPanel>
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="{Binding TicketLabel}" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="entry-hours" Text="{Binding HoursDisplay}" />
+                      </Grid>
                     </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

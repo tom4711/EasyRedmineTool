@@ -66,10 +66,11 @@ public class ConnectionBoundaryTests
         settings.Value.ApiKey = "different-account";
         settings.Value.CachedTickets = [new() { Id = 42, Subject = "new account" }];
         vm.ReloadFavorites();
+        var callsAfterSwitch = service.EntryCalls;
         service.PendingCreate.SetResult(new() { Success = true });
         await create;
         Assert.Null(Assert.Single(settings.Value.CachedTickets).LastTimeEntryOn);
-        Assert.Equal(0, service.EntryCalls);
+        Assert.Equal(callsAfterSwitch, service.EntryCalls);
         Assert.NotSame(old, Assert.Single(vm.FavoriteRows));
     }
 
@@ -100,10 +101,11 @@ public class ConnectionBoundaryTests
         settings.Value.ApiKey = "key";
         settings.Value.CachedTickets = [new() { Id = 42 }];
         vm.ReloadFavorites();
+        var callsAfterSwitch = service.EntryCalls;
         service.PendingCreate.SetResult(new() { Success = true });
         await create;
         Assert.Null(Assert.Single(settings.Value.CachedTickets).LastTimeEntryOn);
-        Assert.Equal(0, service.EntryCalls);
+        Assert.Equal(callsAfterSwitch, service.EntryCalls);
     }
 
     [Theory]

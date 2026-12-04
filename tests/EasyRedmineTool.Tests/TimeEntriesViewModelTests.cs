@@ -430,6 +430,189 @@ public class TimeEntriesViewModelTests
         }
     }
 
+    [Fact]
+    public async Task Booking_week_shows_the_selected_day_and_reuses_the_loaded_week()
+    {
+        using var context = TestContext.Create();
+        var wednesday = new DateTime(2026, 3, 4);
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            FavoriteTicketIds = [10],
+            CachedTickets = [new IssueDto { Id = 10, Subject = "Alpha" }]
+        });
+        context.TimeEntryService.Entries =
+        [
+            new TimeEntryDto { Id = 1, Issue_Id = 10, Spent_On = "2026-03-04", Hours = 2 },
+            new TimeEntryDto
+            {
+                Id = 2,
+                Issue_Id = 20,
+                Spent_On = "2026-03-04",
+                Hours = 4,
+                Issue = new TimeEntryIssueDto { Id = 20, Subject = "Beta" }
+            },
+            new TimeEntryDto { Id = 3, Issue_Id = 30, Spent_On = "2026-03-07", Hours = 1.5 }
+        ];
+
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("de");
+            viewModel.ReloadFavorites();
+            var row = Assert.Single(viewModel.FavoriteRows);
+            row.SpentOn = wednesday;
+            await viewModel.BookingWeekTask;
+
+            Assert.Equal(new DateTime(2026, 3, 2), context.TimeEntryService.LastWeekFrom);
+            Assert.Equal(new DateTime(2026, 3, 8), context.TimeEntryService.LastWeekTo);
+            var wednesdayCell = Assert.Single(viewModel.BookingWeekdays, cell => cell.IsSelected);
+            Assert.Equal(wednesday, wednesdayCell.Date);
+            Assert.Equal("Mi 6 h", wednesdayCell.Label);
+            Assert.Equal("Mittwoch, 04.03.2026", viewModel.BookingDayTitle);
+            Assert.Equal("6 h", viewModel.BookingDayTotal);
+            Assert.Equal(["#20 · Beta", "#10 · Alpha"], viewModel.BookingDayLines.Select(line => line.TicketLabel));
+            Assert.Equal("Sa 1,5 h", viewModel.BookingWeekendHint);
+
+            var calls = context.TimeEntryService.WeekLoadCalls;
+            row.SpentOn = new DateTime(2026, 3, 5);
+            await viewModel.BookingWeekTask;
+            Assert.Equal(calls, context.TimeEntryService.WeekLoadCalls);
+            Assert.Equal(new DateTime(2026, 3, 5), Assert.Single(viewModel.BookingWeekdays, cell => cell.IsSelected).Date);
+            Assert.True(viewModel.BookingDayIsEmpty);
+
+            viewModel.ShowPreviousBookingWeekCommand.Execute(null);
+            await viewModel.BookingWeekTask;
+            Assert.Equal(calls + 1, context.TimeEntryService.WeekLoadCalls);
+            Assert.Equal(new DateTime(2026, 2, 26), row.SpentOn);
+            Assert.Equal(new DateTime(2026, 2, 23), context.TimeEntryService.LastWeekFrom);
+
+            row.SpentOn = new DateTime(2026, 3, 7);
+            await viewModel.BookingWeekTask;
+            Assert.DoesNotContain(viewModel.BookingWeekdays, cell => cell.IsSelected);
+            Assert.Equal("Sa 1,5 h", viewModel.BookingWeekendHint);
+
+            UiLanguages.Use("en");
+            Assert.Equal("Wed 6 h", viewModel.BookingWeekdays[2].Label);
+            Assert.Equal("Saturday, 7 Mar 2026", viewModel.BookingDayTitle);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
+    public async Task Booking_week_keeps_the_last_week_when_the_next_load_fails()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            FavoriteTicketIds = [10],
+            CachedTickets = [new IssueDto { Id = 10, Subject = "Alpha" }]
+        });
+        context.TimeEntryService.Entries =
+        [
+            new TimeEntryDto { Id = 1, Issue_Id = 10, Spent_On = "2026-03-04", Hours = 2 }
+        ];
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        viewModel.ReloadFavorites();
+        var row = Assert.Single(viewModel.FavoriteRows);
+        row.SpentOn = new DateTime(2026, 3, 4);
+        await viewModel.BookingWeekTask;
+        Assert.Equal("#10 · Alpha", Assert.Single(viewModel.BookingDayLines).TicketLabel);
+
+        context.TimeEntryService.LoadSuccess = false;
+        viewModel.ShowNextBookingWeekCommand.Execute(null);
+        await viewModel.BookingWeekTask;
+
+        Assert.Equal("#10 · Alpha", Assert.Single(viewModel.BookingDayLines).TicketLabel);
+        Assert.Contains("load failed", viewModel.BookingWeekError, StringComparison.Ordinal);
+        Assert.False(row.IsSubmitting);
+    }
+
+    [Fact]
+    public async Task Booking_week_shows_a_new_entry_after_a_successful_booking()
+    {
+        using var context = TestContext.Create();
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            FavoriteTicketIds = [42],
+            CachedTickets = [new IssueDto { Id = 42, Subject = "Task" }]
+        });
+        context.TimeEntryService.IncludeCreatedEntryInNextLoad = true;
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            UiLanguages.Use("de");
+            viewModel.ReloadFavorites();
+            var row = Assert.Single(viewModel.FavoriteRows);
+            row.SpentOn = new DateTime(2026, 3, 4);
+            row.Hours = "1,5";
+            row.SelectedActivity = new TimeEntryActivityDto { Id = 1 };
+            await viewModel.BookingWeekTask;
+            Assert.True(viewModel.BookingDayIsEmpty);
+
+            await row.CreateTimeEntryCommand.ExecuteAsync(null);
+
+            var line = Assert.Single(viewModel.BookingDayLines);
+            Assert.Equal("#42 · Task", line.TicketLabel);
+            Assert.Equal("1,5 h", line.HoursDisplay);
+        }
+        finally
+        {
+            UiLanguages.Use("de");
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+        }
+    }
+
+    [Fact]
+    public void Booking_views_keep_the_week_strip_on_desktop_only()
+    {
+        var root = FindRepoRoot();
+        var desktop = File.ReadAllText(Path.Combine(root, "src/EasyRedmineTool.Desktop/Views/TimeEntriesView.axaml"));
+        var iphone = File.ReadAllText(Path.Combine(root, "src/EasyRedmineTool.Mobile/Views/BookView.axaml"));
+        var today = File.ReadAllText(Path.Combine(root, "src/EasyRedmineTool.Mobile/Views/TodayView.axaml"));
+
+        Assert.Contains("BookingWeekdays", desktop, StringComparison.Ordinal);
+        Assert.Contains("BookingDayLines", desktop, StringComparison.Ordinal);
+        Assert.DoesNotContain("BeginEditCommand", desktop, StringComparison.Ordinal);
+        Assert.Contains("BookingDayLines", iphone, StringComparison.Ordinal);
+        Assert.DoesNotContain("BookingWeekdays", iphone, StringComparison.Ordinal);
+        Assert.Contains("BeginEditCommand", today, StringComparison.Ordinal);
+    }
+
+    private static string FindRepoRoot()
+    {
+        foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+        {
+            var directory = new DirectoryInfo(start);
+            while (directory is not null)
+            {
+                if (File.Exists(Path.Combine(directory.FullName, "EasyRedmineTool.slnx")))
+                {
+                    return directory.FullName;
+                }
+
+                directory = directory.Parent;
+            }
+        }
+
+        throw new InvalidOperationException("Repository root was not found.");
+    }
+
     private sealed class TestContext : IDisposable
     {
         private readonly string _settingsPath;
@@ -470,7 +653,21 @@ public class TimeEntriesViewModelTests
 
     private sealed class FakeTimeEntryService : ITimeEntryService
     {
-        public IReadOnlyList<TimeEntryDto> Entries { get; set; } = [];
+        private List<TimeEntryDto> _entries = [];
+
+        public IReadOnlyList<TimeEntryDto> Entries
+        {
+            get => _entries;
+            set => _entries = value.ToList();
+        }
+
+        public int WeekLoadCalls { get; private set; }
+
+        public DateTime? LastWeekFrom { get; private set; }
+
+        public DateTime? LastWeekTo { get; private set; }
+
+        public bool IncludeCreatedEntryInNextLoad { get; set; }
 
         public TaskCompletionSource<TimeEntryOperationResult>? PendingCreate { get; set; }
 
@@ -499,10 +696,19 @@ public class TimeEntriesViewModelTests
             string apiKey,
             DateTime from,
             DateTime to,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(LoadSuccess
-                ? new TimeEntryLoadResult { Success = true, Entries = Entries }
+            CancellationToken cancellationToken = default)
+        {
+            if ((to.Date - from.Date).Days >= 6)
+            {
+                WeekLoadCalls++;
+                LastWeekFrom = from.Date;
+                LastWeekTo = to.Date;
+            }
+
+            return Task.FromResult(LoadSuccess
+                ? new TimeEntryLoadResult { Success = true, Entries = _entries }
                 : new TimeEntryLoadResult { Success = false, Message = "load failed" });
+        }
 
         public Task<TimeEntryOperationResult> CreateTimeEntryAsync(
             string baseUrl,
@@ -511,6 +717,17 @@ public class TimeEntriesViewModelTests
             CancellationToken cancellationToken = default)
         {
             CreatedRequests.Add(request);
+            if (IncludeCreatedEntryInNextLoad)
+            {
+                _entries.Add(new TimeEntryDto
+                {
+                    Id = 500 + _entries.Count,
+                    Issue_Id = request.IssueId,
+                    Spent_On = request.SpentOn,
+                    Hours = request.Hours
+                });
+            }
+
             return PendingCreate?.Task ?? Task.FromResult(new TimeEntryOperationResult { Success = true });
         }
 

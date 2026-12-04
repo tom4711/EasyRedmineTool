@@ -6,6 +6,7 @@
              xmlns:loc="using:EasyRedmineTool.Core.Localization"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="EasyRedmineTool.Mobile.Views.BookView"
+             x:Name="BookRoot"
              x:DataType="vm:MobileShellViewModel">
   <Panel>
     <!-- Ticket picker -->
@@ -157,6 +158,30 @@
                                 IsTodayHighlighted="True"
                                 SelectedDateFormat="Custom"
                                 CustomDateFormatString="{Binding DatePickerFormat}" />
+            <StackPanel Spacing="6" Margin="0,8,0,0">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Classes="form-label" Text="{Binding #BookRoot.((vm:MobileShellViewModel)DataContext).TimeEntries.BookingDayTitle}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding #BookRoot.((vm:MobileShellViewModel)DataContext).TimeEntries.BookingDayTotal}" />
+              </Grid>
+              <TextBlock Classes="warning-text"
+                         Text="{Binding #BookRoot.((vm:MobileShellViewModel)DataContext).TimeEntries.BookingWeekError}"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding #BookRoot.((vm:MobileShellViewModel)DataContext).TimeEntries.HasBookingWeekError}" />
+              <TextBlock Classes="caption"
+                         Text="{Binding [booking.dayEmpty], Source={x:Static loc:UiText.Instance}, x:CompileBindings=False}"
+                         TextWrapping="Wrap"
+                         IsVisible="{Binding #BookRoot.((vm:MobileShellViewModel)DataContext).TimeEntries.BookingDayIsEmpty}" />
+              <ItemsControl ItemsSource="{Binding #BookRoot.((vm:MobileShellViewModel)DataContext).TimeEntries.BookingDayLines}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="core:BookingDayLine">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
+                      <TextBlock Grid.Column="0" Text="{Binding TicketLabel}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding HoursDisplay}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
           </StackPanel>
 
           <StackPanel Spacing="6">
