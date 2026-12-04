@@ -508,6 +508,81 @@ public class TimeEntriesViewModelTests
     }
 
     [Fact]
+    public async Task Switching_tickets_keeps_the_selected_booking_day()
+    {
+        using var context = TestContext.Create();
+        var wednesday = new DateTime(2026, 3, 4);
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            FavoriteTicketIds = [10, 20],
+            CachedTickets =
+            [
+                new IssueDto { Id = 10, Subject = "Alpha" },
+                new IssueDto { Id = 20, Subject = "Beta" }
+            ]
+        });
+        context.TimeEntryService.Entries =
+        [
+            new TimeEntryDto { Id = 1, Issue_Id = 10, Spent_On = "2026-03-04", Hours = 2 }
+        ];
+
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        viewModel.ReloadFavorites();
+        var first = viewModel.FavoriteRows.Single(row => row.Ticket.Id == 10);
+        var second = viewModel.FavoriteRows.Single(row => row.Ticket.Id == 20);
+        Assert.Same(first, viewModel.SelectedRow);
+        first.SpentOn = wednesday;
+        await viewModel.BookingWeekTask;
+        var calls = context.TimeEntryService.WeekLoadCalls;
+
+        viewModel.SelectedRow = second;
+        await viewModel.BookingWeekTask;
+
+        Assert.Equal(wednesday, second.SpentOn);
+        Assert.Equal(wednesday, first.SpentOn);
+        Assert.Equal(calls, context.TimeEntryService.WeekLoadCalls);
+        Assert.Equal(wednesday, Assert.Single(viewModel.BookingWeekdays, cell => cell.IsSelected).Date);
+    }
+
+    [Fact]
+    public async Task Current_week_fills_today_total_from_redmine_without_an_in_app_booking()
+    {
+        using var context = TestContext.Create();
+        var today = DateTime.Today;
+        context.SettingsService.Save(new AppSettings
+        {
+            BaseUrl = "https://redmine.example/",
+            ApiKey = "secret",
+            FavoriteTicketIds = [10],
+            CachedTickets = [new IssueDto { Id = 10, Subject = "Alpha" }]
+        });
+        context.TimeEntryService.Entries =
+        [
+            new TimeEntryDto { Id = 1, Issue_Id = 10, Spent_On = RedmineDates.FormatSpentOn(today), Hours = 2.5 },
+            new TimeEntryDto { Id = 2, Issue_Id = 30, Spent_On = RedmineDates.FormatSpentOn(today.AddDays(-30)), Hours = 8 }
+        ];
+
+        var viewModel = new TimeEntriesViewModel(context.SettingsService, context.TimeEntryService);
+        viewModel.ReloadFavorites();
+        await viewModel.BookingWeekTask;
+
+        Assert.Equal(2.5, viewModel.TodayBookedHours);
+        Assert.Single(viewModel.TodayTimeEntries);
+
+        context.TimeEntryService.Entries =
+        [
+            new TimeEntryDto { Id = 3, Issue_Id = 10, Spent_On = "2026-03-04", Hours = 4 }
+        ];
+        viewModel.SelectedRow!.SpentOn = new DateTime(2026, 3, 4);
+        await viewModel.BookingWeekTask;
+
+        Assert.Equal(2.5, viewModel.TodayBookedHours);
+        Assert.Equal("4 h", viewModel.BookingDayTotal);
+    }
+
+    [Fact]
     public async Task Booking_week_keeps_the_last_week_when_the_next_load_fails()
     {
         using var context = TestContext.Create();

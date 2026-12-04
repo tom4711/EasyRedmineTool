@@ -21,6 +21,8 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
     private CancellationTokenSource? _bookingWeekCts;
     private CancellationTokenSource? _rowLoadCts;
     private int _bookingWeekRequest;
+    private DateTime _bookingDate = DateTime.Today;
+    private bool _applyingBookingDate;
     private DateTime? _loadedWeekMonday;
     private string? _loadedWeekIdentity;
     private DateTime? _projectedDate;
@@ -284,6 +286,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
             _connectionIdentity = identity;
             ConnectionVersion++;
             _rows.Clear();
+            _bookingDate = DateTime.Today;
             SelectedRow = null;
             FavoriteRows.Clear();
             FilteredFavoriteRows.Clear();
@@ -335,12 +338,12 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
                 return false;
             }
 
-            var today = DateTime.Today;
+            var monday = BookingWeek.MondayOf(DateTime.Today);
             var result = await _timeEntryService.GetMyTimeEntriesAsync(
                 settings.BaseUrl,
                 settings.ApiKey,
-                today,
-                today,
+                monday,
+                monday.AddDays(6),
                 cancellationToken);
 
             if (cancellationToken.IsCancellationRequested ||
@@ -355,44 +358,7 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
                 return false;
             }
 
-            var todayKey = RedmineDates.TodayKey();
-            var todayEntries = result.Entries
-                .Where(entry => !_deletedEntryIds.Contains(entry.Id) && string.Equals(entry.Spent_On, todayKey, StringComparison.Ordinal))
-                .OrderByDescending(entry => entry.Hours)
-                .ThenBy(entry => entry.GetIssueId())
-                .ToList();
-            var currentEntryIds = todayEntries.Select(entry => entry.Id).ToHashSet();
-            foreach (var staleEntryId in _todayRows
-                         .Where(pair => !currentEntryIds.Contains(pair.Key) && !pair.Value.HasPendingUserState)
-                         .Select(pair => pair.Key)
-                         .ToList())
-            {
-                _todayRows.Remove(staleEntryId);
-            }
-
-            TodayTimeEntries.Clear();
-            foreach (var entry in todayEntries)
-            {
-                var cachedTicket = settings.CachedTickets.FirstOrDefault(ticket => ticket.Id == entry.GetIssueId());
-                if (!_todayRows.TryGetValue(entry.Id, out var row))
-                {
-                    row = new TodayTimeEntryRowViewModel(this, entry, cachedTicket, _appSettingsService, _timeEntryService);
-                    _todayRows.Add(entry.Id, row);
-                }
-                else row.UpdateEntry(entry, cachedTicket);
-                TodayTimeEntries.Add(row);
-            }
-
-            foreach (var pendingRow in _todayRows.Values.Where(row =>
-                         !currentEntryIds.Contains(row.EntryId) && row.HasPendingUserState))
-            {
-                TodayTimeEntries.Add(pendingRow);
-            }
-
-            TodayBookedHours = Math.Round(todayEntries.Sum(entry =>
-                _todayRows.TryGetValue(entry.Id, out var row) && row.IsBusy ? row.BookedHours : entry.Hours), 2);
-            OnPropertyChanged(nameof(HasTodayTimeEntries));
-            OnPropertyChanged(nameof(TodayEntriesSummary));
+            PublishTodayEntries(result.Entries, settings);
             return true;
         }
         catch (OperationCanceledException)
@@ -478,7 +444,23 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         UpdateListScopeSummary();
     }
 
-    partial void OnSelectedRowChanged(FavoriteTimeEntryRowViewModel? value) => RequestBookingWeek(force: false);
+    partial void OnSelectedRowChanged(FavoriteTimeEntryRowViewModel? value)
+    {
+        if (value is not null && value.SpentOn?.Date != _bookingDate.Date)
+        {
+            _applyingBookingDate = true;
+            try
+            {
+                value.SpentOn = _bookingDate;
+            }
+            finally
+            {
+                _applyingBookingDate = false;
+            }
+        }
+
+        RequestBookingWeek(force: false);
+    }
 
     private void UpdateListScopeSummary()
     {
@@ -575,10 +557,17 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
 
     internal void BookingDateChanged(FavoriteTimeEntryRowViewModel row)
     {
-        if (row == SelectedRow)
+        if (_applyingBookingDate || row != SelectedRow)
         {
-            RequestBookingWeek(force: false);
+            return;
         }
+
+        if (row.SpentOn is { } date)
+        {
+            _bookingDate = date.Date;
+        }
+
+        RequestBookingWeek(force: false);
     }
 
     internal void RequestBookingWeek(bool force)
@@ -713,7 +702,56 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         BookingDayTitle = projection.DayTitle;
         BookingDayTotal = projection.DayTotal;
         BookingWeekendHint = projection.WeekendHint;
+        if (_loadedWeekMonday is { } monday &&
+            DateTime.Today >= monday &&
+            DateTime.Today <= monday.AddDays(6))
+        {
+            PublishTodayEntries(_weekEntries, _appSettingsService.Load());
+        }
+
         NotifyBookingWeek();
+    }
+
+    private void PublishTodayEntries(IReadOnlyList<TimeEntryDto> entries, AppSettings settings)
+    {
+        var todayKey = RedmineDates.TodayKey();
+        var todayEntries = entries
+            .Where(entry => !_deletedEntryIds.Contains(entry.Id) && string.Equals(entry.Spent_On, todayKey, StringComparison.Ordinal))
+            .OrderByDescending(entry => entry.Hours)
+            .ThenBy(entry => entry.GetIssueId())
+            .ToList();
+        var currentEntryIds = todayEntries.Select(entry => entry.Id).ToHashSet();
+        foreach (var staleEntryId in _todayRows
+                     .Where(pair => !currentEntryIds.Contains(pair.Key) && !pair.Value.HasPendingUserState)
+                     .Select(pair => pair.Key)
+                     .ToList())
+        {
+            _todayRows.Remove(staleEntryId);
+        }
+
+        TodayTimeEntries.Clear();
+        foreach (var entry in todayEntries)
+        {
+            var cachedTicket = settings.CachedTickets.FirstOrDefault(ticket => ticket.Id == entry.GetIssueId());
+            if (!_todayRows.TryGetValue(entry.Id, out var row))
+            {
+                row = new TodayTimeEntryRowViewModel(this, entry, cachedTicket, _appSettingsService, _timeEntryService);
+                _todayRows.Add(entry.Id, row);
+            }
+            else row.UpdateEntry(entry, cachedTicket);
+            TodayTimeEntries.Add(row);
+        }
+
+        foreach (var pendingRow in _todayRows.Values.Where(row =>
+                     !currentEntryIds.Contains(row.EntryId) && row.HasPendingUserState))
+        {
+            TodayTimeEntries.Add(pendingRow);
+        }
+
+        TodayBookedHours = Math.Round(todayEntries.Sum(entry =>
+            _todayRows.TryGetValue(entry.Id, out var row) && row.IsBusy ? row.BookedHours : entry.Hours), 2);
+        OnPropertyChanged(nameof(HasTodayTimeEntries));
+        OnPropertyChanged(nameof(TodayEntriesSummary));
     }
 
     private void ClearBookingWeek()

@@ -181,6 +181,7 @@ public partial class MobileShellViewModel : ViewModelBase, IDisposable
         }
 
         ShowTickets();
+        _ = TimeEntries.ReloadTodayBookedHoursAsync();
     }
 
     private void OnBookTicketRequested(object? sender, int issueId)
