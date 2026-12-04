@@ -18,6 +18,7 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
     private readonly ITicketService _ticketService;
     private readonly IAppSettingsService _appSettingsService;
     private readonly HashSet<int> _favoriteTicketIds = [];
+    private readonly HashSet<int> _lastLoadedTicketIds = [];
     private CancellationTokenSource? _operationCts;
     private TicketStatusFilterKind _pendingStatusFilterKind = TicketStatusFilterKind.Open;
     private int? _pendingStatusId;
@@ -249,21 +250,24 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
         }
 
         Tickets.Clear();
-        HashSet<int> lastLoadedIds;
+        _lastLoadedTicketIds.Clear();
         if (settings.LastLoadedTicketIds.Count > 0)
         {
-            lastLoadedIds = settings.LastLoadedTicketIds.ToHashSet();
+            foreach (var id in settings.LastLoadedTicketIds)
+            {
+                _lastLoadedTicketIds.Add(id);
+            }
         }
-        else if (settings.TicketLoadIncludeTimeEntryTickets)
+        else if (!settings.TicketLoadIncludeTimeEntryTickets)
         {
-            lastLoadedIds = [];
-        }
-        else
-        {
-            lastLoadedIds = settings.CachedTickets.Select(ticket => ticket.Id).ToHashSet();
+            foreach (var ticket in settings.CachedTickets)
+            {
+                _lastLoadedTicketIds.Add(ticket.Id);
+            }
         }
 
-        foreach (var ticket in settings.CachedTickets.Where(ticket => lastLoadedIds.Contains(ticket.Id)))
+        foreach (var ticket in settings.CachedTickets.Where(ticket =>
+                     _lastLoadedTicketIds.Contains(ticket.Id) || _favoriteTicketIds.Contains(ticket.Id)))
         {
             Tickets.Add(CreateTicketItem(ticket));
         }
@@ -295,11 +299,14 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
                 return;
             }
 
+            _lastLoadedTicketIds.Clear();
             foreach (var ticket in result.Tickets)
             {
+                _lastLoadedTicketIds.Add(ticket.Id);
                 Tickets.Add(CreateTicketItem(ticket));
             }
 
+            AppendCachedFavorites();
             PersistCurrentState();
             RestoreSelectedStatusFilter(SelectedStatusFilter?.Value);
             var loadedCount = result.Tickets.Count;
@@ -365,6 +372,7 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
                 return;
             }
 
+            _lastLoadedTicketIds.Add(ticket.Id);
             Tickets.Add(CreateTicketItem(ticket));
             TicketIdToAdd = string.Empty;
             PersistCurrentState();
@@ -563,6 +571,18 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
     private TicketListItemViewModel CreateTicketItem(IssueDto ticket) =>
         new(ticket, _favoriteTicketIds.Contains(ticket.Id));
 
+    private void AppendCachedFavorites()
+    {
+        var present = Tickets.Select(ticket => ticket.Ticket.Id).ToHashSet();
+        foreach (var ticket in _appSettingsService.Load().CachedTickets)
+        {
+            if (_favoriteTicketIds.Contains(ticket.Id) && present.Add(ticket.Id))
+            {
+                Tickets.Add(CreateTicketItem(ticket));
+            }
+        }
+    }
+
     private void ApplyTicketFilter()
     {
         FilteredTickets.Clear();
@@ -700,7 +720,7 @@ public partial class TicketListViewModel : ViewModelBase, IDisposable
                 settings.CachedTickets,
                 _favoriteTicketIds);
             settings.FavoriteTicketIds = _favoriteTicketIds.ToList();
-            settings.LastLoadedTicketIds = loadedTickets.Select(ticket => ticket.Id).ToList();
+            settings.LastLoadedTicketIds = _lastLoadedTicketIds.ToList();
         });
     }
 

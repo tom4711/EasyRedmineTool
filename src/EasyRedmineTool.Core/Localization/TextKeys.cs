@@ -181,6 +181,9 @@ public static class TextKeys
     public const string BookingEnterValue = "booking.enterValue";
     public const string BookingShortcut = "booking.shortcut";
     public const string BookingSubmitting = "booking.submitting";
+    public const string BookingDayEmpty = "booking.dayEmpty";
+    public const string BookingWeekPrevious = "booking.week.previous";
+    public const string BookingWeekNext = "booking.week.next";
     public const string BookingTodayBooked = "booking.todayBooked";
     public const string BookingTodayEmpty = "booking.todayEmpty";
     public const string BookingEdit = "booking.edit";

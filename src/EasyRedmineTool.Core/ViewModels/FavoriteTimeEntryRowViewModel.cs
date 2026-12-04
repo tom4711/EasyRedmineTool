@@ -236,6 +236,7 @@ public partial class FavoriteTimeEntryRowViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(SelectedDateLabel));
         SetValidation(LocalizedMessage.None);
+        _parent.BookingDateChanged(this);
     }
 
     partial void OnHoursChanged(string value)

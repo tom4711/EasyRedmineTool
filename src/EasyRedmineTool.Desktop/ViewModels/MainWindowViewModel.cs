@@ -395,6 +395,7 @@ public partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
 
         ShowTicketList();
+        _ = TimeEntriesViewModel.ReloadTodayBookedHoursAsync();
     }
 
     private static bool HasUsableFavorites(AppSettings settings) =>
