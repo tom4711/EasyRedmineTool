@@ -16,8 +16,8 @@
     <!-- Change to the bundle ID registered in your Apple Developer account. -->
     <ApplicationId>com.tom4711.easyredminetool</ApplicationId>
     <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
-    <!-- Must increase with every TestFlight upload: dotnet publish ... -p:ApplicationVersion=3 -->
-    <ApplicationVersion>2</ApplicationVersion>
+    <!-- Must increase with every TestFlight upload: dotnet publish ... -p:ApplicationVersion=4 -->
+    <ApplicationVersion>3</ApplicationVersion>
     <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
     <!--
       Avalonia's compiled bindings read value-type properties (bool/double: IsVisible, Classes.*, ProgressBar) through
