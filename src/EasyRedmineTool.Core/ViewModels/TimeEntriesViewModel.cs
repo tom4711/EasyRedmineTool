@@ -659,6 +659,10 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
             _weekReady = true;
             _weekError = LocalizedMessage.None;
             PublishBookingWeek();
+            if (DateTime.Today >= monday && DateTime.Today <= monday.AddDays(6))
+            {
+                PublishTodayEntries(_weekEntries, settings);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -702,13 +706,6 @@ public partial class TimeEntriesViewModel : ViewModelBase, IDisposable
         BookingDayTitle = projection.DayTitle;
         BookingDayTotal = projection.DayTotal;
         BookingWeekendHint = projection.WeekendHint;
-        if (_loadedWeekMonday is { } monday &&
-            DateTime.Today >= monday &&
-            DateTime.Today <= monday.AddDays(6))
-        {
-            PublishTodayEntries(_weekEntries, _appSettingsService.Load());
-        }
-
         NotifyBookingWeek();
     }
 
