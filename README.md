@@ -1,8 +1,9 @@
 # Time Tracker for Redmine
 
 [![CI](https://github.com/tom4711/TimeTrackerForRedmine/actions/workflows/ci.yml/badge.svg)](https://github.com/tom4711/TimeTrackerForRedmine/actions/workflows/ci.yml)
+[![Download](https://img.shields.io/github/v/release/tom4711/TimeTrackerForRedmine?label=Download&color=2ea44f)](https://github.com/tom4711/TimeTrackerForRedmine/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![Avalonia](https://img.shields.io/badge/Avalonia-12.0.4-7C3AED?logo=avalonia&logoColor=white)](https://avaloniaui.net/)
+[![Avalonia](https://img.shields.io/badge/Avalonia-12.2.0-7C3AED?logo=avalonia&logoColor=white)](https://avaloniaui.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Plattform-macOS%20%7C%20Windows%20%7C%20Linux-blue)](https://avaloniaui.net/)
 
@@ -22,7 +23,7 @@ Offene und zuletzt gebuchte Tickets in einer kompakten Tabelle, umschaltbar zwis
 ![Ticketliste](docs/screenshots/tickets.png)
 
 ### Zeit buchen
-Ticket links wählen, rechts mit Stunden-Chips, Aktivität, Datum und Kommentar buchen; darunter die heutigen Einträge.
+Ticket links wählen, rechts mit Stunden-Chips, Aktivität, Datum und Kommentar buchen. Der gewählte Tag bleibt beim Ticketwechsel, und für diesen Tag stehen die schon gebuchten Tickets und Stunden.
 
 ![Zeit buchen](docs/screenshots/time-entries.png)
 
@@ -36,8 +37,8 @@ Basis-URL und API-Schlüssel hinterlegen und Verbindung testen, dazu Wochenziel 
 
 ![Einstellungen](docs/screenshots/settings.png)
 
-### iPhone (Vorschau)
-Schlanke iOS-App zum Buchen von Favoriten unterwegs, mit API-Schlüssel im Schlüsselbund. Aufbau, Simulator und TestFlight: [docs/ios.md](docs/ios.md).
+### iPhone
+Dieselbe Buchung für unterwegs: Favoriten, heutige Einträge, Tickets und Einstellungen, inklusive Sprache. Serienbuchung und Auswertung gibt es in der Desktop-App. API-Schlüssel liegen im Schlüsselbund. Aufbau und TestFlight: [docs/ios.md](docs/ios.md).
 
 ---
 
@@ -46,11 +47,12 @@ Schlanke iOS-App zum Buchen von Favoriten unterwegs, mit API-Schlüssel im Schl�
 | Bereich | Beschreibung |
 |---------|--------------|
 | **Ticketliste** | Offene und kürzlich gebuchte Tickets laden, nach ID ergänzen, in Redmine öffnen |
-| **Favoriten** | Häufig genutzte Tickets markieren und sortiert nach letztem Buchungsdatum anzeigen |
-| **Zeit buchen** | Stunden, Aktivität, Datum und Kommentar direkt aus der Ticketliste buchen; Tagesfortschritt in der Seitenleiste |
-| **Serienbuchung** | Mehrere Tage rückwirkend auf ein Ticket buchen, mit Kalender-Vorschau und Konflikterkennung |
-| **Auswertung** | Quartalsübersicht nach Kalenderwochen mit Wochenziel-Linie, Kennzahlen und Stunden pro Ticket |
-| **Einstellungen** | Basis-URL, API-Schlüssel, Verbindungstest, Wochenziel, Standard-Aktivität, Hell/Dunkel-Modus (persistiert) |
+| **Favoriten** | Häufig genutzte Tickets markieren. Sie bleiben sichtbar, auch wenn die Liste mit einem anderen Zeitfilter neu geladen wird |
+| **Zeit buchen** | Stunden, Aktivität, Datum und Kommentar buchen. Am gewählten Tag siehst du die schon gebuchten Tickets und Stunden; der Tag bleibt beim Wechsel des Tickets. „Heute gebucht“ in der Seitenleiste kommt aus Redmine |
+| **Serienbuchung** | Mehrere Tage rückwirkend auf ein Ticket buchen, mit Kalender-Vorschau und Konflikterkennung (Desktop) |
+| **Auswertung** | Quartalsübersicht nach Kalenderwochen mit Wochenziel-Linie, Kennzahlen und Stunden pro Ticket (Desktop) |
+| **Sprache** | Deutsch und Englisch. Datum und Stunden folgen der gewählten Sprache |
+| **Einstellungen** | Basis-URL, API-Schlüssel, Verbindungstest, Wochenziel, Standard-Aktivität, Sprache, Hell/Dunkel-Modus (persistiert) |
 
 ---
 
@@ -67,7 +69,6 @@ Schlanke iOS-App zum Buchen von Favoriten unterwegs, mit API-Schlüssel im Schl�
 ```bash
 git clone https://github.com/tom4711/TimeTrackerForRedmine.git
 cd TimeTrackerForRedmine
-git checkout develop
 
 dotnet restore EasyRedmineTool.slnx
 dotnet build
@@ -93,7 +94,7 @@ Gespeichert werden u. a.:
 
 - Basis-URL der Redmine-Instanz
 - API-Schlüssel
-- Hell/Dunkel-Modus (`IsDarkMode`) — bleibt über Neustarts erhalten
+- Hell/Dunkel-Modus (`IsDarkMode`) und Oberflächensprache — bleiben über Neustarts erhalten
 - Zwischengespeicherte Ticketliste
 - Favoriten und Vorlage für den letzten Zeiteintrag
 
@@ -143,6 +144,8 @@ graph TB
 | Projekt | Rolle |
 |---------|-------|
 | `EasyRedmineTool.Desktop` | Avalonia-UI, Styles, Einstiegspunkt |
+| `EasyRedmineTool.Mobile` | Gemeinsame Telefon-Oberfläche |
+| `EasyRedmineTool.iOS` | iPhone-Host, nicht Teil der Solution (siehe [docs/ios.md](docs/ios.md)) |
 | `EasyRedmineTool.Core` | ViewModels, Services, API-Client, Modelle |
 | `EasyRedmineTool.Tests` | Unit-Tests für Kernlogik |
 | `EasyRedmineTool.Desktop.Tests` | Avalonia-Headless-Tests für Layout, Binding und Virtualisierung |
@@ -167,8 +170,8 @@ Wurde die Branch-Historie neu geschrieben (z. B. nach Entfernen versehentlich co
 
 ```bash
 git fetch origin
-git checkout develop
-git reset --hard origin/develop
+git checkout main
+git reset --hard origin/main
 ```
 
 Lokale `settings.json` im Benutzerverzeichnis ist davon **nicht** betroffen.
@@ -177,7 +180,7 @@ Lokale `settings.json` im Benutzerverzeichnis ist davon **nicht** betroffen.
 
 ## Release
 
-Releases werden automatisch erstellt, wenn auf `main` ein Tag im Format `v*` gepusht wird (z. B. `v1.0.0`):
+Das neueste Paket liegt unter [Releases](https://github.com/tom4711/TimeTrackerForRedmine/releases/latest). Ein Release entsteht automatisch, wenn auf `main` ein Tag im Format `v*` gepusht wird (z. B. `v1.0.0`):
 
 ```bash
 git checkout main
